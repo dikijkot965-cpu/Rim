@@ -541,3 +541,161 @@ test('composer exposes a cancel control while microphone permission is pending',
   assert.equal(controller.recorder, null);
   controller.dispose();
 });
+
+
+test('normal voice send remains successful when the post-commit message refresh fails', async () => {
+  let uploads = 0;
+  const notifications = [];
+  const client = {
+    storage: {
+      from() {
+        return {
+          upload: async () => { uploads += 1; return { error: null }; },
+          remove: async () => ({ error: null })
+        };
+      }
+    },
+    from(table) {
+      return {
+        insert() {
+          if (table === 'chat_messages') {
+            return { select() { return { single: async () => ({ data: { id: 'voice-1', created_at: '2026-12-27T10:00:00Z' }, error: null }) }; } };
+          }
+          return Promise.resolve({ error: null });
+        },
+        delete() { return { eq() { return { eq: async () => ({ error: null }) }; } }; }
+      };
+    }
+  };
+  const controller = new VoiceMessageController({
+    client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+    getUser: () => ({ id: 'user-1' }),
+    getActiveConversation: () => ({ id: 'conversation-1', type: 'direct' }),
+    reloadMessages: async () => { throw new Error('history refresh unavailable'); },
+    moveChatToTop: () => {},
+    notify: message => notifications.push(message)
+  });
+
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 4);
+
+  assert.equal(result.ok, true, 'a committed message must not be reported as a failed send');
+  assert.equal(uploads, 1);
+  assert.equal(controller.sending, false);
+  assert.ok(notifications.some(message => /уже отправлено/.test(message)));
+  controller.dispose();
+});
+
+test('normal voice send rolls back its uploaded object when message insertion fails', async () => {
+  const removed = [];
+  const client = {
+    storage: {
+      from() {
+        return {
+          upload: async () => ({ error: null }),
+          remove: async paths => { removed.push(...paths); return { error: null }; }
+        };
+      }
+    },
+    from(table) {
+      return {
+        insert() {
+          if (table === 'chat_messages') {
+            return { select() { return { single: async () => ({ data: null, error: new Error('database unavailable') }) }; } };
+          }
+          return Promise.resolve({ error: null });
+        },
+        delete() { return { eq() { return { eq: async () => ({ error: null }) }; } }; }
+      };
+    }
+  };
+  const controller = new VoiceMessageController({
+    client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+    getUser: () => ({ id: 'user-1' }),
+    getActiveConversation: () => ({ id: 'conversation-1', type: 'direct' }),
+    notify: () => {}
+  });
+
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 4);
+
+  assert.equal(result.ok, false);
+  assert.equal(removed.length, 1);
+  assert.match(removed[0], /^user-1\\/conversation-1\\//);
+  assert.equal(controller.sending, false);
+  controller.dispose();
+});
+
+test('E2E voice send releases its send lock when secure message IDs are unavailable', async () => {
+  const originalCrypto = globalThis.crypto;
+  let uploads = 0;
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, writable: true, value: {} });
+  try {
+    const controller = new VoiceMessageController({
+      client: {
+        storage: {
+          from() {
+            return {
+              upload: async () => { uploads += 1; return { error: null }; },
+              remove: async () => ({ error: null })
+            };
+          }
+        }
+      },
+      e2eEncryptedMediaStorageEnabled: true,
+      e2eScopeRepository: {
+        getScope: async () => ({
+          ok: true,
+          value: { enabled: true, readiness: { ready: true, transportReady: true }, peerUserId: 'peer-1' }
+        })
+      },
+      e2eRuntime: { isTransportReady: () => true, sendDirect: async () => ({ messageId: 'must-not-send' }) },
+      getUser: () => ({ id: 'user-1' }),
+      getActiveConversation: () => ({ id: 'conversation-1', type: 'direct' }),
+      notify: () => {}
+    });
+
+    const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 4);
+    assert.equal(result.ok, false);
+    assert.equal(controller.sending, false);
+    assert.equal(uploads, 0);
+    controller.dispose();
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, writable: true, value: originalCrypto });
+  }
+});
+
+test('plain voice send checks the secure message ID before uploading when WebCrypto is unavailable', async () => {
+  const originalCrypto = globalThis.crypto;
+  let uploads = 0;
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, writable: true, value: {} });
+  try {
+    const controller = new VoiceMessageController({
+      client: {
+        storage: {
+          from() {
+            return {
+              upload: async () => { uploads += 1; return { error: null }; },
+              remove: async () => ({ error: null })
+            };
+          }
+        },
+        from() {
+          return { insert() { return Promise.resolve({ error: null }); } };
+        }
+      },
+      e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+      getUser: () => ({ id: 'user-1' }),
+      getActiveConversation: () => ({ id: 'conversation-1', type: 'direct' }),
+      notify: () => {}
+    });
+
+    const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 4);
+    assert.equal(result.ok, false);
+    assert.equal(uploads, 0);
+    assert.equal(controller.sending, false);
+    controller.dispose();
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, writable: true, value: originalCrypto });
+  }
+});
