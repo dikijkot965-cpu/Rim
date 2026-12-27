@@ -94,7 +94,10 @@ export function bindChatAudience({
     notify?.('Сообщение добавлено в закреплённые.');
     return { ok: true };
   };
-  lifecycle?.add?.(() => { win.__RIM_PINNED_MESSAGES_OWNED = false; });
+  lifecycle?.add?.(() => {
+    win.__RIM_PINNED_MESSAGES_OWNED = false;
+    pinnedMessages.dispose?.();
+  });
 
   logger?.info?.('composition.chatAudience.bound', {});
   return { chatInfo, pinnedMessages };

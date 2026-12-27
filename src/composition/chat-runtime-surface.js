@@ -25,6 +25,7 @@ export function bindChatRuntimeSurface({
   logger,
   container,
   lifecycle,
+  pinnedMessages: sharedPinnedMessages = null,
   documentRef = globalThis.document,
   windowRef = globalThis.window
 } = {}) {
@@ -78,11 +79,14 @@ export function bindChatRuntimeSurface({
   });
   container?.value?.('messageListRenderer', messageListRenderer);
 
-  const pinnedMessages = new PinnedMessagesController({
+  const pinnedMessages = sharedPinnedMessages || new PinnedMessagesController({
     client, getUser, getActiveConversation, notify,
     windowRef: win, documentRef, logger
   });
-  container?.value?.('pinnedMessages', pinnedMessages);
+  if (!sharedPinnedMessages) {
+    container?.value?.('pinnedMessages', pinnedMessages);
+    lifecycle?.add?.(() => pinnedMessages.dispose?.());
+  }
   const previousOpenPinnedMessages = win.openPinnedMessages;
   const openPinnedMessages = () => pinnedMessages.open();
   const refreshPinnedMessageBanner = () => pinnedMessages.renderCompactBanner();

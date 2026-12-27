@@ -38,3 +38,16 @@ test('message command composition reuses the timeline-owned reply target control
   assert.match(commands, /const replyTargets = sharedReplyTargets \|\| new ReplyTargetController/);
   assert.doesNotMatch(commands, /container\?\.value\?\.\('replyTargets', replyTargets\);\s*win\.setReply/);
 });
+
+test('chat audience owns one pinned-message controller shared with chat runtime', () => {
+  const app = readFileSync(join(root, 'src/app.js'), 'utf8');
+  const audience = readFileSync(join(root, 'src/composition/chat-audience.js'), 'utf8');
+  const runtime = readFileSync(join(root, 'src/composition/chat-runtime-surface.js'), 'utf8');
+  assert.match(app, /const chatAudience = bindChatAudience/);
+  assert.match(app, /const pinnedMessages = chatAudience\.pinnedMessages/);
+  assert.match(app, /bindChatRuntimeSurface\s*\(\s*\{[\s\S]*?pinnedMessages,/);
+  assert.match(audience, /container\?\.value\?\.\('pinnedMessages', pinnedMessages\)/);
+  assert.match(runtime, /pinnedMessages: sharedPinnedMessages = null/);
+  assert.match(runtime, /const pinnedMessages = sharedPinnedMessages \|\| new PinnedMessagesController/);
+  assert.doesNotMatch(runtime, /container\?\.value\?\.\('pinnedMessages', pinnedMessages\);\s*const previousOpenPinnedMessages/);
+});
