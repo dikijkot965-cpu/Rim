@@ -68,13 +68,15 @@ const modules = [
   ['src/application/device-lock-service-runtime.ts', 'src/application/device-lock-service-runtime.js'],
   ['src/application/search-controller.ts', 'src/application/search-controller.js'],
   ['src/application/search-controller-runtime.ts', 'src/application/search-controller-runtime.js'],
+  ['src/application/financial-core-service.ts', 'src/application/financial-core-service.js'],
   ['src/domain/delivery.ts', 'src/domain/delivery.js'],
   ['src/domain/connection.ts', 'src/domain/connection.js'],
   ['src/domain/conversation.ts', 'src/domain/conversation.js'],
   ['src/domain/channel.ts', 'src/domain/channel.js'],
   ['src/domain/membership.ts', 'src/domain/membership.js'],
   ['src/infrastructure/supabase/message-repository.ts', 'src/infrastructure/supabase/message-repository.js'],
-  ['src/domain/send-policy.ts', 'src/domain/send-policy.js']
+  ['src/domain/send-policy.ts', 'src/domain/send-policy.js'],
+  ['src/domain/money.ts', 'src/domain/money.js']
 ];
 
 let failed = false;
