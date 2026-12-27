@@ -1,7 +1,8 @@
 /*
  * RIM channel surface — Telegram Web K visual adaptation.
- * Layout tokens and interaction patterns follow TWeb's chat topbar,
- * message bubble, channel feed and sidebar settings surfaces. RIM owns all
+ * Adapted against morethanwords/tweb@d738cc3564703c9073ecb2dbba82802530e76e35
+ * (GPL-3.0): chat topbar, incoming bubble, media and channel interaction patterns.
+ * RIM owns all
  * markup, routing, media signing and Supabase contracts.
  */
 :root {
