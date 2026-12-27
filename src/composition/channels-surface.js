@@ -58,10 +58,14 @@ export function bindChannelsSurface({
     logger
   });
   container.value('channelDirectory', channelDirectory);
-  win.loadChannels = () => channelDirectory.load();
-  win.rimFilterChannels = mode => channelDirectory.setScope(mode);
+  const loadChannels = () => channelDirectory.load();
+  const filterChannels = mode => channelDirectory.setScope(mode);
+  win.loadChannels = loadChannels;
+  win.rimFilterChannels = filterChannels;
   lifecycle?.add?.(() => {
-      channelDirectory.dispose();
+    channelDirectory.dispose();
+    if (win.loadChannels === loadChannels) delete win.loadChannels;
+    if (win.rimFilterChannels === filterChannels) delete win.rimFilterChannels;
   });
 
   const channelFeed = new ChannelFeedController({
