@@ -3,6 +3,8 @@
 -- in a disposable PostgreSQL 17 database. Never run against production.
 \i supabase/archive/unapplied/20261219120000_rim_market_v1.sql
 \i supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
+\i supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql
+\i supabase/archive/unapplied/20261226180000_rim_market_shipment_tracking_v1.sql
 
 insert into auth.users(id) values ('00000000-0000-4000-8000-000000000004') on conflict(id) do nothing;
 
@@ -71,10 +73,23 @@ begin
   if seller_balance_now<>seller_balance_before then raise exception 'seller received funds before delivery confirmation: % vs baseline %',seller_balance_now,seller_balance_before; end if;
 
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
-  if not public.rim_market_seller_ship_order(v_order_id) then raise exception 'seller shipment transition failed'; end if;
+  if not public.rim_market_seller_update_stock(v_product_id,10) then raise exception 'seller stock update failed'; end if;
+  if (select stock_quantity from public.rim_market_seller_list_products(20) where product_id=v_product_id)<>10 then raise exception 'seller inventory view returned wrong stock'; end if;
+  if (public.rim_market_seller_dashboard()->'products'->>'active')::integer<2 then raise exception 'seller dashboard omitted active products'; end if;
   begin
-    perform public.rim_market_seller_ship_order(v_order_id);
-    raise exception 'seller shipped an order twice';
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','http://track.example.test/001');
+    raise exception 'shipment accepted a non-HTTPS tracking URL';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://attacker@track.example.test/001');
+    raise exception 'shipment accepted a credential-bearing tracking URL';
+  exception when invalid_parameter_value then null; end;
+  if not public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://track.example.test/001') then raise exception 'seller shipment transition failed'; end if;
+  if not public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-TEST-001','https://track.example.test/001') then raise exception 'shipment retry was not idempotent'; end if;
+  if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.shipping_carrier='RIM Delivery' and o.tracking_number='TRACK-TEST-001' and o.tracking_url='https://track.example.test/001')<>1 then raise exception 'shipment tracking details missing from order history'; end if;
+  begin
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'Different Carrier','TRACK-CHANGED','https://track.example.test/changed');
+    raise exception 'seller changed shipment metadata after shipping';
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   if not public.rim_market_complete_order(v_order_id) then raise exception 'buyer completion transition failed'; end if;
@@ -86,11 +101,12 @@ begin
   if seller_balance_now<>seller_balance_before+2000 then raise exception 'seller balance incorrect after escrow settlement: % baseline %',seller_balance_now,seller_balance_before; end if;
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   perform public.rim_market_create_review(v_order_id,5::smallint,'Verified purchase review');
+  if (select count(*) from public.rim_market_product_reviews(v_product_id,20,0) r where r.rating=5 and r.body='Verified purchase review')<>1 then raise exception 'verified product review missing from public-safe review feed'; end if;
   begin
     perform public.rim_market_create_review(v_order_id,4::smallint,'Duplicate review');
     raise exception 'duplicate review accepted';
   exception when unique_violation then null; end;
-  if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.status='completed')<>1 then
+  if (select count(*) from public.rim_market_my_orders(50) o where o.order_id=v_order_id and o.status='completed' and o.review_id is not null)<>1 then
     raise exception 'completed order missing from buyer history';
   end if;
 
@@ -99,7 +115,7 @@ begin
   if order_result->>'status'<>'escrowed' then raise exception 'cancel order did not enter escrow'; end if;
   if not public.rim_market_cancel_order(v_order_id) then raise exception 'pre-shipment cancellation failed'; end if;
   select * into snapshot from public.rim_market_list_products('',null,30,0) p where p.product_id=v_product_id;
-  if snapshot.stock_quantity<>8 then raise exception 'cancelled order did not restore stock'; end if;
+  if snapshot.stock_quantity<>10 then raise exception 'cancelled order did not restore stock'; end if;
   order_result:=public.rim_market_place_order(v_product_id,1,'market-order-dispute-0001');
   v_order_id:=(order_result->>'order_id')::uuid;
   v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_as_described','The item does not match the listing description.');
@@ -116,7 +132,7 @@ begin
   order_result:=public.rim_market_place_order(v_product_id,1,'market-order-dispute-0002');
   v_order_id:=(order_result->>'order_id')::uuid;
   perform set_config('request.jwt.claim.sub',seller_user::text,false);
-  perform public.rim_market_seller_ship_order(v_order_id);
+  perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'RIM Delivery','TRACK-DISPUTE-001','https://track.example.test/dispute');
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   v_seller_id:=public.rim_market_open_dispute(v_order_id,'not_received','The delivery confirmation is disputed by the buyer.');
   perform set_config('request.jwt.claim.sub',admin_id::text,false);
@@ -135,6 +151,14 @@ begin
   -- administrator who just resolved the dispute above.
   perform set_config('request.jwt.claim.sub',buyer_user::text,false);
   begin
+    perform public.rim_market_seller_ship_order_with_tracking(v_order_id,'Unauthorized Carrier','TRACK-UNAUTHORIZED','https://track.example.test/unauthorized');
+    raise exception 'buyer was allowed to update seller shipment';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.rim_market_seller_update_stock(v_product_id,99);
+    raise exception 'buyer was allowed to update seller inventory';
+  exception when insufficient_privilege then null; end;
+  begin
     perform public.rim_market_admin_moderate_product(v_product_id,'active','unauthorized');
     raise exception 'buyer was allowed to moderate products';
   exception when insufficient_privilege then null; end;
@@ -151,8 +175,15 @@ begin
      or has_table_privilege('anon','rim_private.marketplace_sellers','select') then
     raise exception 'marketplace private tables are directly exposed';
   end if;
-  if not has_function_privilege('authenticated','public.rim_market_place_order(uuid,integer,text)','execute')
+  if not has_function_privilege('authenticated','public.rim_market_seller_list_products(integer)','execute')
+     or has_function_privilege('anon','public.rim_market_seller_list_products(integer)','execute')
+     or not has_function_privilege('authenticated','public.rim_market_product_reviews(uuid,integer,integer)','execute')
+     or has_function_privilege('anon','public.rim_market_product_reviews(uuid,integer,integer)','execute')
+     or not has_function_privilege('authenticated','public.rim_market_place_order(uuid,integer,text)','execute')
      or has_function_privilege('anon','public.rim_market_place_order(uuid,integer,text)','execute')
+     or not has_function_privilege('authenticated','public.rim_market_seller_ship_order_with_tracking(uuid,text,text,text)','execute')
+     or has_function_privilege('anon','public.rim_market_seller_ship_order_with_tracking(uuid,text,text,text)','execute')
+     or has_function_privilege('authenticated','public.rim_market_seller_ship_order(uuid)','execute')
      or not has_function_privilege('authenticated','public.rim_market_open_dispute(uuid,text,text)','execute')
      or has_function_privilege('anon','public.rim_market_admin_resolve_dispute(uuid,text,text)','execute') then
     raise exception 'marketplace order RPC grants are incorrect';
