@@ -303,7 +303,7 @@
 ## Financial core v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.
-- Production migration ledger: 194 applied production migrations; 194 local SQL sources; 194 exact version matches; db push blocked.
+- Historical production migration ledger snapshot: 194 applied production migrations; 194 local SQL sources; 194 exact version matches; db push blocked.
 - Created five tables in the non-exposed `rim_private` schema: currencies, accounts, transactions, immutable ledger entries and holds. RLS is enabled on all five.
 - Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
 - Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
@@ -324,7 +324,7 @@
 ## Production Supabase security re-audit — 2026-12-08
 
 - Correct production target confirmed: RIM Messenger project `xxvcsaomkyknudoaixbs` (PostgreSQL 17.11). The separate project `rmfjdzlybnuxywnqhcaj` is not the Messenger database; no writes were made to either project during the initial identification check.
-- Production migration ledger: 158 applied versions; repository contains 158 executable migration sources with 158 exact version matches; the new music-track guard is a timestamped candidate under `supabase/archive/unapplied/`. Latest applied version remains `20261208182236`.
+- Historical production migration ledger snapshot: 158 applied versions; repository contains 158 executable migration sources with 158 exact version matches; the new music-track guard is a timestamped candidate under `supabase/archive/unapplied/`. Latest applied version remains `20261208182236`.
 - Live catalog: 197 public tables, all with RLS enabled. 61 tables have no policies and no `anon`/`authenticated` table grants, so they are default-deny. Do not add blanket policies to these internal tables.
 - Live public function inventory: 134 `SECURITY DEFINER` functions; 69 executable by `authenticated`, 0 executable by `anon` or `PUBLIC`. All 69 authenticated-executable functions are owned by `postgres`, have explicit function-level `search_path` settings and reference `auth.uid()`. Five use `row_security=off`; they remain subject to semantic review, not blanket revocation.
 - New finding: `supabase_admin` default ACLs in `public` and `graphql_public` still grant future tables, sequences and functions to `anon`/`authenticated`. The table defaults include PostgreSQL 17 `TRUNCATE`, `TRIGGER`, `REFERENCES` and `MAINTAIN`. There are currently zero public objects owned by `supabase_admin`; this is a future-object exposure, not evidence that existing RIM tables are presently open.
@@ -417,7 +417,7 @@ Remaining production gates: reconcile and review the staged SQL against the prod
 - Latest PR CI: 1,039/1,039 unit/regression tests, 2/2 Signal relay integration tests and 2/2 browser smoke tests passed. This is PR-head verification; post-merge main rebuild/deployment has not yet been verified.
 - E2E group architecture: RIM currently fans out one pairwise Signal message per group member; SDK 14.7.0 reconciles each recipient's active device set. RIM's managed Sender Key group API is not yet wired to its Supabase group authority. This is encrypted pairwise fan-out, not native Sender Key group messaging.
 - Production database guard `private.rim_guard_encrypted_message_write()` rejects `chat_messages` writes to `e2e_mode='required'` conversations unless the row has the expected encrypted payload/version and an empty plaintext body.
-- Production migration ledger: 158 applied production migrations; 158 local SQL sources; 158 exact version matches; db push blocked.
+- Historical production migration ledger snapshot: 158 applied production migrations; 158 local SQL sources; 158 exact version matches; db push blocked.
 - Iteration 216: production migration `20261205062828_rim_iteration_216_group_role_mutation_serialization` also serializes member-role changes with ownership and membership mutations, locks the target row, and rejects null/unsupported roles.
 - Iteration 215: production migration `20261205062548_rim_iteration_215_group_membership_serialization` serializes owner transfer, member removal and self-leave by locking the parent group before rechecking current authority and target membership. This closes a TOCTOU race between concurrent ownership transfers and membership removal.
 - Iterations 213–214: production migrations now reject membership deletion from E2E-required private groups and private channels until an atomic device-aware key-rotation workflow is implemented. Guards are database-level `BEFORE DELETE` triggers, so they cover RPCs and indirect membership-sync paths.
@@ -510,7 +510,7 @@ Remaining production gates: reconcile and review the staged SQL against the prod
 
 ## Unresolved critical work
 
-- Production migration ledger: 156 applied production migrations; 156 local SQL sources; 156 exact version matches; db push blocked.
+- Historical production migration ledger snapshot: 156 applied production migrations; 156 local SQL sources; 156 exact version matches; db push blocked.
 - E2E relay scope guard: production migration `20261206072828_rim_e2e_relay_enabled_scope_guard` restricts prekey fetches, relay envelopes, and peer identity/device lookup to secret direct chats or private groups/channels in `pending`/`required` E2E mode. Relay inserts serialize with scope activation and member-removal locks. SQL was compiled against the production schema in a rolled-back transaction before application; the live catalog confirms the migration is applied.
 - E2E activation RPC: migration `20261206074102_rim_e2e_activation_null_scope_type_guard` now rejects a NULL scope type with SQLSTATE `22023`; a rollback-safe authenticated-context test confirmed the corrected behavior.
 - Signal SDK local storage uses at-rest encryption in both configured backends: OPFS SQLite with `encryptionAtRest: true`, and the IndexedDB fallback's record cipher. The encryption key is held in same-origin IndexedDB/co-located storage, so this is not protection against same-origin XSS or a copy of the complete browser profile. Separate device-bound/external key custody is not implemented or claimed.
