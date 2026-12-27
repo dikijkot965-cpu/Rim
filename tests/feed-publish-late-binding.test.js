@@ -13,7 +13,7 @@ test('Feed publish click is delegated and late-binds the one modular publisher',
   assert.doesNotMatch(html, /_publishFeedPost|rimFeedCreatePrompt/);
 });
 test('Feed has one client-side feed_posts insert owner and no inline/local fallback', () => {
-  assert.match(service, /from\('feed_posts'\)\.insert/);
+  assert.match(service, /from\((['"])feed_posts\1\)\.insert/);
   assert.doesNotMatch(html, /async function sbCreateFeedPost|Пост опубликован в ленту|hasRemoteSession/);
   assert.match(html, /Модуль публикации Ленты не подключён/);
 });
