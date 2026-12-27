@@ -90,3 +90,9 @@ test('repayment preserves excess funds as unapplied and rejects invalid payments
   assert.equal(result.unappliedMinorUnits, 600n);
   assert.throws(() => allocateLoanRepayment({ paymentMinorUnits:0n, principalOutstandingMinorUnits:400n }), /positive/);
 });
+
+test('loan product rejects non-boolean early repayment permissions and unsupported statuses', () => {
+  assert.throws(() => loan({ earlyRepaymentAllowed: 'yes' }), /must be a boolean/i);
+  assert.throws(() => loan({ status: 'enabled' }), /unsupported loan product status/i);
+  assert.throws(() => deposit({ status: 'enabled' }), /unsupported deposit product status/i);
+});
