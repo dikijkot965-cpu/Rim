@@ -40,7 +40,7 @@ All five RIM Market production migrations are applied to the connected RIM Messe
 
 Post-deployment checks confirm all six marketplace tables have RLS enabled, browser roles have no direct table grants, authenticated RPC execution is granted while anon execution is denied, and age-restricted products are filtered from catalogue and checkout. The production performance advisor no longer reports unindexed marketplace foreign keys. No sellers, products, orders or reviews were seeded; the public catalogue starts empty until real sellers are approved and publish real listings.
 
-The original source SQL remains in `supabase/archive/unapplied` as provenance. Checkout settles only internal RIM Ledger units; seller-provided tracking metadata is not carrier verification. Multi-item carts, product questions/returns, external payment/shipping providers and real-money settlement remain deferred.
+The original source SQL remains in `supabase/archive/unapplied` as provenance. Cloudflare Workers Builds is configured to run `npm run build:cloudflare` and `npm run deploy:wrangler`; `wrangler.jsonc` now targets the existing production Worker `rim`. Checkout settles only internal RIM Ledger units; seller-provided tracking metadata is not carrier verification. Multi-item carts, product questions/returns, external payment/shipping providers and real-money settlement remain deferred.
 
 ## Verification
 
