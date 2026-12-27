@@ -1,8 +1,8 @@
-## Production migration reconciliation — 2026-12-20
+## Production migration reconciliation — 2026-12-27
 
-- Live Supabase `schema_migrations`: **220 applied migrations**.
-- Repository `supabase/migrations`: **225 versioned SQL sources** (220 applied, 5 explicitly pending).
-- Applied-version parity: **220/220**; missing applied sources: **0**; pending local migrations: **5** (one Telegram bridge migration and four RIM Market release migrations).
+- Live Supabase `schema_migrations`: **225 applied migrations**.
+- Repository `supabase/migrations`: **226 versioned SQL sources** (225 applied, 1 explicitly pending).
+- Applied-version parity: **225/225**; missing applied sources: **0**; pending local migrations: **1** (the separate Telegram bridge migration).
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
@@ -11,7 +11,7 @@
 - `20261220053400_rim_channel_comment_replies.sql` is applied to production; the reply column, same-post/cycle guard and partial index were verified.
 - `20261220091424_rim_zladen_instruction_reply_order.sql` is applied to production: exact «Злыдя инструкция» command, source-message threading and reply timestamp ordering are active.
 - `20261220091432_rim_conversation_activity_monotonic.sql` is applied to production: out-of-order queued/imported messages cannot move chat-list activity backwards; stale/null watermarks were backfilled.
-- `20261220112534_rim_profile_realtime_publication.sql` is applied to production and is the latest version in the live migration ledger (220 applied versions total).
+- `20261220112534_rim_profile_realtime_publication.sql` is applied to production; the latest live migration is now `20261227063022_rim_market_fk_indexes_v1` (225 applied versions total).
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
@@ -62,7 +62,7 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 220 applied production migrations; 225 local SQL sources; 220 exact version matches; 5 pending migrations; db push blocked.
+- Production migration ledger: 225 applied production migrations; 226 local SQL sources; 225 exact version matches; 1 pending migration; db push blocked.
 - Production migration `20261220112534_rim_profile_realtime_publication` is applied and verified in `supabase_realtime`; only public `profiles` rows are published. The ledger and module map are reconciled.
 - Pending local migration: 1 (`20261220003600` bidirectional Telegram channel bridge), still awaiting isolated replay and production schema-equivalence checks.
 - Conversation-list startup no longer waits for preview hydration; the repository sorts by persisted activity and the client projection rejects stale timestamp regressions. Isolated PostgreSQL integration coverage now exercises the pending migration set; production remains unchanged until those checks and equivalence review complete.
@@ -303,7 +303,7 @@
 ## Financial core v1 — production deployment — 2026-12-09
 
 - Applied production migration `20261209024610_rim_financial_core_v1` to the RIM Messenger PostgreSQL 17 project.
-- Production migration ledger: 194 applied production migrations; 194 local SQL sources; 194 exact version matches; db push blocked.
+- Historical production migration ledger snapshot: 194 applied production migrations; 194 local SQL sources; 194 exact version matches; db push blocked.
 - Created five tables in the non-exposed `rim_private` schema: currencies, accounts, transactions, immutable ledger entries and holds. RLS is enabled on all five.
 - Created eight public RPC entry points for currency administration, wallet opening, account snapshots, bounded transaction history, peer transfers, holds and administrator issuance.
 - Post-deployment catalog check: 5/5 finance tables have RLS; 8/8 finance RPCs are executable by `authenticated`; 0/8 are executable by `anon`.
@@ -324,7 +324,7 @@
 ## Production Supabase security re-audit — 2026-12-08
 
 - Correct production target confirmed: RIM Messenger project `xxvcsaomkyknudoaixbs` (PostgreSQL 17.11). The separate project `rmfjdzlybnuxywnqhcaj` is not the Messenger database; no writes were made to either project during the initial identification check.
-- Production migration ledger: 158 applied versions; repository contains 158 executable migration sources with 158 exact version matches; the new music-track guard is a timestamped candidate under `supabase/archive/unapplied/`. Latest applied version remains `20261208182236`.
+- Historical production migration ledger snapshot: 158 applied versions; repository contains 158 executable migration sources with 158 exact version matches; the new music-track guard is a timestamped candidate under `supabase/archive/unapplied/`. Latest applied version remains `20261208182236`.
 - Live catalog: 197 public tables, all with RLS enabled. 61 tables have no policies and no `anon`/`authenticated` table grants, so they are default-deny. Do not add blanket policies to these internal tables.
 - Live public function inventory: 134 `SECURITY DEFINER` functions; 69 executable by `authenticated`, 0 executable by `anon` or `PUBLIC`. All 69 authenticated-executable functions are owned by `postgres`, have explicit function-level `search_path` settings and reference `auth.uid()`. Five use `row_security=off`; they remain subject to semantic review, not blanket revocation.
 - New finding: `supabase_admin` default ACLs in `public` and `graphql_public` still grant future tables, sequences and functions to `anon`/`authenticated`. The table defaults include PostgreSQL 17 `TRUNCATE`, `TRIGGER`, `REFERENCES` and `MAINTAIN`. There are currently zero public objects owned by `supabase_admin`; this is a future-object exposure, not evidence that existing RIM tables are presently open.
@@ -417,7 +417,7 @@ Remaining production gates: reconcile and review the staged SQL against the prod
 - Latest PR CI: 1,039/1,039 unit/regression tests, 2/2 Signal relay integration tests and 2/2 browser smoke tests passed. This is PR-head verification; post-merge main rebuild/deployment has not yet been verified.
 - E2E group architecture: RIM currently fans out one pairwise Signal message per group member; SDK 14.7.0 reconciles each recipient's active device set. RIM's managed Sender Key group API is not yet wired to its Supabase group authority. This is encrypted pairwise fan-out, not native Sender Key group messaging.
 - Production database guard `private.rim_guard_encrypted_message_write()` rejects `chat_messages` writes to `e2e_mode='required'` conversations unless the row has the expected encrypted payload/version and an empty plaintext body.
-- Production migration ledger: 158 applied production migrations; 158 local SQL sources; 158 exact version matches; db push blocked.
+- Historical production migration ledger snapshot: 158 applied production migrations; 158 local SQL sources; 158 exact version matches; db push blocked.
 - Iteration 216: production migration `20261205062828_rim_iteration_216_group_role_mutation_serialization` also serializes member-role changes with ownership and membership mutations, locks the target row, and rejects null/unsupported roles.
 - Iteration 215: production migration `20261205062548_rim_iteration_215_group_membership_serialization` serializes owner transfer, member removal and self-leave by locking the parent group before rechecking current authority and target membership. This closes a TOCTOU race between concurrent ownership transfers and membership removal.
 - Iterations 213–214: production migrations now reject membership deletion from E2E-required private groups and private channels until an atomic device-aware key-rotation workflow is implemented. Guards are database-level `BEFORE DELETE` triggers, so they cover RPCs and indirect membership-sync paths.
@@ -510,7 +510,7 @@ Remaining production gates: reconcile and review the staged SQL against the prod
 
 ## Unresolved critical work
 
-- Production migration ledger: 156 applied production migrations; 156 local SQL sources; 156 exact version matches; db push blocked.
+- Historical production migration ledger snapshot: 156 applied production migrations; 156 local SQL sources; 156 exact version matches; db push blocked.
 - E2E relay scope guard: production migration `20261206072828_rim_e2e_relay_enabled_scope_guard` restricts prekey fetches, relay envelopes, and peer identity/device lookup to secret direct chats or private groups/channels in `pending`/`required` E2E mode. Relay inserts serialize with scope activation and member-removal locks. SQL was compiled against the production schema in a rolled-back transaction before application; the live catalog confirms the migration is applied.
 - E2E activation RPC: migration `20261206074102_rim_e2e_activation_null_scope_type_guard` now rejects a NULL scope type with SQLSTATE `22023`; a rollback-safe authenticated-context test confirmed the corrected behavior.
 - Signal SDK local storage uses at-rest encryption in both configured backends: OPFS SQLite with `encryptionAtRest: true`, and the IndexedDB fallback's record cipher. The encryption key is held in same-origin IndexedDB/co-located storage, so this is not protection against same-origin XSS or a copy of the complete browser profile. Separate device-bound/external key custody is not implemented or claimed.
@@ -815,3 +815,15 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 
 
 - Channel administration audit: production table `channel_admin_action_log` deployed with append-only grants and channel-manager RLS; manager-only audit tab and action recording added in the application. This records client-confirmed actions and is not represented as a tamper-proof trigger-based audit.
+
+
+## RIM Market production activation — 2026-12-27
+
+- Applied production migrations: `20261227062836_rim_market_catalogue_v1`, `20261227062842_rim_market_escrow_v1`, `20261227062847_rim_market_completion_v1`, `20261227062849_rim_market_shipment_tracking_v1`, `20261227063022_rim_market_fk_indexes_v1`.
+- Production verification: all six marketplace tables have RLS enabled; authenticated and anon roles have no direct table grants; Market RPCs are executable by authenticated and not anon; age-restricted products are excluded from public catalogue and checkout.
+- Added 12 supporting indexes for marketplace foreign keys after the production performance advisor identified unindexed references. The Market schema contains no seeded seller, product, order or review data.
+- The remaining local-only migration is the Telegram channel bridge `20261220003600`; `supabase db push` remains blocked.
+
+- Cloudflare Workers Builds configuration is aligned with the repository: build `npm run build:cloudflare`, deploy `npm run deploy:wrangler`, production branch `main`, and the Wrangler target is the existing Worker `rim`. Preview deployment and live browser smoke are the remaining frontend activation checks.
+
+- Cloudflare Workers Builds is configured to run `npm run build:cloudflare` and `npm run deploy:wrangler` against the existing Worker `rim`. Both production and manual preview builds currently return `skipped` because the repository connection has no GitHub App grant (`grant_id: null`). The Worker was last deployed on 2026-12-06. Reconnect Cloudflare's GitHub App to `dikijkot965-cpu/Rim` in Workers & Pages → rim → Settings → Builds; no production frontend deployment is claimed until the new build succeeds.

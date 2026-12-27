@@ -1,6 +1,6 @@
 # ADR-0007 — RIM Market v1 seller and review workflows
 
-- Status: Implemented in main; production migration chain promoted, pending Supabase application.
+- Status: Production schema applied and verified on 2026-12-27; frontend deployment blocked by missing Cloudflare GitHub App grant.
 - Date: 2026-12-26
 
 ## Context
@@ -23,7 +23,7 @@ The marketplace tables are private and are not directly readable or writable by 
 - Product detail, review discovery, seller inventory and seller dashboard can be delivered without granting direct access to private marketplace tables.
 - Seller inventory changes are serialized by PostgreSQL row updates and do not bypass the checkout's existing stock lock.
 - Per-currency revenue remains arithmetically meaningful.
-- The production migration chain is replayed by the isolated PostgreSQL 17 fixture. Live schema/RLS/function parity has been inspected; Supabase application and post-deploy RPC checks remain the final activation gate.
+- The exact production migration chain is replayed by the PostgreSQL 17 fixture and applied to the connected RIM Messenger project. Post-deploy checks confirm RLS, RPC grants, age-restriction guards and foreign-key indexes. The Market catalogue starts empty; no fake listings or balances are seeded. Cloudflare Workers Builds is configured, but its GitHub repository grant is missing, so the existing Worker has not received the frontend update.
 
 ## Deferred
 
