@@ -1506,5 +1506,9 @@
     "rim_market_production": "Aligned all five repository migration filenames with applied Supabase versions 20261227062836–20261227063022; ledger now records 225 applied, 226 local and one pending Telegram migration. Added 12 marketplace FK support indexes, age-restriction catalogue/checkout assertions, and production RLS/RPC verification.",
     "cloudflare_worker_deploy": "Corrected wrangler.jsonc to target the existing production Worker rim; Workers Builds build/deploy commands and watch paths aligned. Production frontend deployment remains blocked by missing Cloudflare GitHub App repository grant.",
     "release_version": "4.1.8-iteration.258"
+  },
+  "iteration_259": {
+    "typescript_financial_core_service": "Migrated FinancialCoreService to a strict TypeScript-owned implementation with typed public inputs, closed unions for cash operations and order sides, integer-only minor-unit inputs, and a typed Result boundary. The generated JavaScript compatibility entrypoint remains synchronized by scripts/sync-typescript-runtime.mjs. PostgreSQL remains the authority for permissions and ledger invariants.",
+    "release_version": "4.1.8-iteration.259"
   }
 }
