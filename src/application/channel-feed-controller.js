@@ -1720,7 +1720,7 @@ export class ChannelFeedController {
     if (!(await this.#allowPlaintextChannelOperation(channel, user.id, 'reaction'))) return;
     if ((state && this.feedState !== state)
       || String(this.getUser?.()?.id || '') !== String(user.id)
-      || String(channel?.id || '') !== String(channel.id)) {
+      || String(this.activeChannelId || '') !== String(channel.id)) {
       this.notify?.('Операция отменена: аккаунт или канал изменился.');
       return;
     }
