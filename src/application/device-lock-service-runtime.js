@@ -177,7 +177,7 @@ export class DeviceLockService {
     overlay.addEventListener('click', event => {
       const dot = event.target?.closest?.('[data-lock-dot]');
       if (dot) { const value = String(dot.dataset.lockDot); if (!this.pattern.includes(value)) this.pattern += value; dot.classList.add('selected'); const label = overlay.querySelector('[data-lock-sequence]'); if (label) label.textContent = `Выбрано точек: ${this.pattern.length}`; }
-      if (event.target?.closest?.('[data-lock-clear]')) { this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]').forEach(node => node.classList.remove('selected')); const label = this.overlay.querySelector('[data-lock-sequence]'); if (label) label.textContent = 'Ключ не введён'; }
+      if (event.target?.closest?.('[data-lock-clear]')) { this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]').forEach(node => node.classList.remove('selected')); const label = overlay.querySelector('[data-lock-sequence]'); if (label) label.textContent = 'Ключ не введён'; }
       if (event.target?.closest?.('[data-lock-unlock]')) {
         const value = isPattern ? this.pattern : overlay.querySelector('[data-lock-pin]')?.value || '';
         void this.verify(value).catch(error => { const output = overlay.querySelector('[data-lock-error]'); if (output) output.textContent = error?.message || 'Не удалось разблокировать RIM.'; this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]')?.forEach(node => node.classList.remove('selected')); const pin = overlay.querySelector('[data-lock-pin]'); if (pin) { pin.value = ''; pin.focus(); } });

@@ -77,7 +77,7 @@ export class DeviceLockService {
       const record = value as Record<string, unknown>;
       if (record.version !== 1 || (record.mode !== 'pin' && record.mode !== 'pattern') ||
           typeof record.salt !== 'string' || typeof record.verifier !== 'string') return null;
-      return { version: 1, mode: record.mode as DeviceLockMode, salt: record.salt, verifier: record.verifier,
+      return { version: 1 as const, mode: record.mode as DeviceLockMode, salt: record.salt, verifier: record.verifier,
         autoLockMinutes: normalizeTimeout(record.autoLockMinutes),
         failedAttempts: Math.max(0, Number(record.failedAttempts) || 0),
         blockedUntil: Math.max(0, Number(record.blockedUntil) || 0),
@@ -229,7 +229,7 @@ export class DeviceLockService {
     overlay.addEventListener('click', (event: any) => {
       const dot = event.target?.closest?.('[data-lock-dot]');
       if (dot) { const value = String(dot.dataset.lockDot); if (!this.pattern.includes(value)) this.pattern += value; dot.classList.add('selected'); const label = overlay.querySelector<HTMLElement>('[data-lock-sequence]'); if (label) label.textContent = `Выбрано точек: ${this.pattern.length}`; }
-      if (event.target?.closest?.('[data-lock-clear]')) { this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]').forEach(node => node.classList.remove('selected')); const label = this.overlay.querySelector('[data-lock-sequence]'); if (label) label.textContent = 'Ключ не введён'; }
+      if (event.target?.closest?.('[data-lock-clear]')) { this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]').forEach(node => node.classList.remove('selected')); const label = overlay.querySelector<HTMLElement>('[data-lock-sequence]'); if (label) label.textContent = 'Ключ не введён'; }
       if (event.target?.closest?.('[data-lock-unlock]')) {
         const value = isPattern ? this.pattern : overlay.querySelector<HTMLInputElement>('[data-lock-pin]')?.value || '';
         void this.verify(value).catch(error => { const output = overlay.querySelector<HTMLElement>('[data-lock-error]'); if (output) output.textContent = error?.message || 'Не удалось разблокировать RIM.'; this.pattern = ''; overlay.querySelectorAll('[data-lock-dot]')?.forEach(node => node.classList.remove('selected')); const pin = overlay.querySelector<HTMLInputElement>('[data-lock-pin]'); if (pin) { pin.value = ''; pin.focus(); } });
