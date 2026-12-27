@@ -143,3 +143,17 @@ test('all supported account themes map to a channel palette and composer stays o
   assert.match(controller, /rim-cf-composer-row/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
 });
+
+
+test('publisher stays mounted after feed hydration and follows the publication stream', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /#renderComposer\(channel, canPost\)/);
+  assert.match(controller, /\$\{active === 'posts' \? this\.#renderComposer\(channel, canPost\) : ''\}/);
+  const shell = controller.slice(controller.indexOf('#renderShell({'), controller.indexOf('#renderEnrichedFeed(state)'));
+  assert.ok(shell.indexOf('rim-cf-post-list') < shell.indexOf('${composerHtml}'), 'Initial composer must follow the first publication list');
+  const css = fs.readFileSync(new URL('../assets/css/rim-channel-tweb-exact.css', import.meta.url), 'utf8');
+  const fix = css.slice(css.lastIndexOf('RIM parity correction — keep the publisher in the scroll flow'));
+  assert.match(fix, /position:\s*sticky\s*!important/);
+  assert.match(fix, /pointer-events:\s*auto\s*!important/);
+  assert.doesNotMatch(fix, /position:\s*fixed\s*!important/);
+});
