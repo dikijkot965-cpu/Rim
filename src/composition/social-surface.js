@@ -154,13 +154,13 @@ export function bindSocialSurface({
   });
   container?.value?.('reports', reportService);
   win.__RIM_REPORTS_OWNED = true;
-  win.openReportForm = (prefill = {}) => reportService.openForm(prefill);
-  win.submitReport = async () => {
+  const openReportForm = (prefill = {}) => reportService.openForm(prefill);
+  const submitReport = async () => {
     const result = await reportService.submitFromDom();
     if (!result.ok) notify?.(result.error?.message || 'Не удалось отправить жалобу');
     return result;
   };
-  win.rimSubmitReport = async (type, messageId, conversationId, channelId, commentId) => {
+  const submitStructuredReport = async (type, messageId, conversationId, channelId, commentId) => {
     const details = doc.getElementById('rimReportDetails')?.value;
     const reason = doc.getElementById('rimReportReason')?.value;
     const result = await reportService.submitStructured({
@@ -169,7 +169,16 @@ export function bindSocialSurface({
     if (!result.ok) notify?.(result.error?.message || 'Не удалось отправить жалобу');
     return result;
   };
-  lifecycle?.add?.(() => { win.__RIM_REPORTS_OWNED = false; });
+  win.openReportForm = openReportForm;
+  win.submitReport = submitReport;
+  win.rimSubmitReport = submitStructuredReport;
+  lifecycle?.add?.(() => {
+    reportService.dispose();
+    win.__RIM_REPORTS_OWNED = false;
+    if (win.openReportForm === openReportForm) delete win.openReportForm;
+    if (win.submitReport === submitReport) delete win.submitReport;
+    if (win.rimSubmitReport === submitStructuredReport) delete win.rimSubmitReport;
+  });
 
   const forwardMessages = new ForwardMessageService({
     client,
