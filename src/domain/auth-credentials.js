@@ -1,4 +1,4 @@
-const EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function normalizeEmail(raw) {
   return String(raw ?? "").trim().toLowerCase();
 }
