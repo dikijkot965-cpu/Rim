@@ -987,4 +987,7 @@
 - Added explicit contracts for Supabase auth callbacks, subscription result variants and diagnostic logging.
 - Normalized asynchronous unsubscribe thenables and isolated logger failures so cleanup diagnostics cannot interrupt auth startup or disposal.
 - Added runtime and compile-time regression coverage for registration, idempotent cleanup and failure handling.
+- Migrated the core HealthRegistry to TypeScript with explicit check/result/report contracts.
+- Fixed stale disposer ownership: disposing an older same-name registration can no longer remove its replacement.
+- Normalized non-finite timeout values and added runtime/type-level regression coverage.
 - No database, RLS, auth payload, token, or E2E protocol changes.
