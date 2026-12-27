@@ -1,9 +1,9 @@
-# RIM Market v1 — staged implementation
+# RIM Market v1 — production release chain
 
 
 ## Seller-provided shipment tracking
 
-The seller marks an escrowed order as shipped only after supplying a carrier name and tracking number. An HTTPS tracking link is optional. The order history exposes these fields to the buyer and seller. The UI explicitly identifies the information as seller-provided; RIM does not claim that a carrier API has verified the shipment or delivery. The legacy no-metadata shipment RPC is revoked from API roles by the staged migration. The migration remains under `supabase/archive/unapplied` until the marketplace rollout gate is approved.
+The seller marks an escrowed order as shipped only after supplying a carrier name and tracking number. An HTTPS tracking link is optional. The order history exposes these fields to the buyer and seller. The UI explicitly identifies the information as seller-provided; RIM does not claim that a carrier API has verified the shipment or delivery. The legacy no-metadata shipment RPC is revoked from API roles by the shipment release migration. The historical source copy remains under `supabase/archive/unapplied`.
 
 ## Delivered in this iteration
 
@@ -30,9 +30,16 @@ The seller marks an escrowed order as shipped only after supplying a carrier nam
 
 ## Rollout
 
-Base migration: `supabase/archive/unapplied/20261219120000_rim_market_v1.sql`. Escrow extension: `supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql`.
+The complete four-step RIM Market release chain is in `supabase/migrations`:
 
-It is deliberately staged outside `supabase/migrations`. The base catalogue v1 has an isolated PostgreSQL 17 integration fixture; the escrow extension is now added to that fixture and must pass a fresh replay before rollout. The live RIM schema was inspected for Ledger table columns, hold statuses, transaction constraints and RPC signatures. No production DDL has been applied. A first customer-facing workspace is now wired into the Finance → Exchanges → RIM Market view: catalogue search, seller application, product draft creation, one-item checkout, seller shipment confirmation, buyer receipt confirmation, buyer cancellation, dispute opening and seller response, plus an admin dispute queue and resolution controls. The workspace now includes product detail/review discovery, seller inventory controls and seller performance summaries. This remains an internal-Ledger MVP, not a production marketplace: multi-item cart, external payment and shipping providers, delivery-provider verification, product questions/returns, automated dispute SLA/queue staffing and production deployment remain incomplete. The completion RPCs are staged in supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql and must pass the complete isolated PostgreSQL 17 replay and live schema/RLS/function parity review before rollout.
+1. `20261227062000_rim_market_catalogue_v1.sql` — private seller, product, order and review tables plus moderated catalogue and checkout RPCs.
+2. `20261227062100_rim_market_escrow_v1.sql` — buyer-funded Ledger holds, cancellation, disputes and double-entry seller settlement.
+3. `20261227062200_rim_market_completion_v1.sql` — seller inventory, per-currency seller dashboard, public-safe verified review discovery and review state in private order history.
+4. `20261227062300_rim_market_shipment_tracking_v1.sql` — seller-provided carrier/tracking metadata and removal of the legacy no-tracking shipment RPC.
+
+The original source SQL remains in `supabase/archive/unapplied` as historical staging material. The disposable PostgreSQL 17 fixture now replays the exact release files. The connected RIM production project has the required Ledger tables, hold RPC, admin-role registry and active internal currencies. Production application still requires the live migration run and post-apply RPC/RLS verification. The marketplace checkout settles only internal RIM Ledger units; seller-provided tracking metadata is not carrier verification.
+
+The marketplace is an internal-Ledger MVP. Multi-item cart/order lines, product questions/returns, external payment/shipping providers, provider-verified delivery and real-money settlement remain deferred.
 
 ## Verification
 
