@@ -325,7 +325,7 @@ export class ChannelCommandService {
         const raw = this.prompt('Срок мута в часах (1–8760):', '24');
         if (raw === null) return ok({ cancelled: true });
         hours = Number(raw);
-        if (!Number.isInteger(hours) || hours < 1 || hours > 8760) {
+        if (hours === null || !Number.isInteger(hours) || hours < 1 || hours > 8760) {
           return err(new Error('Укажите целое число часов от 1 до 8760.'));
         }
       } else if (!this.confirm(normalized === 'ban' ? 'Заблокировать пользователя?' : 'Удалить пользователя из подписчиков?')) {
@@ -338,7 +338,7 @@ export class ChannelCommandService {
 
     // Validate again after prompt handling: callers using skipPrompts must
     // not be able to bypass the moderation command's input contract.
-    if (normalized === 'mute' && (!Number.isInteger(hours) || hours < 1 || hours > 8760)) {
+    if (normalized === 'mute' && (hours === null || !Number.isInteger(hours) || hours < 1 || hours > 8760)) {
       return err(new Error('Укажите целое число часов от 1 до 8760.'));
     }
     reasonText = String(reasonText ?? '').trim().slice(0, 500);

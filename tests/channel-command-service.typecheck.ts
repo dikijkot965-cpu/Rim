@@ -2,24 +2,7 @@ import { ChannelCommandService } from '../src/application/channel-command-servic
 import { CHANNEL_MEMBER_ROLES } from '../src/domain/channel.ts';
 
 const service = new ChannelCommandService({
-  client: {
-    rpc: async () => ({ data: null, error: null }),
-    from: () => ({
-      update: function () { return this; },
-      select: function () { return this; },
-      eq: function () { return this; },
-      single: async () => ({ data: null, error: null }),
-      maybeSingle: async () => ({ data: null, error: null }),
-      then: (resolve: (value: { data: unknown; error: null }) => unknown) =>
-        Promise.resolve({ data: null, error: null }).then(resolve)
-    }),
-    storage: {
-      from: () => ({
-        upload: async () => ({ error: null }),
-        remove: async () => ({ error: null })
-      })
-    }
-  },
+  client: {} as never,
   getUser: () => ({ id: 'user-1' }),
   getChannel: () => ({ id: 'channel-1' })
 });
