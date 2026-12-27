@@ -1,9 +1,9 @@
-## Unreleased — RIM Market production migration rollout
+## Unreleased — RIM Market production activation
 
-- Promote the complete catalogue, Ledger escrow/dispute, seller inventory/review and shipment tracking migrations into `supabase/migrations`.
-- Change the disposable PostgreSQL 17 marketplace fixture to replay the exact production migration files instead of archived staging copies.
-- Verify the live RIM project has the required Financial Ledger, hold RPC, admin-role registry and active internal currencies before production application.
-- Keep external payments and carrier verification explicitly out of scope; Market checkout uses internal Ledger units only.
+- Apply the catalogue, Ledger escrow/dispute, seller inventory/review, shipment tracking and foreign-key index migrations to the connected RIM production database.
+- Make the PostgreSQL 17 marketplace fixture replay the exact production migration files; reconcile the repository ledger to 225 applied versions and one remaining Telegram migration.
+- Verify RLS on all six marketplace tables, no direct browser-role table grants, authenticated-only RPC execution, age-restriction guards and all 12 marketplace FK support indexes.
+- Keep external payments and carrier verification explicitly out of scope; Market checkout uses internal Ledger units only. No fake sellers, listings, orders or balances are seeded.
 
 ## Unreleased — RIM Market completion and direct Tools entry
 
