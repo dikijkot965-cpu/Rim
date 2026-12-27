@@ -1708,7 +1708,7 @@
   },
   "iteration_274": {
     "status": "typescript_migration_implemented_ci_pending",
-    "typescript_banking_operations": "Move credit affordability, payment calendar, reserve requirements, refinancing capacity, treasury bond cashflows, exchange fees, dividend allocation, interbank netting, bank risk metrics, deposit settlement and loan late-fee rules to TypeScript-owned source. Define explicit inputs, immutable results, reason/status/warning unions and bank/deposit product integration contracts.",
+    "typescript_banking_operations": "Move credit affordability, payment calendar, reserve requirements, refinancing capacity, treasury bond cashflows, exchange fees, dividend allocation, interbank netting, bank risk metrics, deposit settlement and loan late-fee rules to TypeScript-owned source. Define explicit inputs, immutable results, reason/status/warning unions and bank/deposit product integration contracts. Review also found and fixed an early-withdrawal settlement bug: optional deposit product defaults are now normalized before reading the penalty basis points, so an allowed early withdrawal with omitted penalty correctly uses the product default of zero instead of attempting BigInt(undefined).",
     "source": "src/domain/banking-operations.ts",
     "runtime": "src/domain/banking-operations.js",
     "tests": [
