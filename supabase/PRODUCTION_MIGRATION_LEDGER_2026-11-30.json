@@ -6,7 +6,7 @@
   "repository_migration_file_count": 226,
   "exact_version_matches": 225,
   "applied_migrations_missing_local_source": 0,
-  "duplicate_local_versions": 0,
+  "duplicate_local_versions": [],
   "db_push_allowed": false,
   "db_push_block_reason": "The single remaining local-only migration 20261220003600_rim_telegram_channel_bridge_bidirectional has not been applied; do not use supabase db push until that separate Telegram integration is reviewed and reconciled.",
   "migrations": [
