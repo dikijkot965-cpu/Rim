@@ -1329,15 +1329,15 @@ export class ChannelFeedController {
     if (main) main.innerHTML = this.#renderEnrichedFeed(state);
   }
 
-  async #recordAdminAction(action, targetType = '', targetId = '', details = {}) {
-    const state = this.feedState;
+  async #recordAdminAction(action, targetType = '', targetId = '', details = {}, stateOverride = null) {
+    const state = stateOverride || this.feedState;
     if (!state?.manager || !state.userId || !this.repository.logAdminAction) return;
     try {
       const result = await this.repository.logAdminAction(state.channel.id, state.userId, action, targetType, targetId, details);
       if (!result?.ok) this.logger?.warn?.('channels.audit.write.failed', { action, message: result?.error?.message || 'unknown' });
       if (state.auditLoaded && result?.ok) {
         state.auditLoaded = false;
-        if (state.activeTab === 'audit') void this.#ensureAdminActionLog();
+        if (state.activeTab === 'audit' && this.feedState === state) void this.#ensureAdminActionLog();
       }
     } catch (error) {
       // Audit is secondary: a successful channel action must not be reported as failed.
@@ -1360,6 +1360,15 @@ export class ChannelFeedController {
     await this.#recordAdminAction('join_request.' + decision, 'join_request', requestId);
     state.requestsLoaded=false;state.profileDetails.pendingCount=Math.max(0,Number(state.profileDetails.pendingCount||0)-1);
     await this.#ensureJoinRequests();this.#say(decision==='approved'?'Заявка принята.':'Заявка отклонена.');
+  }
+
+  #isCurrentChannel(channel, userId, state = this.feedState) {
+    if (state && this.feedState !== state) return false;
+    if (String(this.getUser?.()?.id || '') !== String(userId)) return false;
+    const activeChannelId = this.activeChannelId == null || this.activeChannelId === ''
+      ? channel?.id
+      : this.activeChannelId;
+    return String(activeChannelId || '') === String(channel?.id || '');
   }
 
   async #allowPlaintextChannelOperation(channel, userId, operationLabel) {
@@ -1388,13 +1397,13 @@ export class ChannelFeedController {
   async scheduleFromForm(form) {
     const state=this.feedState,user=this.getUser?.();if(!state?.manager||!user?.id)return;
     if (!(await this.#allowPlaintextChannelOperation(state.channel, user.id, 'schedule'))) return;
-    if (this.feedState !== state || String(this.getUser?.()?.id || '') !== String(user.id)) {
+    if (!this.#isCurrentChannel(state.channel, user.id, state)) {
       this.#say('Планирование отменено: аккаунт или канал изменился.');
       return;
     }
     const data=new FormData(form);const result=await this.repository.schedulePost(state.channel.id,user.id,data.get('body'),data.get('scheduled_at'));
     if(!result.ok){this.#say(result.error?.message||'Не удалось запланировать публикацию.');return;}
-    if (this.feedState !== state || String(this.getUser?.()?.id || '') !== String(user.id)) {
+    if (!this.#isCurrentChannel(state.channel, user.id, state)) {
       if (result.value?.id) {
         try { await this.repository.cancelScheduledPost(result.value.id); } catch (error) {
           this.logger?.warn?.('channels.schedule.stale_rollback_failed', { message: String(error?.message || error) });
@@ -1416,13 +1425,17 @@ export class ChannelFeedController {
   async publishScheduledPost(id) {
     const state=this.feedState,user=this.getUser?.();if(!state?.manager||!user?.id)return;
     if (!(await this.#allowPlaintextChannelOperation(state.channel, user.id, 'publish-scheduled'))) return;
-    if (this.feedState !== state || String(this.getUser?.()?.id || '') !== String(user.id)) {
+    if (!this.#isCurrentChannel(state.channel, user.id, state)) {
       this.#say('Публикация отменена: аккаунт или канал изменился.');
       return;
     }
     const result=await this.repository.publishScheduledPost(id);
     if(!result.ok){this.#say(result.error?.message||'Не удалось опубликовать запись.');return;}
-    await this.#recordAdminAction('scheduled_post.publish_now', 'scheduled_post', id);
+    await this.#recordAdminAction('scheduled_post.publish_now', 'scheduled_post', id, {}, state);
+    if (!this.#isCurrentChannel(state.channel, user.id, state)) {
+      this.#say('Публикация отправлена, но текущий канал уже изменился.');
+      return;
+    }
     state.scheduledLoaded=false;await this.#ensureScheduledPosts();this.#say('Публикация опубликована.');
   }
 
@@ -1718,9 +1731,7 @@ export class ChannelFeedController {
     const channel = state?.channel || this.channel;
     if (!user?.id || !postId || !channel?.id) return;
     if (!(await this.#allowPlaintextChannelOperation(channel, user.id, 'reaction'))) return;
-    if ((state && this.feedState !== state)
-      || String(this.getUser?.()?.id || '') !== String(user.id)
-      || String(channel?.id || '') !== String(channel.id)) {
+    if (!this.#isCurrentChannel(channel, user.id, state)) {
       this.notify?.('Операция отменена: аккаунт или канал изменился.');
       return;
     }
