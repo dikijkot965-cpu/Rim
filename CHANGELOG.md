@@ -1,3 +1,11 @@
+## Unreleased — TypeScript core error contracts
+- Move RimError and normalizeError to TypeScript with explicit retryability, correlation and cause contracts.
+- Preserve existing RimError identity and unknown-failure normalization behavior.
+
+## Unreleased — TypeScript runtime configuration
+- Move readConfig to TypeScript and define the immutable runtime configuration contract.
+- Fix invalid numeric configuration propagating NaN into request timeout and page-size settings; retain page-size bounds and existing defaults.
+
 ## Unreleased — TypeScript core Result contract
 - Make the shared immutable Result helpers TypeScript-owned with discriminated-union and Supabase response contracts.
 - Preserve the existing Ok, Err and fromSupabase runtime surface; add compile-time and runtime regression coverage.

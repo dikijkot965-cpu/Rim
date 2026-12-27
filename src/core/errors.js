@@ -1,12 +1,18 @@
-export class RimError extends Error {
+class RimError extends Error {
   constructor(code, message, options = {}) {
     super(message, options);
-    this.name = 'RimError'; this.code = code;
+    this.name = "RimError";
+    this.code = code;
     this.retryable = Boolean(options.retryable);
     this.correlationId = options.correlationId || null;
   }
 }
-export const normalizeError = (error, correlationId) => {
+function normalizeError(error, correlationId) {
   if (error instanceof RimError) return error;
-  return new RimError(error?.code || 'UNEXPECTED', error?.message || 'Неизвестная ошибка', { cause: error, correlationId });
+  const details = error;
+  return new RimError(details?.code || "UNEXPECTED", String(details?.message || "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430"), { cause: error, correlationId });
+}
+export {
+  RimError,
+  normalizeError
 };
