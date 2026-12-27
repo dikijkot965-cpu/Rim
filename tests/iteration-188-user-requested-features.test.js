@@ -26,11 +26,11 @@ test('local music advances after a track ends and supports off, all and single-t
 });
 
 test('search history is local and scoped to the signed-in account', async () => {
-  const source = await read('src/application/search-controller.js');
+  const source = await read('src/application/search-controller-runtime.ts');
   assert.match(source, /rim\.search\.history\.v1:/);
   assert.match(source, /this\.getUser\?\.\(\)\?\.id/);
   assert.match(source, /data-rim-search-history-query/);
-  assert.match(source, /this\.saveHistory\(this\.document\?\.getElementById/);
+  assert.match(source, /this\.saveHistory\(searchInput\?\.value/);
   assert.doesNotMatch(source, /from\('search_history'\)/);
 });
 
@@ -92,8 +92,8 @@ test('music exposes upload progress and operating-system media session actions',
 });
 
 test('public search renders stored group and channel avatars', async () => {
-  const source = await read('src/application/search-controller.js');
-  assert.match(source, /async #avatarUrl\(path\)/);
+  const source = await read('src/application/search-controller-runtime.ts');
+  assert.match(source, /async #avatarUrl\(path(?:: unknown)?\)/);
   assert.match(source, /const avatar = await this\.#avatarUrl\(group\.avatar_path\)/);
   assert.match(source, /const avatar = await this\.#avatarUrl\(channel\.avatar_path\)/);
 });

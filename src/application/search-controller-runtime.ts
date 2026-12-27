@@ -116,13 +116,13 @@ export class SearchController {
     catch (error) { this.logger?.warn?.('search.history.persist.failed', { message: error instanceof Error ? error.message : String(error) }); }
   }
   renderHistory(): void {
-    const root = this.document?.getElementById('rimSearchHistory'); if (!root) return;
+    const root = this.document?.getElementById?.('rimSearchHistory'); if (!root) return;
     const rows = this.readHistory();
     root.innerHTML = rows.length ? `<div class="feature-small">Недавние запросы</div><div class="rim-search-history-items">${rows.map(query => `<button type="button" class="action-btn" data-rim-search-history-query="${escapeHtml(query)}">${escapeHtml(query)}</button>`).join('')}</div>` : '';
   }
   #onHistoryClick(event: any): void {
     const button = event.target?.closest?.('[data-rim-search-history-query]'); if (!button) return;
-    const query = button.getAttribute('data-rim-search-history-query') || ''; const input = this.document?.getElementById('rimSearchInput') as HTMLInputElement | null;
+    const query = button.getAttribute('data-rim-search-history-query') || ''; const input = this.document?.getElementById?.('rimSearchInput') as HTMLInputElement | null;
     if (input) input.value = query; this.saveHistory(query); void this.run();
   }
 
@@ -334,7 +334,7 @@ export class SearchController {
     const item = user || channel || conversation || group;
     if (!item || !this.boundResultsRoot?.contains?.(item)) return;
     event.preventDefault?.();
-    const searchInput = this.document?.getElementById('rimSearchInput') as HTMLInputElement | null;
+    const searchInput = this.document?.getElementById?.('rimSearchInput') as HTMLInputElement | null;
     this.saveHistory(searchInput?.value || '');
     if (user) {
       const username = user.getAttribute('data-rim-search-user');
@@ -364,7 +364,7 @@ export class SearchController {
     if (this.timer) clearTimeout(this.timer);
     this.boundResultsRoot?.removeEventListener?.('click', this.resultsClickHandler);
     this.boundResultsRoot = null;
-    this.document?.getElementById('rimSearchHistory')?.removeEventListener('click', this.historyClickHandler);
+    this.document?.getElementById?.('rimSearchHistory')?.removeEventListener('click', this.historyClickHandler);
     this.sequence += 1;
     this.avatarUrlCache.clear();
     this.avatarUrlPending.clear();
