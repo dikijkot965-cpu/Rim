@@ -1719,5 +1719,18 @@
     "compatibility": "Preserve existing JavaScript ESM exports, BigInt minor-unit arithmetic, half-even rounding, deterministic dividend allocation, zero-sum interbank netting, UTC cashflow dates and complete-24-hour deposit accrual. No SQL, RLS, ledger RPC, settlement service or persisted schema changes.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
     "merge_commit": "8bca23cd77a26207798f705fbdcdcfa8ace950b8"
+  },
+  "iteration_275": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_double_entry_ledger": "Move pure journal construction, per-currency debit/credit balancing, transfer journal creation and decimal-string serialization to TypeScript-owned source. Define explicit journal entry, journal, transfer, serialized journal and debit/credit side contracts. Add multi-currency balance, fee-account and serialization round-trip tests.",
+    "source": "src/domain/ledger.ts",
+    "runtime": "src/domain/ledger.js",
+    "tests": [
+      "tests/ledger-domain.test.js",
+      "tests/types/ledger-domain.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-ledger-domain-typescript.md",
+    "compatibility": "Preserve existing JavaScript ESM exports, BigInt minor-unit handling, per-currency double-entry balancing, transfer fee accounting, idempotency/reference fields and serialized decimal strings. Persistence, authorization, locking, RPCs and SQL remain server responsibilities.",
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
   }
 }

@@ -1,3 +1,10 @@
+## Unreleased — TypeScript double-entry ledger domain
+
+- Move journal construction, per-currency debit/credit balancing, transfer journal creation and decimal-string serialization to TypeScript-owned source.
+- Define explicit journal entry, journal, transfer, serialized journal and debit/credit side contracts.
+- Add runtime and compile-time coverage for multi-currency balance, unbalanced journals, fee-account postings and serialization round-trips.
+- Preserve BigInt minor units and keep persistence, authorization, locking, RPC and SQL responsibilities server-side.
+
 ## Unreleased — TypeScript banking operations
 
 - Move credit affordability, payment calendar, reserve, refinancing, treasury cashflow, exchange fee, dividend, interbank netting, bank risk, deposit settlement and loan late-fee rules to TypeScript-owned source.
