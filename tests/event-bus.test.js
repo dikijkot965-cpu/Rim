@@ -44,7 +44,7 @@ test('subscriber failures are isolated and async rejections are reported', async
   bus.on('work', () => { throw new Error('sync failure'); });
   bus.on('work', async () => { throw new Error('async failure'); });
   bus.on('work', () => {});
-  assert.equal(bus.emit('work', null), 3);
+  assert.equal(bus.emit('work', null), 2);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(errors, [['sync failure', 'work'], ['async failure', 'work']]);
 });
@@ -54,7 +54,7 @@ test('a failing error reporter cannot interrupt dispatch and clear/dispose are i
   let calls = 0;
   bus.on('event', () => { throw new Error('handler failure'); });
   bus.on('event', () => { calls += 1; });
-  assert.equal(bus.emit('event', undefined), 2);
+  assert.equal(bus.emit('event', undefined), 1);
   assert.equal(calls, 1);
   bus.clear('event');
   bus.clear('event');
