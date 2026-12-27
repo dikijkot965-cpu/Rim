@@ -7,8 +7,20 @@ export class RecoveryCodesService {
   async #invoke(action, body = {}) {
     if (!this.client?.auth || !this.client?.functions?.invoke) throw new Error('Сервис безопасности аккаунта недоступен.');
     const { data: sessionData, error: sessionError } = await this.client.auth.getSession();
-    if (sessionError || !sessionData?.session?.access_token) throw new Error('Для этой операции необходимо войти в RIM.');
-    const { data, error } = await this.client.functions.invoke('rim-account-security', { body: { action, ...body } });
+    const session = sessionData?.session;
+    const accessToken = session?.access_token;
+    const accountId = session?.user?.id ?? null;
+    if (sessionError || !accessToken) throw new Error('Для этой операции необходимо войти в RIM.');
+    const { data, error } = await this.client.functions.invoke('rim-account-security', {
+      body: { action, ...body },
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const { data: currentSessionData, error: currentSessionError } = await this.client.auth.getSession();
+    const currentSession = currentSessionData?.session;
+    const accountChanged = accountId
+      ? currentSession?.user?.id !== accountId
+      : currentSession?.access_token !== accessToken;
+    if (currentSessionError || accountChanged) throw new Error('Сессия аккаунта изменилась во время операции. Повторите действие.');
     if (error) throw error;
     if (data?.error) {
       const messages = {
@@ -26,7 +38,12 @@ export class RecoveryCodesService {
   async issue() {
     const data = await this.#invoke('issue');
     if (!Array.isArray(data?.codes) || data.codes.length !== 10) throw new Error('Сервер не вернул полный набор кодов восстановления.');
-    return data.codes;
+    const codes = data.codes.map(code => String(code ?? ''));
+    const validFormat = code => /^(?:[A-F0-9]{4}-){7}[A-F0-9]{4}$/i.test(code);
+    if (codes.some(code => !validFormat(code)) || new Set(codes).size !== 10) {
+      throw new Error('Сервер вернул повреждённый или повторяющийся набор кодов восстановления.');
+    }
+    return codes;
   }
 
   async createPhraseDraft(wordCount = 24) { return createRecoveryPhrase(this.crypto, wordCount); }
@@ -34,7 +51,8 @@ export class RecoveryCodesService {
   async savePhrase(phrase) {
     const normalized = normalizeRecoveryPhrase(phrase);
     if (!await validateRecoveryPhrase(normalized, this.crypto)) throw new Error('Фраза не прошла локальную проверку. Создайте её заново.');
-    await this.#invoke('save_phrase', { phrase: normalized });
+    const result = await this.#invoke('save_phrase', { phrase: normalized });
+    if (result?.saved !== true) throw new Error('Сервер не подтвердил сохранение фразы восстановления.');
     return true;
   }
 
