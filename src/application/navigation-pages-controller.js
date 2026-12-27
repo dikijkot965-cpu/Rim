@@ -141,6 +141,7 @@ export class NavigationPagesController {
       { action: 'rimOpenFinance', title: 'Финансы', sub: 'Счета, переводы, пополнение, вывод и история операций' },
       { action: 'rimOpenCurrencies', title: 'Валюты', sub: 'Каталог, частные валюты и эмиссия' },
       { action: 'rimOpenExchanges', title: 'Биржи', sub: 'Валюты, ассигнации, именные инструменты и торговля' },
+      { action: 'rimOpenMarket', title: 'RIM Маркет', sub: 'Каталог товаров, заказы, продавцы и отзывы' },
       { action: 'rimOpenBanks', title: 'Банки', sub: 'Банковские учреждения, вклады, кредиты и обслуживание' },
       { action: 'rimOpenRcb', title: 'РЦБ', sub: 'Ключевая ставка, резервные нормативы и решения' },
       { action: 'rimOpenRinChat', title: 'РИН', sub: 'Русская Императорская Нейросеть' },
