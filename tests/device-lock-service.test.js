@@ -82,3 +82,41 @@ test('legacy eight digit PIN remains usable until the user changes it', async ()
   assert.equal(legacy.config.pinLength, 0);
   assert.equal(await legacy.verify('12345678'), true);
 });
+
+
+test('concurrent failed PIN attempts are serialized and all contribute to retry backoff', async () => {
+  const service = new DeviceLockService({ storage: memoryStorage(), cryptoRef: webcrypto, documentRef: null, windowRef: null, notify: () => {} });
+  await service.configure('pin', '2468', 5);
+
+  const attempts = await Promise.allSettled([
+    service.verify('0000'),
+    service.verify('0000'),
+    service.verify('0000'),
+    service.verify('0000')
+  ]);
+
+  assert.deepEqual(attempts.map(result => result.status), ['rejected', 'rejected', 'rejected', 'rejected']);
+  assert.match(attempts[0].reason.message, /Неверный код/);
+  assert.match(attempts[1].reason.message, /Неверный код/);
+  assert.match(attempts[2].reason.message, /Неверный код/);
+  assert.match(attempts[3].reason.message, /через 30 сек/);
+  assert.equal(service.config.failedAttempts, 4);
+  assert.ok(service.config.blockedUntil > Date.now());
+});
+
+test('malformed persisted verifier fails closed instead of disabling the device lock', async () => {
+  const storage = memoryStorage();
+  const raw = JSON.stringify({
+    version: 1,
+    mode: 'pin',
+    salt: 'not-a-valid-salt',
+    verifier: 'broken',
+    autoLockMinutes: 5
+  });
+  storage.setItem('rim.device-lock.v1', raw);
+  const service = new DeviceLockService({ storage, cryptoRef: webcrypto, documentRef: null, windowRef: null, notify: () => {} });
+
+  assert.ok(service.config, 'a malformed but present lock record must not be treated as no lock');
+  await assert.rejects(() => service.verify('1234'), /повреждена/);
+  assert.equal(storage.getItem('rim.device-lock.v1'), raw);
+});
