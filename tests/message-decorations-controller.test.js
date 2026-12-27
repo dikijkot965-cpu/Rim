@@ -62,7 +62,7 @@ test('decorate paints forward label for hidden sender', async () => {
     insertBefore(node) { this._forward = node; }
   };
   const box = {
-    querySelectorAll() { return [messageEl]; },
+    querySelectorAll(selector) { return selector === '.message[data-id]' ? [messageEl] : []; },
     querySelector(sel) {
       if (sel.includes('m2')) return messageEl;
       return null;
