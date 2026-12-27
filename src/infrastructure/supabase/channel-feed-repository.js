@@ -182,6 +182,10 @@ export class ChannelFeedRepository {
       safeCount(this.client.from('channel_invite_links').select('id', { count: 'exact', head: true }).eq('channel_id', channelId).eq('revoked', false)),
       safeCount(this.client.from('channel_member_moderation').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).eq('action', 'ban'))
     ]);
+    // Do not turn a missing table/RLS failure into convincing-looking zero
+    // analytics. The channel UI can surface this error and the migration
+    // installs the protected aggregate table plus its event triggers.
+    if (dailyResult?.error) return Err(dailyResult.error);
     return Ok({
       dailyStats: Array.isArray(dailyResult?.data) ? dailyResult.data : [],
       scheduledCount, pendingCount, inviteCount, restrictedCount
