@@ -48,6 +48,7 @@ const modules = [
   ['src/application/auth-entrypoint.ts', 'src/application/auth-entrypoint.js'],
   ['src/application/direct-chat-service.ts', 'src/application/direct-chat-service.js'],
   ['src/application/compose-chat-service.ts', 'src/application/compose-chat-service.js'],
+  ['src/application/report-service.ts', 'src/application/report-service.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],
