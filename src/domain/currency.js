@@ -1,7 +1,3 @@
-/**
- * Currency-definition, issuance and exact internal FX-quote rules.
- * Rates are expressed as target minor units per source minor unit.
- */
 import {
   createMoney,
   multiplyMoneyByRatio,
@@ -37,7 +33,7 @@ function validateFractionDigits(value) {
   return value;
 }
 
-export function createCurrencyDefinition({
+function createCurrencyDefinition({
   currencyCode,
   name,
   symbol,
@@ -84,8 +80,7 @@ export function createCurrencyDefinition({
   });
 }
 
-/** Return the new supply only when the authenticated issuer may mint this amount. */
-export function assertCanIssue(currency, actorId, currentSupplyMinorUnits, amountMinorUnits) {
+function assertCanIssue(currency, actorId, currentSupplyMinorUnits, amountMinorUnits) {
   const definition = createCurrencyDefinition(currency);
   if (definition.status !== 'active') throw new Error('Currency is not active for issuance.');
   if (requiredText(actorId, 'Actor ID') !== definition.issuerId) {
@@ -102,7 +97,7 @@ export function assertCanIssue(currency, actorId, currentSupplyMinorUnits, amoun
   return nextSupply;
 }
 
-export function assertCanTransfer(currency, amountMinorUnits) {
+function assertCanTransfer(currency, amountMinorUnits) {
   const definition = createCurrencyDefinition(currency);
   if (definition.status !== 'active' || !definition.allowTransfers) {
     throw new Error('Currency transfers are disabled.');
@@ -111,7 +106,7 @@ export function assertCanTransfer(currency, amountMinorUnits) {
   return true;
 }
 
-export function assertCanTrade(currency, amountMinorUnits) {
+function assertCanTrade(currency, amountMinorUnits) {
   const definition = createCurrencyDefinition(currency);
   if (definition.status !== 'active' || !definition.allowTrading) {
     throw new Error('Currency trading is disabled.');
@@ -120,7 +115,7 @@ export function assertCanTrade(currency, amountMinorUnits) {
   return true;
 }
 
-export function createExchangeQuote({
+function createExchangeQuote({
   id,
   baseCurrencyCode,
   quoteCurrencyCode,
@@ -155,8 +150,7 @@ export function createExchangeQuote({
   });
 }
 
-/** Calculate a fixed quote with deterministic half-even rounding and a target-currency fee. */
-export function calculateExchange(quote, sourceAmountMinorUnits, now = Date.now()) {
+function calculateExchange(quote, sourceAmountMinorUnits, now = Date.now()) {
   const normalized = createExchangeQuote(quote);
   const instant = timestamp(now, 'Exchange time');
   if (instant < Date.parse(normalized.issuedAt)) throw new Error('Exchange quote is not active yet.');
@@ -185,3 +179,12 @@ export function calculateExchange(quote, sourceAmountMinorUnits, now = Date.now(
     netAmount: createMoney(normalized.quoteCurrencyCode, netMinorUnits)
   });
 }
+
+export {
+  assertCanIssue,
+  assertCanTrade,
+  assertCanTransfer,
+  calculateExchange,
+  createCurrencyDefinition,
+  createExchangeQuote
+};
