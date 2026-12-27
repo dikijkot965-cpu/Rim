@@ -700,3 +700,55 @@ test('plain voice send checks the secure message ID before uploading when WebCry
     Object.defineProperty(globalThis, 'crypto', { configurable: true, writable: true, value: originalCrypto });
   }
 });
+
+
+test('normal voice send stays successful when navigation happens after message and attachment commit', async () => {
+  let activeConversationId = 'conversation-1';
+  let uploads = 0;
+  let reloads = 0;
+  let moves = 0;
+  const notifications = [];
+  const client = {
+    storage: {
+      from() {
+        return {
+          upload: async () => { uploads += 1; return { error: null }; },
+          remove: async () => ({ error: null })
+        };
+      }
+    },
+    from(table) {
+      return {
+        insert() {
+          if (table === 'chat_messages') {
+            return { select() { return { single: async () => ({ data: { id: 'voice-committed', created_at: '2026-12-27T10:00:00Z' }, error: null }) }; } };
+          }
+          if (table === 'chat_voice_messages') {
+            activeConversationId = 'conversation-2';
+          }
+          return Promise.resolve({ error: null });
+        },
+        delete() { return { eq() { return { eq: async () => ({ error: null }) }; } }; }
+      };
+    }
+  };
+  const controller = new VoiceMessageController({
+    client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+    getUser: () => ({ id: 'user-1' }),
+    getActiveConversation: () => ({ id: activeConversationId, type: 'direct' }),
+    reloadMessages: async () => { reloads += 1; },
+    moveChatToTop: () => { moves += 1; },
+    notify: message => notifications.push(message)
+  });
+
+  const result = await controller.send(new Blob(['voice'], { type: 'audio/webm' }), 4);
+
+  assert.equal(result.ok, true, 'a committed message must not be reported as failed after navigation');
+  assert.equal(uploads, 1);
+  assert.equal(reloads, 0);
+  assert.equal(moves, 0);
+  assert.ok(notifications.some(message => /исходную переписку/.test(message)));
+  assert.equal(controller.sending, false);
+  controller.dispose();
+});
