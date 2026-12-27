@@ -1,10 +1,10 @@
 \set ON_ERROR_STOP on
 -- Runs only after financial-core-ledger.integration.sql and channel-securities-market.integration.sql
 -- in a disposable PostgreSQL 17 database. Never run against production.
-\i supabase/archive/unapplied/20261219120000_rim_market_v1.sql
-\i supabase/archive/unapplied/20261220120000_rim_market_escrow_v1.sql
-\i supabase/archive/unapplied/20261226120000_rim_market_completion_v1.sql
-\i supabase/archive/unapplied/20261226180000_rim_market_shipment_tracking_v1.sql
+\i supabase/migrations/20261227062000_rim_market_catalogue_v1.sql
+\i supabase/migrations/20261227062100_rim_market_escrow_v1.sql
+\i supabase/migrations/20261227062200_rim_market_completion_v1.sql
+\i supabase/migrations/20261227062300_rim_market_shipment_tracking_v1.sql
 
 insert into auth.users(id) values ('00000000-0000-4000-8000-000000000004') on conflict(id) do nothing;
 
