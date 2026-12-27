@@ -1,3 +1,13 @@
+## Unreleased — TypeScript MessageDecorationsController migration
+
+- Move the message-decoration controller implementation into strict TypeScript while retaining the existing JavaScript ESM import path.
+- Add explicit contracts for message rows, reaction query results, Storage signed URLs, browser actions and logging.
+- Rebind delegated reaction handlers when the rendered message root changes, including empty message lists.
+- Discard late reaction and signed-attachment responses after account changes; clear stale per-account reaction ownership markers.
+- Re-check the current message row and attachment path before painting a signed URL, preventing stale DOM decoration.
+- Add controller API type coverage and account-switch/lifecycle regression tests.
+- No database schema, RLS policy, E2E protocol or cryptographic behavior changes.
+
 ## Unreleased — TypeScript FeedPostCommandService migration
 
 - Make FeedPostCommandService TypeScript-owned while retaining the existing JavaScript ESM import path and Supabase/Storage contracts.
