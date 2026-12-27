@@ -61,11 +61,11 @@ class EventBus {
     return this.#listeners.get(type)?.size || 0;
   }
   clear(type) {
-    const buckets = type === void 0 ? [...this.#listeners.values()] : [this.#listeners.get(type)].filter(Boolean);
+    const buckets = type === undefined ? [...this.#listeners.values()] : [this.#listeners.get(type)].filter((bucket) => Boolean(bucket));
     for (const bucket of buckets) {
       for (const entry of [...bucket]) entry.off?.();
     }
-    if (type === void 0) this.#listeners.clear();
+    if (type === undefined) this.#listeners.clear();
   }
   dispose() {
     this.clear();
