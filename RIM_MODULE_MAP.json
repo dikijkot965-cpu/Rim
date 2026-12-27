@@ -1620,6 +1620,14 @@
     ],
     "adr": "docs/adr/ADR-2026-12-28-auth-state-subscription-typescript.md",
     "compatibility": "No auth payload, token handling, Supabase schema, RLS policy, E2E protocol or browser import path changes.",
-    "validation": "Pending GitHub Actions on this branch; no local test execution or deployment claimed."
+    "validation": "Pending GitHub Actions on this branch; no local test execution or deployment claimed.",
+    "typescript_health_registry": "Migrated HealthRegistry to TypeScript-owned contracts and fixed a stale-disposer bug: a disposer from an older same-name registration can no longer delete its replacement. Timeout values are normalized to finite positive bounds, and thrown failures are converted to stable report messages.",
+    "health_source": "src/core/health.ts",
+    "health_runtime": "src/core/health.js",
+    "health_tests": [
+      "tests/health-registry.test.js",
+      "tests/types/health-registry.typecheck.ts"
+    ],
+    "health_adr": "docs/adr/ADR-2026-12-28-health-registry-typescript.md"
   }
 }
