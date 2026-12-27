@@ -2,13 +2,13 @@ interface ProfileControllerRuntimeOptions {
   client?: any;
   getUser?: () => { id?: string | number | null } | null | undefined;
   getProfile?: () => Record<string, any> | null | undefined;
-  setProfile?: (profile: Record<string, any>) => void;
+  setProfile?: ((profile: Record<string, any>) => void) | null;
   isImperator?: () => boolean;
   notify?: (message: string) => void;
   showModal?: ((html: string) => void) | null;
   closeModal?: (() => void) | null;
-  documentRef?: Document;
-  windowRef?: Window;
+  documentRef?: Document | null;
+  windowRef?: Window | null;
   logger?: { warn?: (event: string, context?: Record<string, unknown>) => void } | null;
 }
 
@@ -18,7 +18,7 @@ import { prepareAvatarImage } from './avatar-image-processor.js';
 function escapeHtml(value: unknown): string {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[ch]);
+  } as Record<string, string>)[ch]);
 }
 
 function initials(name: unknown): string {
@@ -69,7 +69,7 @@ export class ProfileController {
     this.setProfile = setProfile;
     this.isImperator = isImperator;
     this.notify = notify;
-    this.showModal = showModal || ((html) => this.window?.showModal?.(html));
+    this.showModal = showModal || ((html: string) => this.window?.showModal?.(html));
     this.closeModal = closeModal || (() => this.window?.closeModal?.());
     this.document = documentRef;
     this.window = windowRef;
@@ -288,7 +288,7 @@ export class ProfileController {
           image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
           tap.replaceChildren(image);
         } catch (error) {
-          this.notify(error?.message || 'Не удалось показать предпросмотр аватара.');
+          this.notify(error instanceof Error ? error.message : String(error || 'Не удалось показать предпросмотр аватара.'));
         }
       });
     });
@@ -297,7 +297,7 @@ export class ProfileController {
 
 
   async openPublicProfile(profileId: unknown): Promise<any> {
-    const id = String(profileId?.id || profileId || '').trim();
+    const id = String((profileId as any)?.id || profileId || '').trim();
     if (!id) return Err(new Error('Не указан пользователь.'));
     if (this.disposed) return Err(new Error('Профильный контроллер остановлен.'));
     try {
@@ -376,7 +376,7 @@ export class ProfileController {
       }
       return Ok(data);
     } catch (error) {
-      this.notify(error?.message || 'Не удалось открыть профиль пользователя.');
+      this.notify(error instanceof Error ? error.message : String(error || 'Не удалось открыть профиль пользователя.'));
       return Err(error);
     }
   }
@@ -430,7 +430,9 @@ export class ProfileController {
 
       if (file) {
         const processedAvatar = await prepareAvatarImage(file, { documentRef: this.document });
-        const ext = processedAvatar.type === 'image/webp' ? 'webp' : (processedAvatar.name?.split('.').pop() || 'jpg').toLowerCase();
+        if (!processedAvatar) return Err(new Error('Не удалось подготовить изображение аватара.'));
+        const avatarName = 'name' in processedAvatar ? processedAvatar.name : '';
+        const ext = processedAvatar.type === 'image/webp' ? 'webp' : (avatarName?.split('.').pop() || 'jpg').toLowerCase();
         if (!isCurrentUser()) return Err(new Error('Сеанс изменился до загрузки аватара.'));
         const path = `${userId}/${crypto.randomUUID()}.${ext}`;
         const { error: up } = await this.client.storage.from('avatars').upload(path, processedAvatar, {

@@ -7,11 +7,9 @@ export interface ProfileRecord {
   display_name?: string | null;
 }
 
-export interface ProfileControllerResult<T> {
-  readonly ok: boolean;
-  readonly value?: T;
-  readonly error?: unknown;
-}
+export type ProfileControllerResult<T> =
+  | Readonly<{ ok: true; value: T }>
+  | Readonly<{ ok: false; error: unknown }>;
 
 export interface ProfileControllerWindow extends Window {
   showModal?: (html: string) => void;
@@ -23,11 +21,11 @@ export interface ProfileControllerWindow extends Window {
   signOut?: () => void;
 }
 
-export interface ProfileControllerOptions {
-  client?: unknown;
+export interface ProfileControllerOptions extends Record<string, any> {
+  client?: any;
   getUser?: () => { id?: string | number | null } | null | undefined;
   getProfile?: () => ProfileRecord | null | undefined;
-  setProfile?: (profile: ProfileRecord) => void;
+  setProfile?: ((profile: ProfileRecord) => void) | null;
   isImperator?: () => boolean;
   notify?: (message: string) => void;
   showModal?: (html: string) => void;
