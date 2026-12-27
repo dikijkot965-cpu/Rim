@@ -2,7 +2,33 @@ import { MAX_SIGNED_INT64, normalizeCurrencyCode, toMinorUnits } from '../domain
 
 type ServiceResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: Error };
 type AuthenticatedUser = { readonly id: string };
-type FinancialRepository = Record<string, (...args: any[]) => Promise<unknown>>;
+export interface FinancialRepository {
+  getCurrencies(): Promise<unknown>;
+  getMyAccounts(): Promise<unknown>;
+  getMyTransactions(limit: number): Promise<unknown>;
+  getMyHolds(): Promise<unknown>;
+  openWallet(currencyCode: string): Promise<unknown>;
+  transfer(input: { recipientUserId: string; currencyCode: string; amountMinorUnits: MinorUnitsInput; idempotencyKey: string }): Promise<unknown>;
+  createHold(input: { currencyCode: string; amountMinorUnits: MinorUnitsInput; idempotencyKey: string; expiresAt: string }): Promise<unknown>;
+  releaseHold(holdId: string): Promise<unknown>;
+  createCurrency(input: CurrencyCreationInput & { fractionDigits: number; maxSupplyMinorUnits: string | null }): Promise<unknown>;
+  createMyCurrency(input: CurrencyCreationInput & { fractionDigits: number; maxSupplyMinorUnits: string | null }): Promise<unknown>;
+  getMyIssuedCurrencies(): Promise<unknown>;
+  issueMyCurrency(input: { userId: string; currencyCode: string; amountMinorUnits: string; idempotencyKey: string }): Promise<unknown>;
+  issueToUser(input: { userId: string; currencyCode: string; amountMinorUnits: string; idempotencyKey: string }): Promise<unknown>;
+  getPaymentInstructions(): Promise<unknown>;
+  getMyCashRequests(limit: number): Promise<unknown>;
+  createCashRequest(input: { direction: CashDirection; currencyCode: 'RUB-RIM'; amountMinorUnits: string; method: CashMethod; payoutDetails: string; idempotencyKey: string }): Promise<unknown>;
+  adminSetPaymentInstructions(input: { currencyCode: 'RUB-RIM'; method: CashMethod; details: string; recipientLabel: string }): Promise<unknown>;
+  adminListCashRequests(input: { status: CashStatus; limit: number }): Promise<unknown>;
+  adminReviewCashRequest(input: { requestId: string; decision: CashDecision; adminNote: string; externalReference: string }): Promise<unknown>;
+  getMarkets(): Promise<unknown>;
+  getOrderBook(marketId: string, depth: number): Promise<unknown>;
+  getMyOrders(limit: number): Promise<unknown>;
+  placeLimitOrder(input: { marketId: string; side: OrderSide; limitPriceMinorUnits: string; quantityMinorUnits: string; idempotencyKey: string; expiresAt: string | null }): Promise<unknown>;
+  cancelOrder(orderId: string): Promise<unknown>;
+  createMarket(input: { baseCurrencyCode: string; quoteCurrencyCode: string }): Promise<unknown>;
+}
 type UserResolver = () => AuthenticatedUser | null | undefined;
 type MinorUnitsInput = bigint | string;
 type CurrencyCreationInput = {
