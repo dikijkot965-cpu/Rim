@@ -1678,7 +1678,7 @@
     "merge_commit": "b71c3b56d6301aa4efd78b14f457f7c9b1611ac8"
   },
   "iteration_272": {
-    "status": "typescript_migration_implemented_ci_pending",
+    "status": "merged_ci_passed",
     "typescript_banking_domain": "Move deposit and loan product definitions, maturity/schedule calculations and repayment allocation to TypeScript-owned source. Add explicit product, schedule, installment and repayment contracts. Remove a duplicated earlyRepaymentAllowed validation branch discovered during review without changing behavior. Add type and runtime regression coverage.",
     "source": "src/domain/banking.ts",
     "runtime": "src/domain/banking.js",
@@ -1689,6 +1689,20 @@
     ],
     "adr": "docs/adr/ADR-2026-12-28-banking-domain-typescript.md",
     "compatibility": "Preserve existing JavaScript ESM exports, BigInt minor-unit arithmetic, day-count bases, half-even rounding, schedule generation, repayment priority and existing product error behavior. No bank service, SQL, RLS, ledger RPC or persisted schema changes.",
+    "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
+    "merge_commit": "555dd2a3b82a290af6f1c6ceea5ceac5eeaff79e"
+  },
+  "iteration_273": {
+    "status": "typescript_migration_implemented_ci_pending",
+    "typescript_exchange_order_book": "Move limit-order validation and deterministic price-time matching to TypeScript-owned source. Define explicit order side, immutable order, fill, self-trade prevention and match-result contracts. Add tie-break, immutability and type-level regression tests.",
+    "source": "src/domain/exchange-order-book.ts",
+    "runtime": "src/domain/exchange-order-book.js",
+    "tests": [
+      "tests/exchange-order-book.test.js",
+      "tests/types/exchange-order-book.typecheck.ts"
+    ],
+    "adr": "docs/adr/ADR-2026-12-28-exchange-order-book-typescript.md",
+    "compatibility": "Preserve existing JavaScript ESM exports, price-time priority, resting-order execution price, expiry handling, self-trade prevention and immutable output semantics. Matching remains calculation-only: no funds reservation, settlement, fee charging, or persistence behavior added.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed."
   }
 }
