@@ -1,304 +1,323 @@
-import { Err, Ok } from '../core/result.js';
-import { MAX_SIGNED_INT64, normalizeCurrencyCode, toMinorUnits } from '../domain/money.js';
-
+import { MAX_SIGNED_INT64, normalizeCurrencyCode, toMinorUnits } from "../domain/money.js";
 const KEY_PATTERN = /^[A-Za-z0-9._:-]{8,200}$/;
-const requiredId = (value, label) => {
-  const result = String(value ?? '').trim();
+function requiredId(value, label) {
+  const result = String(value ?? "").trim();
   if (!result || result.length > 200) throw new TypeError(`${label} is required.`);
   return result;
-};
-const positiveMinor = (value, label) => {
+}
+function positiveMinor(value, label) {
   const amount = toMinorUnits(value);
   if (amount <= 0n) throw new RangeError(`${label} must be positive.`);
   if (amount > MAX_SIGNED_INT64) throw new RangeError(`${label} exceeds the supported signed 64-bit range.`);
   return amount.toString();
-};
-const key = value => {
-  const result = requiredId(value, 'Idempotency key');
-  if (!KEY_PATTERN.test(result)) throw new TypeError('Idempotency key must be 8–200 safe characters.');
+}
+function idempotencyKey(value) {
+  const result = requiredId(value, "Idempotency key");
+  if (!KEY_PATTERN.test(result)) throw new TypeError("Idempotency key must be 8\u2013200 safe characters.");
   return result;
-};
-const capture = async operation => {
-  try { return Ok(await operation()); }
-  catch (error) { return Err(error instanceof Error ? error : new Error(String(error))); }
-};
-
-/**
- * Application boundary for RIM's closed-loop virtual financial ledger.
- * Authorization is rechecked by PostgreSQL; client-side checks are usability
- * guards only and never grant financial permissions.
- */
-export class FinancialCoreService {
+}
+function capture(operation) {
+  return Promise.resolve().then(operation).then(
+    (value) => ({ ok: true, value }),
+    (error) => ({ ok: false, error: error instanceof Error ? error : new Error(String(error)) })
+  );
+}
+class FinancialCoreService {
+  repository;
+  getUser;
   constructor({ repository, getUser } = {}) {
-    if (!repository) throw new TypeError('Financial repository is required.');
+    if (!repository) throw new TypeError("Financial repository is required.");
     this.repository = repository;
-    this.getUser = getUser || (() => null);
+    this.getUser = getUser ?? (() => null);
   }
-
   requireUser() {
-    const user = this.getUser?.();
-    if (!user?.id) throw new Error('Authentication is required.');
+    const user = this.getUser();
+    if (!user?.id) throw new Error("Authentication is required.");
     return String(user.id);
   }
-
-  async getCurrencies() {
-    return capture(async () => {
+  getCurrencies() {
+    return capture(() => {
       this.requireUser();
       return this.repository.getCurrencies();
     });
   }
-
-  async getMyAccounts() {
-    return capture(async () => {
+  getMyAccounts() {
+    return capture(() => {
       this.requireUser();
       return this.repository.getMyAccounts();
     });
   }
-
-  async getMyTransactions({ limit = 50 } = {}) {
-    return capture(async () => {
+  getMyTransactions({ limit = 50 } = {}) {
+    return capture(() => {
       this.requireUser();
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-        throw new RangeError('Transaction history limit must be between 1 and 100.');
+        throw new RangeError("Transaction history limit must be between 1 and 100.");
       }
       return this.repository.getMyTransactions(limit);
     });
   }
-
-  async getMyHolds() {
-    return capture(async () => {
+  getMyHolds() {
+    return capture(() => {
       this.requireUser();
       return this.repository.getMyHolds();
     });
   }
-
-  async openWallet(currencyCode) {
-    return capture(async () => {
+  openWallet(currencyCode) {
+    return capture(() => {
       this.requireUser();
       return this.repository.openWallet(normalizeCurrencyCode(currencyCode));
     });
   }
-
-  async transfer({ recipientUserId, currencyCode, amountMinorUnits, idempotencyKey }) {
-    return capture(async () => {
+  transfer(input) {
+    return capture(() => {
       const actorId = this.requireUser();
-      const recipient = requiredId(recipientUserId, 'Recipient user ID');
-      if (recipient === actorId) throw new TypeError('Self-transfers are not allowed.');
+      const recipient = requiredId(input.recipientUserId, "Recipient user ID");
+      if (recipient === actorId) throw new TypeError("Self-transfers are not allowed.");
       return this.repository.transfer({
         recipientUserId: recipient,
-        currencyCode: normalizeCurrencyCode(currencyCode),
-        amountMinorUnits: positiveMinor(amountMinorUnits, 'Transfer amount'),
-        idempotencyKey: key(idempotencyKey)
+        currencyCode: normalizeCurrencyCode(input.currencyCode),
+        amountMinorUnits: positiveMinor(input.amountMinorUnits, "Transfer amount"),
+        idempotencyKey: idempotencyKey(input.idempotencyKey)
       });
     });
   }
-
-  async createHold({ currencyCode, amountMinorUnits, idempotencyKey, expiresAt }) {
-    return capture(async () => {
+  createHold(input) {
+    return capture(() => {
       this.requireUser();
-      const expiry = new Date(expiresAt);
+      const expiry = new Date(input.expiresAt instanceof Date ? input.expiresAt.getTime() : input.expiresAt);
       if (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now()) {
-        throw new RangeError('Hold expiry must be a future timestamp.');
+        throw new RangeError("Hold expiry must be a future timestamp.");
       }
       return this.repository.createHold({
-        currencyCode: normalizeCurrencyCode(currencyCode),
-        amountMinorUnits: positiveMinor(amountMinorUnits, 'Hold amount'),
-        idempotencyKey: key(idempotencyKey),
+        currencyCode: normalizeCurrencyCode(input.currencyCode),
+        amountMinorUnits: positiveMinor(input.amountMinorUnits, "Hold amount"),
+        idempotencyKey: idempotencyKey(input.idempotencyKey),
         expiresAt: expiry.toISOString()
       });
     });
   }
-
-  async releaseHold(holdId) {
-    return capture(async () => {
+  releaseHold(holdId) {
+    return capture(() => {
       this.requireUser();
-      return this.repository.releaseHold(requiredId(holdId, 'Hold ID'));
+      return this.repository.releaseHold(requiredId(holdId, "Hold ID"));
     });
   }
-
-  async createCurrency({ currencyCode, name, symbol, fractionDigits = 2, maxSupplyMinorUnits = null }) {
-    return capture(async () => {
+  createCurrency(input) {
+    return capture(() => {
       this.requireUser();
-      const code = normalizeCurrencyCode(currencyCode);
-      const label = requiredId(name, 'Currency name');
-      const sign = requiredId(symbol, 'Currency symbol');
-      if (label.length > 80 || sign.length > 12) throw new RangeError('Currency name or symbol is too long.');
+      const code = normalizeCurrencyCode(input.currencyCode);
+      const label = requiredId(input.name, "Currency name");
+      const sign = requiredId(input.symbol, "Currency symbol");
+      const fractionDigits = input.fractionDigits ?? 2;
+      if (label.length > 80 || sign.length > 12) throw new RangeError("Currency name or symbol is too long.");
       if (!Number.isInteger(fractionDigits) || fractionDigits < 0 || fractionDigits > 6) {
-        throw new RangeError('Currency fraction digits must be between 0 and 6.');
+        throw new RangeError("Currency fraction digits must be between 0 and 6.");
       }
-      const cap = maxSupplyMinorUnits == null ? null : positiveMinor(maxSupplyMinorUnits, 'Maximum supply');
+      const cap = input.maxSupplyMinorUnits == null ? null : positiveMinor(input.maxSupplyMinorUnits, "Maximum supply");
       return this.repository.createCurrency({
-        currencyCode: code, name: label, symbol: sign, fractionDigits,
+        currencyCode: code,
+        name: label,
+        symbol: sign,
+        fractionDigits,
         maxSupplyMinorUnits: cap
       });
     });
   }
-
-  async getMyIssuedCurrencies() {
-    return capture(async () => {
+  getMyIssuedCurrencies() {
+    return capture(() => {
       this.requireUser();
       return this.repository.getMyIssuedCurrencies();
     });
   }
-
-  async createMyCurrency({ currencyCode, name, symbol, fractionDigits = 2, maxSupplyMinorUnits = null }) {
-    return capture(async () => {
+  createMyCurrency(input) {
+    return capture(() => {
       this.requireUser();
-      const code = normalizeCurrencyCode(currencyCode);
-      if (['RUB','RUB-RIM','LUNA'].includes(code)) throw new TypeError('Reserved platform currency codes cannot be privately issued.');
-      const label = requiredId(name, 'Currency name');
-      const sign = requiredId(symbol, 'Currency symbol');
-      if (label.length > 80 || sign.length > 12) throw new RangeError('Currency name or symbol is too long.');
-      if (!Number.isInteger(fractionDigits) || fractionDigits < 0 || fractionDigits > 6) {
-        throw new RangeError('Currency fraction digits must be between 0 and 6.');
+      const code = normalizeCurrencyCode(input.currencyCode);
+      if (["RUB", "RUB-RIM", "LUN", "LUNA"].includes(code)) {
+        throw new TypeError("Reserved platform currency codes cannot be privately issued.");
       }
-      const cap = maxSupplyMinorUnits == null ? null : positiveMinor(maxSupplyMinorUnits, 'Maximum supply');
+      const label = requiredId(input.name, "Currency name");
+      const sign = requiredId(input.symbol, "Currency symbol");
+      const fractionDigits = input.fractionDigits ?? 2;
+      if (label.length > 80 || sign.length > 12) throw new RangeError("Currency name or symbol is too long.");
+      if (!Number.isInteger(fractionDigits) || fractionDigits < 0 || fractionDigits > 6) {
+        throw new RangeError("Currency fraction digits must be between 0 and 6.");
+      }
+      const cap = input.maxSupplyMinorUnits == null ? null : positiveMinor(input.maxSupplyMinorUnits, "Maximum supply");
       return this.repository.createMyCurrency({
-        currencyCode: code, name: label, symbol: sign, fractionDigits,
+        currencyCode: code,
+        name: label,
+        symbol: sign,
+        fractionDigits,
         maxSupplyMinorUnits: cap
       });
     });
   }
-
-  async issueMyCurrency({ userId, currencyCode, amountMinorUnits, idempotencyKey }) {
-    return capture(async () => {
+  issueMyCurrency(input) {
+    return capture(() => {
       this.requireUser();
       return this.repository.issueMyCurrency({
-        userId: requiredId(userId, 'Target user ID'),
-        currencyCode: normalizeCurrencyCode(currencyCode),
-        amountMinorUnits: positiveMinor(amountMinorUnits, 'Issuance amount'),
-        idempotencyKey: key(idempotencyKey)
+        userId: requiredId(input.userId, "Target user ID"),
+        currencyCode: normalizeCurrencyCode(input.currencyCode),
+        amountMinorUnits: positiveMinor(input.amountMinorUnits, "Issuance amount"),
+        idempotencyKey: idempotencyKey(input.idempotencyKey)
       });
     });
   }
-
-  async issueToUser({ userId, currencyCode, amountMinorUnits, idempotencyKey }) {
-    return capture(async () => {
+  issueToUser(input) {
+    return capture(() => {
       this.requireUser();
       return this.repository.issueToUser({
-        userId: requiredId(userId, 'Target user ID'),
-        currencyCode: normalizeCurrencyCode(currencyCode),
-        amountMinorUnits: positiveMinor(amountMinorUnits, 'Issuance amount'),
-        idempotencyKey: key(idempotencyKey)
+        userId: requiredId(input.userId, "Target user ID"),
+        currencyCode: normalizeCurrencyCode(input.currencyCode),
+        amountMinorUnits: positiveMinor(input.amountMinorUnits, "Issuance amount"),
+        idempotencyKey: idempotencyKey(input.idempotencyKey)
       });
     });
   }
-
-
-  async getPaymentInstructions() {
-    return capture(async () => { this.requireUser(); return this.repository.getPaymentInstructions(); });
-  }
-  async getMyCashRequests({ limit = 30 } = {}) {
-    return capture(async () => {
+  getPaymentInstructions() {
+    return capture(() => {
       this.requireUser();
-      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('Cash request limit must be between 1 and 100.');
+      return this.repository.getPaymentInstructions();
+    });
+  }
+  getMyCashRequests({ limit = 30 } = {}) {
+    return capture(() => {
+      this.requireUser();
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new RangeError("Cash request limit must be between 1 and 100.");
+      }
       return this.repository.getMyCashRequests(limit);
     });
   }
-  async createCashRequest({ direction, currencyCode, amountMinorUnits, method, payoutDetails, idempotencyKey }) {
-    return capture(async () => {
+  createCashRequest(input) {
+    return capture(() => {
       this.requireUser();
-      if (!['deposit','withdrawal'].includes(direction)) throw new TypeError('Invalid cash request direction.');
-      if (!['bank_transfer','phone_transfer'].includes(method)) throw new TypeError('Choose a supported transfer method.');
-      const details = requiredId(payoutDetails, 'Payment details');
-      if (details.length > 200) throw new RangeError('Payment details are too long.');
-      const requestedCurrency = normalizeCurrencyCode(currencyCode);
-      if (!['RUB','RUB-RIM'].includes(requestedCurrency)) {
-        throw new TypeError('External cash operations are available only in RUB.');
+      if (!["deposit", "withdrawal"].includes(input.direction)) throw new TypeError("Invalid cash request direction.");
+      if (!["bank_transfer", "phone_transfer"].includes(input.method)) throw new TypeError("Choose a supported transfer method.");
+      const details = requiredId(input.payoutDetails, "Payment details");
+      if (details.length > 200) throw new RangeError("Payment details are too long.");
+      const requestedCurrency = normalizeCurrencyCode(input.currencyCode);
+      if (!["RUB", "RUB-RIM"].includes(requestedCurrency)) {
+        throw new TypeError("External cash operations are available only in RUB.");
       }
       return this.repository.createCashRequest({
-        direction, currencyCode: 'RUB-RIM',
-        amountMinorUnits: positiveMinor(amountMinorUnits, 'Cash request amount'),
-        method, payoutDetails: details, idempotencyKey: key(idempotencyKey)
+        direction: input.direction,
+        currencyCode: "RUB-RIM",
+        amountMinorUnits: positiveMinor(input.amountMinorUnits, "Cash request amount"),
+        method: input.method,
+        payoutDetails: details,
+        idempotencyKey: idempotencyKey(input.idempotencyKey)
       });
     });
   }
-  async adminSetPaymentInstructions({ currencyCode, method, details, recipientLabel = 'RIM' }) {
-    return capture(async () => {
+  adminSetPaymentInstructions(input) {
+    return capture(() => {
       this.requireUser();
-      const text = requiredId(details, 'Payment instructions');
-      if (text.length > 1000) throw new RangeError('Payment instructions are too long.');
-      const requestedCurrency = normalizeCurrencyCode(currencyCode);
-      if (!['RUB','RUB-RIM'].includes(requestedCurrency)) {
-        throw new TypeError('External payment instructions can be configured only for RUB.');
+      const details = requiredId(input.details, "Payment instructions");
+      if (details.length > 1e3) throw new RangeError("Payment instructions are too long.");
+      const requestedCurrency = normalizeCurrencyCode(input.currencyCode);
+      if (!["RUB", "RUB-RIM"].includes(requestedCurrency)) {
+        throw new TypeError("External payment instructions can be configured only for RUB.");
+      }
+      if (!["bank_transfer", "phone_transfer"].includes(input.method)) {
+        throw new TypeError("Choose a supported transfer method.");
       }
       return this.repository.adminSetPaymentInstructions({
-        currencyCode: 'RUB-RIM', method, details: text,
-        recipientLabel: requiredId(recipientLabel, 'Recipient label')
+        currencyCode: "RUB-RIM",
+        method: input.method,
+        details,
+        recipientLabel: requiredId(input.recipientLabel ?? "RIM", "Recipient label")
       });
     });
   }
-  async adminListCashRequests({ status = 'pending', limit = 100 } = {}) {
-    return capture(async () => {
+  adminListCashRequests({ status = "pending", limit = 100 } = {}) {
+    return capture(() => {
       this.requireUser();
-      if (!['pending','rejected','settled','all'].includes(status)) throw new TypeError('Invalid cash request status.');
-      if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw new RangeError('Admin cash request limit must be between 1 and 200.');
+      if (!["pending", "rejected", "settled", "all"].includes(status)) throw new TypeError("Invalid cash request status.");
+      if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+        throw new RangeError("Admin cash request limit must be between 1 and 200.");
+      }
       return this.repository.adminListCashRequests({ status, limit });
     });
   }
-  async adminReviewCashRequest({ requestId, decision, adminNote = '', externalReference = '' }) {
-    return capture(async () => {
+  adminReviewCashRequest(input) {
+    return capture(() => {
       this.requireUser();
-      const id = requiredId(requestId, 'Request ID');
-      if (!['settle','reject'].includes(decision)) throw new TypeError('Invalid cash request decision.');
-      if (String(adminNote).length > 500 || String(externalReference).length > 120) throw new RangeError('Review details are too long.');
-      return this.repository.adminReviewCashRequest({ requestId: id, decision, adminNote, externalReference });
-    });
-  }
-
-  async getMarkets() {
-    return capture(async () => { this.requireUser(); return this.repository.getMarkets(); });
-  }
-
-  async getOrderBook(marketId, { depth = 20 } = {}) {
-    return capture(async () => {
-      this.requireUser();
-      const id = requiredId(marketId, 'Market ID');
-      if (!Number.isInteger(depth) || depth < 1 || depth > 50) throw new RangeError('Order-book depth must be between 1 and 50.');
-      return this.repository.getOrderBook(id, depth);
-    });
-  }
-
-  async getMyOrders({ limit = 50 } = {}) {
-    return capture(async () => {
-      this.requireUser();
-      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('Order history limit must be between 1 and 100.');
-      return this.repository.getMyOrders(limit);
-    });
-  }
-
-  async placeLimitOrder({ marketId, side, limitPriceMinorUnits, quantityMinorUnits, idempotencyKey, expiresAt = null }) {
-    return capture(async () => {
-      this.requireUser();
-      const market = requiredId(marketId, 'Market ID');
-      if (side !== 'buy' && side !== 'sell') throw new TypeError('Order side must be buy or sell.');
-      const price = positiveMinor(limitPriceMinorUnits, 'Limit price');
-      const quantity = positiveMinor(quantityMinorUnits, 'Order quantity');
-      const expiry = expiresAt == null ? null : new Date(expiresAt);
-      if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now() || expiry.getTime() > Date.now() + 30 * 86400000)) {
-        throw new RangeError('Order expiry must be within the next 30 days.');
-      }
-      return this.repository.placeLimitOrder({
-        marketId: market, side, limitPriceMinorUnits: price, quantityMinorUnits: quantity,
-        idempotencyKey: key(idempotencyKey), expiresAt: expiry?.toISOString() ?? null
+      const requestId = requiredId(input.requestId, "Request ID");
+      const adminNote = input.adminNote ?? "";
+      const externalReference = input.externalReference ?? "";
+      if (!["settle", "reject"].includes(input.decision)) throw new TypeError("Invalid cash request decision.");
+      if (adminNote.length > 500 || externalReference.length > 120) throw new RangeError("Review details are too long.");
+      return this.repository.adminReviewCashRequest({
+        requestId,
+        decision: input.decision,
+        adminNote,
+        externalReference
       });
     });
   }
-
-  async cancelOrder(orderId) {
-    return capture(async () => { this.requireUser(); return this.repository.cancelOrder(requiredId(orderId, 'Order ID')); });
-  }
-
-  async createMarket({ baseCurrencyCode, quoteCurrencyCode }) {
-    return capture(async () => {
+  getMarkets() {
+    return capture(() => {
       this.requireUser();
-      const base = normalizeCurrencyCode(baseCurrencyCode);
-      const quote = normalizeCurrencyCode(quoteCurrencyCode);
-      if (base === quote) throw new TypeError('A market must use two different currencies.');
-      if (base === 'RUB' || base === 'RUB-RIM' || quote === 'RUB' || quote === 'RUB-RIM') {
-        throw new TypeError('RUB and RUB-RIM are settlement currencies and cannot be traded on an exchange.');
+      return this.repository.getMarkets();
+    });
+  }
+  getOrderBook(marketId, { depth = 20 } = {}) {
+    return capture(() => {
+      this.requireUser();
+      const id = requiredId(marketId, "Market ID");
+      if (!Number.isInteger(depth) || depth < 1 || depth > 50) throw new RangeError("Order-book depth must be between 1 and 50.");
+      return this.repository.getOrderBook(id, depth);
+    });
+  }
+  getMyOrders({ limit = 50 } = {}) {
+    return capture(() => {
+      this.requireUser();
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError("Order history limit must be between 1 and 100.");
+      return this.repository.getMyOrders(limit);
+    });
+  }
+  placeLimitOrder(input) {
+    return capture(() => {
+      this.requireUser();
+      const market = requiredId(input.marketId, "Market ID");
+      if (input.side !== "buy" && input.side !== "sell") throw new TypeError("Order side must be buy or sell.");
+      const price = positiveMinor(input.limitPriceMinorUnits, "Limit price");
+      const quantity = positiveMinor(input.quantityMinorUnits, "Order quantity");
+      const expiry = input.expiresAt == null ? null : new Date(input.expiresAt instanceof Date ? input.expiresAt.getTime() : input.expiresAt);
+      if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now() || expiry.getTime() > Date.now() + 30 * 864e5)) {
+        throw new RangeError("Order expiry must be within the next 30 days.");
+      }
+      return this.repository.placeLimitOrder({
+        marketId: market,
+        side: input.side,
+        limitPriceMinorUnits: price,
+        quantityMinorUnits: quantity,
+        idempotencyKey: idempotencyKey(input.idempotencyKey),
+        expiresAt: expiry?.toISOString() ?? null
+      });
+    });
+  }
+  cancelOrder(orderId) {
+    return capture(() => {
+      this.requireUser();
+      return this.repository.cancelOrder(requiredId(orderId, "Order ID"));
+    });
+  }
+  createMarket(input) {
+    return capture(() => {
+      this.requireUser();
+      const base = normalizeCurrencyCode(input.baseCurrencyCode);
+      const quote = normalizeCurrencyCode(input.quoteCurrencyCode);
+      if (base === quote) throw new TypeError("A market must use two different currencies.");
+      if (base === "RUB" || base === "RUB-RIM" || quote === "RUB" || quote === "RUB-RIM") {
+        throw new TypeError("RUB and RUB-RIM are settlement currencies and cannot be traded on an exchange.");
       }
       return this.repository.createMarket({ baseCurrencyCode: base, quoteCurrencyCode: quote });
     });
   }
 }
+export {
+  FinancialCoreService
+};
