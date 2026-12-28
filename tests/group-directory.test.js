@@ -268,3 +268,8 @@ test('group directory remains available when optional avatar signing fails', asy
   assert.equal(result.value.groups.length, 1);
   assert.equal(result.value.groups[0].avatar_url, undefined);
 });
+
+test('public group renderer omits invalid creation timestamps instead of rendering Invalid Date', () => {
+  const html = renderPublicGroupDirectory([{ id: 'g-invalid-date', title: 'Публичная группа', created_at: 'not-a-calendar-date' }]);
+  assert.doesNotMatch(html, /Invalid Date/);
+});
