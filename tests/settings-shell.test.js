@@ -25,7 +25,7 @@ test('open paints theme language privacy and blocks controls', () => {
 
 test('settings shell groups appearance, privacy, security and integrations without removing actions', async () => {
   const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../src/application/settings-shell-controller.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/application/settings-shell-controller.ts', import.meta.url), 'utf8');
   for (const section of ['rim-settings-shell','rim-settings-card','Внешний вид','Конфиденциальность','Безопасность аккаунта','Подключения и интеграции']) {
     assert.ok(source.includes(section), 'missing settings section: ' + section);
   }
