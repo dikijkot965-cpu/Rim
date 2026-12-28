@@ -7,7 +7,11 @@ const EDGE_FUNCTION = 'telegram-auth';
 export const RIM_PUBLIC_APP_URL = 'https://dikijkot965-cpu.github.io/Rim/';
 
 type TelegramAuthMode = 'login' | 'link';
-type TelegramUser = { readonly id?: string; readonly [key: string]: unknown };
+export type TelegramUser = { readonly id: string; readonly email?: string | null };
+export type TelegramCallbackResult =
+  | { readonly handled: false }
+  | { readonly handled: true; readonly ok: false; readonly error?: Error }
+  | { readonly handled: true; readonly ok: true; readonly user: TelegramUser; readonly linked?: true };
 type TelegramSession = { readonly access_token?: string; readonly user?: TelegramUser | null };
 type TelegramSessionResult = {
   readonly data?: { readonly session?: TelegramSession | null } | null;
@@ -200,7 +204,7 @@ export class TelegramAuthService {
     return { ok: true };
   }
 
-  async handleCallback() {
+  async handleCallback(): Promise<TelegramCallbackResult> {
     if (!this.window?.location?.href) return { handled: false as const };
     const url = new URL(this.window.location.href);
     // index.html captures and removes OIDC parameters before Supabase client
@@ -317,7 +321,8 @@ export class TelegramAuthService {
       return { handled: true as const, ok: true as const, user: data.user };
     } catch (error: unknown) {
       try { if (this.window) this.window.__RIM_TELEGRAM_CALLBACK_RESULT = 'failed'; } catch { /* diagnostics only */ }
-      return { handled: true as const, ok: false as const, error };
+      const callbackError = error instanceof Error ? error : new Error(String(error));
+      return { handled: true as const, ok: false as const, error: callbackError };
     } finally {
       this.processing = false;
     }
