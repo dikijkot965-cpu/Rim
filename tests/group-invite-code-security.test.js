@@ -17,7 +17,7 @@ test('group invite-code RPC is manager-scoped and pins its privileged search pat
 });
 
 test('application group settings fetch invite code only through the manager RPC', async () => {
-  const repository = await read('../src/infrastructure/supabase/group-repository.js');
+  const repository = await read('../src/infrastructure/supabase/group-repository.ts');
   const conversationRepository = await read('../src/infrastructure/supabase/conversation-repository.js');
   const legacyGroups = await read('../assets/js/legacy/20-rim-update-groups.js');
 
