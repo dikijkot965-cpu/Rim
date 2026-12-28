@@ -44,9 +44,9 @@ export class ProfileRepository {
     const unique = [...new Set((ids || []).filter(Boolean).map(String))];
     if (!unique.length) return Ok({});
     try {
-      const query = this.client.from('profiles')
-        .select('id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online');
-      const { data, error } = await query.in('id', unique);
+      const { data, error } = await this.client.from('profiles')
+        .select('id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online')
+        .in('id', unique);
       if (error) return Err(error);
       const result: Record<string, ProfileRow> = {};
       for (const row of data || []) {
@@ -62,9 +62,9 @@ export class ProfileRepository {
     const name = String(username || '').trim().replace(/^@+/, '').toLowerCase();
     if (!name) return Err(new Error('Username пуст.'));
     try {
-      const query = this.client.from('profiles')
-        .select('id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online');
-      const { data, error } = await query.eq('username', name).maybeSingle();
+      const { data, error } = await (this.client.from('profiles')
+        .select('id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online')
+        .eq('username', name).maybeSingle() as unknown as Promise<DatabaseResponse<ProfileRow>>);
       if (error) return Err(error);
       if (!data) return Err(new Error('Пользователь не найден.'));
       return Ok(data as unknown as ProfileRow);
