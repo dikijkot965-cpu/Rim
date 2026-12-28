@@ -30,7 +30,15 @@ export interface RevokeSessionOptions { skipConfirm?: boolean; }
  * Admin mutation boundary over existing tables/RPCs.
  * Authorization is enforced by canManage (typically superadmin projection).
  */
-export class AdminCommandService {\n  private readonly client: any;\n  private readonly getUser?: () => AdminUser | null | undefined;\n  private readonly canManage: () => boolean;\n  private readonly notify: (...args: unknown[]) => void;\n  private readonly document?: Document;\n  private readonly confirm: (message: string) => boolean;\n  private readonly logger: unknown;\n  private readonly inFlight: Set<string>;
+export class AdminCommandService {
+  private readonly client: any;
+  private readonly getUser?: () => AdminUser | null | undefined;
+  private readonly canManage: () => boolean;
+  private readonly notify: (...args: unknown[]) => void;
+  private readonly document?: Document;
+  private readonly confirm: (message: string) => boolean;
+  private readonly logger: unknown;
+  private readonly inFlight: Set<string>;
   constructor({
     client,
     getUser,
