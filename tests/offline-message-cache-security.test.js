@@ -19,6 +19,8 @@ test('offline cache refuses ID-only reads because security mode is unknown', asy
   assert.deepEqual(await cache.read('user-1', { id: 'conversation-1', type: 'direct', e2e_mode: 'off', is_secret: true }), []);
   assert.deepEqual(await cache.read('user-1', { id: 'conversation-1', type: 'channel', e2e_mode: 'off' }), []);
   assert.deepEqual(await cache.read('', { id: 'conversation-1', type: 'direct', e2e_mode: 'off' }), []);
+  assert.equal(await cache.write('user-1', { id: 'conversation-1', type: 'direct', e2e_mode: 'required' }, [{ id: 'message-1' }]), false);
+  assert.equal(await cache.write('user-1', { id: 'conversation-1', type: 'channel', e2e_mode: 'off' }, [{ id: 'message-1' }]), false);
   assert.equal(openCalls, 0, 'untrusted or ineligible conversation metadata must be rejected before storage access');
 });
 
