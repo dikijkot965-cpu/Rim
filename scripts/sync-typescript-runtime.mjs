@@ -131,6 +131,7 @@ const modules = [
   ['src/application/imperial-cabinet-controller.ts', 'src/application/imperial-cabinet-controller.js'],
   ['src/application/imperial-session-controller.ts', 'src/application/imperial-session-controller.js'],
   ['src/application/zladen-settings-controller.ts', 'src/application/zladen-settings-controller.js'],
+  ['src/application/admin-command-service.ts', 'src/application/admin-command-service.js'],
   ['src/application/imperial-features-controller.ts', 'src/application/imperial-features-controller.js']
 ];
 
