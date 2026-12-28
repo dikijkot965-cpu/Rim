@@ -129,7 +129,7 @@ export class GroupDirectoryController {
   constructor({
     repository, groupCommands = null, getUser, notify = () => {},
     documentRef = globalThis.document, windowRef = globalThis.window, logger = null
-  }: GroupDirectoryControllerDependencies) {
+  }: GroupDirectoryControllerDependencies = {} as GroupDirectoryControllerDependencies) {
     if (!repository) throw new TypeError('Group directory repository is required.');
     this.repository = repository;
     this.groupCommands = groupCommands;
@@ -233,7 +233,7 @@ export class GroupDirectoryController {
     } catch (error) {
       if (sequence !== this.sequence || !this.root) return [];
       this.warn('groups.directory.load_failed', { message: error instanceof Error ? error.message : String(error) });
-      this.errorMessage = error instanceof Error ? error.message : 'Каталог временно недоступен.';
+      this.errorMessage = error instanceof Error ? error.message : (isRecord(error) && typeof error.message === 'string' ? error.message : 'Каталог временно недоступен.');
       if (append) this.render();
       else list.innerHTML = '<div class="rim-group-directory-empty">' + escapeHtml(this.errorMessage) + '</div>';
       return [];
