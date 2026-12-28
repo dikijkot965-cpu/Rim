@@ -10,7 +10,7 @@ import type {
 export type BankStaffRole = 'chair' | 'director' | 'credit_manager' | 'cashier' | 'analyst' | 'auditor';
 export type BankStatus = 'active' | 'paused' | 'resolution' | 'closed';
 export type BankProductType = 'deposit' | 'loan';
-export type BankMinorUnitInput = bigint | number | `${bigint}`;
+export type BankMinorUnitInput = bigint | number | string;
 export type LoanApplicationDecision = 'approve' | 'decline';
 
 export interface AuthenticatedBankUser { readonly id: string; }
