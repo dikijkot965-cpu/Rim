@@ -352,3 +352,19 @@ test('missing Supabase client becomes a controlled service failure', async () =>
   assert.equal(result.ok, false);
   assert.match(result.error.message, /Supabase client is unavailable/);
 });
+
+test('destructive group actions fail closed when confirmation UI is unavailable', async () => {
+  let rpcCalls = 0;
+  const service = new GroupCommandService({
+    client: { rpc: async () => { rpcCalls += 1; return { data: true, error: null }; } },
+    getUser: () => ({ id: 'u1' }),
+    confirm: undefined
+  });
+
+  const leaveResult = await service.leave('g1');
+  const removeResult = await service.removeMember('g1', 'u2');
+
+  assert.deepEqual(leaveResult, { ok: true, value: { cancelled: true } });
+  assert.deepEqual(removeResult, { ok: true, value: { cancelled: true } });
+  assert.equal(rpcCalls, 0);
+});
