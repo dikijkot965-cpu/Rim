@@ -1,17 +1,15 @@
-import type { BankingProductStatus } from '../../domain/banking.js';
 import type {
   AddBankMemberInput,
   BankDepositProductRecord,
   BankLoanProductRecord,
-  BankProductType,
-  BankStaffRole,
   BankStatus,
   LoanApplicationDecision,
   SetBankProductStatusInput
 } from '../../application/banking-service.js';
-import type { SupabaseRpcResponse, SupabaseRpcClient } from './central-bank-policy-repository.js';
-
-export interface BankingRpcClient extends SupabaseRpcClient {}
+export interface BankingRpcResponse { readonly data: unknown; readonly error: unknown; }
+export interface BankingRpcClient {
+  rpc(name: string, args?: Record<string, unknown>): PromiseLike<BankingRpcResponse>;
+}
 
 /** RPC-only repository for the private bank directory and product catalogues. */
 export class BankingRepository {
@@ -23,7 +21,7 @@ export class BankingRepository {
   }
 
   async #rpc(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
-    const { data, error }: SupabaseRpcResponse = await this.client.rpc(name, args);
+    const { data, error }: BankingRpcResponse = await this.client.rpc(name, args);
     if (error) throw error;
     return data;
   }
