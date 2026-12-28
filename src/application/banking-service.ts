@@ -103,7 +103,7 @@ function positiveBankAmount(value: unknown, label: string): bigint {
     amount = value;
   } else if (typeof value === 'number' && Number.isSafeInteger(value)) {
     amount = BigInt(value);
-  } else if (typeof value === 'string' && /^(?:0|[1-9]\\d*)$/.test(value)) {
+  } else if (typeof value === 'string' && /^(?:0|[1-9]\d*)$/.test(value)) {
     amount = BigInt(value);
   } else {
     throw new TypeError(`${label} must be an integer minor-unit amount.`);
@@ -275,7 +275,7 @@ export class BankingService {
       const firstDueAt = String(input.firstDueAt ?? '');
       const dueDate = new Date(firstDueAt + 'T00:00:00.000Z');
       const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z');
-      if (!productId || productId.length > 200 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(firstDueAt)
+      if (!productId || productId.length > 200 || !/^\d{4}-\d{2}-\d{2}$/.test(firstDueAt)
           || !Number.isFinite(dueDate.getTime()) || dueDate.toISOString().slice(0, 10) !== firstDueAt
           || dueDate < today) {
         throw new TypeError('A valid loan product and non-past first due date are required.');
