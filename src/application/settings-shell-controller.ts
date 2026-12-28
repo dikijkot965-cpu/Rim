@@ -90,7 +90,7 @@ export class SettingsShellController {
       ? '<button class="rim-settings-link" type="button" data-rim-settings-action="zladen-profile"><span><b>Профиль Злыди</b><small>Имя, username и фотография системного бота</small></span><span class="rim-settings-chevron">›</span></button>'
       : '';
 
-    const themeOptions: readonly [string, string][] = [
+    const themeOptions: string = [
       ['imperial', 'Имперская'],
       ['dark', 'Тёмная'],
       ['light', 'Светлая'],
@@ -101,7 +101,7 @@ export class SettingsShellController {
       `<option value="${value}" ${this.#selected(theme, value)}>${label}</option>`
     )).join('');
 
-    const languageOptions: readonly [string, string][] = [
+    const languageOptions: string = [
       ['ru', 'Русский'],
       ['be', 'Беларуская'],
       ['pl', 'Polski'],
@@ -141,7 +141,7 @@ export class SettingsShellController {
     // handlers to an unrelated dialog.
     const modal = this.document?.querySelector?.('#modalRoot .modal');
     queueMicrotask(() => {
-      if (sequence === this.openSequence) this.#bind(modal);
+      if (sequence === this.openSequence) this.#bind(modal ?? null);
     });
   }
 
@@ -154,9 +154,9 @@ export class SettingsShellController {
     themeSelect?.addEventListener?.('change', () => {
       const value = themeSelect.value;
       if (typeof this.window?.changeTheme === 'function') this.window.changeTheme(value);
-      else {
+      else if (this.window) {
         try { this.window.currentTheme = value; } catch { /* ignore */ }
-        this.window?.applyTheme?.();
+        this.window.applyTheme?.();
       }
     });
 
@@ -164,7 +164,7 @@ export class SettingsShellController {
     languageSelect?.addEventListener?.('change', () => {
       const value = languageSelect.value;
       if (typeof this.window?.changeLanguage === 'function') this.window.changeLanguage(value);
-      else {
+      else if (this.window) {
         try { this.window.currentLanguage = value; } catch { /* ignore */ }
       }
     });
