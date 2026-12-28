@@ -75,7 +75,7 @@ function normalizeAppUrl(value: unknown): string {
     const url = new URL(raw);
     let path = url.pathname || '/';
     if (!path.endsWith('/') && !/\.html?$/i.test(path)) path += '/';
-    return `${url.origin}${path}`;
+    return url.origin + path;
   } catch {
     return '';
   }
@@ -153,7 +153,7 @@ export class TelegramAuthService {
     const location = this.window?.location;
     if (!location?.origin) throw new Error('Не удалось определить адрес возврата Telegram.');
     const path = location.pathname && location.pathname !== '/' ? location.pathname : '/';
-    return normalizeAppUrl(`${location.origin}${path}`) || `${location.origin}/`;
+    return normalizeAppUrl(location.origin + path) || location.origin + '/';
   }
 
   #storage(): Storage {
@@ -237,7 +237,7 @@ export class TelegramAuthService {
       if (providerError) {
         const description = captured?.error_description ?? url.searchParams.get('error_description');
         throw new Error(description
-          ? `Telegram отклонил вход: ${description.slice(0, 180)}`
+          ? 'Telegram отклонил вход: ' + description.slice(0, 180)
           : 'Вход через Telegram отменён или отклонён.');
       }
       if (!raw) throw new Error('Сессия входа Telegram не найдена. Начните вход заново.');
@@ -280,10 +280,10 @@ export class TelegramAuthService {
         if (sessionResult?.error || !existingSession?.access_token || !existingSession?.user) {
           throw new Error('Сессия RIM не найдена. Войдите в нужный аккаунт и повторите привязку.');
         }
-        requestHeaders.authorization = `Bearer ${existingSession.access_token}`;
+        requestHeaders.authorization = 'Bearer ' + existingSession.access_token;
       }
       if (!this.fetch) throw new Error('Сервис авторизации не готов.');
-      const response = await this.fetch(`${supabaseUrl}/functions/v1/${EDGE_FUNCTION}`, {
+      const response = await this.fetch(supabaseUrl + '/functions/v1/' + EDGE_FUNCTION, {
         method: 'POST',
         headers: requestHeaders,
         body: JSON.stringify({
