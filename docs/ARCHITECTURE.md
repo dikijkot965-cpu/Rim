@@ -381,3 +381,8 @@ The bot workspace controller is TypeScript-owned. The typed boundary covers the 
 - Runtime manifest: **128 TypeScript-owned modules** with generated JavaScript ESM entrypoints.
 - Current inventory baseline: 194 JavaScript runtime modules; 66 JavaScript-only modules remain. TypeScript ownership is **66.0%** by runtime-module count.
 - The inventory measures unique runtime modules, not source lines or completeness of all application features.
+
+
+## Navigation pages controller TypeScript ownership
+
+The More/Tools secondary navigation controller is TypeScript-owned. Its typed boundary covers page tile metadata, the browser document, legacy window actions, navigation activation and section rendering. Existing Tools destinations and the five financial workspace entries are preserved.
