@@ -62,7 +62,7 @@ test('conversation changes always clear the previous group or peer avatar before
 
 test('private group E2E control lives in chat information without a header lock button', async () => {
   const [info, app, html] = await Promise.all([
-    read('../src/application/chat-info-controller.js'),
+    read('../src/application/chat-info-controller.ts'),
     read('../src/app.js'),
     read('../index.html')
   ]);
