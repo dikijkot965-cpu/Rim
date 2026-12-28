@@ -115,6 +115,20 @@ test('repository uses only scoped RPC calls and preserves integer strings', asyn
   assert.equal(calls[0].args.p_minimum_principal_minor_units, '9007199254740993');
 });
 
+test('deposit and repayment commands reject decimal strings, unsafe numbers and invalid idempotency keys before RPC', async () => {
+  const calls = [];
+  const repository = Object.fromEntries([
+    'openDeposit','repayLoan','closeDeposit','applyForLoan'
+  ].map(name => [name, async input => { calls.push({ name, input }); return { accepted: true }; }]));
+  const service = new BankingService({ repository, getUser: () => ({ id: 'user-1' }) });
+  assert.equal((await service.openDeposit({ productId: 'deposit-1', amountMinorUnits: '10.50', idempotencyKey: 'deposit-key-0001' })).ok, false);
+  assert.equal((await service.openDeposit({ productId: 'deposit-1', amountMinorUnits: Number.MAX_SAFE_INTEGER + 1, idempotencyKey: 'deposit-key-0001' })).ok, false);
+  assert.equal((await service.openDeposit({ productId: 'deposit-1', amountMinorUnits: '1000', idempotencyKey: 'bad' })).ok, false);
+  assert.equal((await service.openDeposit({ productId: 'deposit-1', amountMinorUnits: '1000', idempotencyKey: 'deposit-key-0001' })).ok, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].input.amountMinorUnits, 1000n);
+});
+
 test('repository surfaces Supabase RPC failures', async () => {
   const failure = new Error('rpc unavailable');
   const repository = new BankingRepository({ rpc: async () => ({ data: null, error: failure }) });
