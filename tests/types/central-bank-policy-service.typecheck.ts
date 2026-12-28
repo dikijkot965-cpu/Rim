@@ -26,6 +26,7 @@ const decision: RecordPolicyDecisionInput = {
   reason: 'Policy committee decision',
   idempotencyKey: 'rcb-policy-2026-001'
 };
+const syncResolverService = new CentralBankPolicyService({ repository, getUser: () => ({ id: 'sync-user' }) });
 const appointment: SetRcbOfficialInput = {
   userId: '00000000-0000-4000-8000-000000000001',
   role: 'chair',
@@ -33,6 +34,7 @@ const appointment: SetRcbOfficialInput = {
   reason: 'Appoint independent chair'
 };
 void service.recordDecision(decision);
+void syncResolverService.canRecordPolicy();
 void service.setOfficial(appointment);
 void service.listHistory('LUNA', 25);
 // @ts-expect-error policy rates are integer basis points, not decimal strings.
