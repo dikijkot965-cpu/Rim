@@ -140,7 +140,8 @@ const modules = [
   ['src/application/navigation-pages-controller.ts', 'src/application/navigation-pages-controller.js'],
   ['src/application/settings-shell-controller.ts', 'src/application/settings-shell-controller.js'],
   ['src/infrastructure/supabase/profile-repository.ts', 'src/infrastructure/supabase/profile-repository.js'],
-  ['src/infrastructure/supabase/group-repository.ts', 'src/infrastructure/supabase/group-repository.js']
+  ['src/infrastructure/supabase/group-repository.ts', 'src/infrastructure/supabase/group-repository.js'],
+  ['src/application/chat-info-controller.ts', 'src/application/chat-info-controller.js']
 ];
 
 let failed = false;
