@@ -80,7 +80,7 @@ export class GroupCommandService {
     confirm = globalThis.confirm?.bind(globalThis),
     prompt = globalThis.prompt?.bind(globalThis),
     logger = null
-  } = {}) {
+  }: GroupCommandServiceOptions = {}) {
     this.client = client;
     this.getUser = getUser;
     this.getConversations = getConversations;
@@ -296,7 +296,7 @@ export class GroupCommandService {
     if (!conversationId || !userId) return Err(new Error('Не указан участник.'));
     if (!skipConfirm && !this.confirm('Удалить участника из группы?')) return Ok({ cancelled: true });
 
-    return this.exclusive(`group-remove:${conversationId}:${userId}`, async () => {
+    return this.exclusive<boolean | { cancelled: true }>(`group-remove:${conversationId}:${userId}`, async () => {
       const { error } = await this.client.rpc('rim_group_remove_member', {
         p_conversation_id: conversationId,
         p_user_id: userId
@@ -331,7 +331,7 @@ export class GroupCommandService {
     if (!conversationId) return Err(new Error('Не указана группа.'));
     if (!skipConfirm && !this.confirm('Покинуть группу?')) return Ok({ cancelled: true });
 
-    return this.exclusive(`group-leave:${conversationId}`, async () => {
+    return this.exclusive<boolean | { cancelled: true }>(`group-leave:${conversationId}`, async () => {
       const { error } = await this.client.rpc('rim_group_leave', { p_conversation_id: conversationId });
       if (error) return Err(error);
       await this.#runUiEffect('leave.reload', () => this.reloadConversations(), { conversationId });
@@ -427,7 +427,7 @@ export class GroupCommandService {
     if (!conversationId) return Err(new Error('Не указана группа.'));
     if (!skipConfirm && !this.confirm('Отозвать ссылку приглашения?')) return Ok({ cancelled: true });
 
-    return this.exclusive(`group-invite-revoke:${conversationId}`, async () => {
+    return this.exclusive<boolean | { cancelled: true }>(`group-invite-revoke:${conversationId}`, async () => {
       const { error } = await this.client.rpc('rim_group_revoke_invite', {
         p_conversation_id: conversationId
       });
@@ -444,7 +444,7 @@ export class GroupCommandService {
     const name = String(username ?? '').trim().replace(/^@/, '');
     if (!name) return Ok({ cancelled: true });
 
-    return this.exclusive(`group-transfer:${conversationId}`, async () => {
+    return this.exclusive<boolean | { cancelled: true }>(`group-transfer:${conversationId}`, async () => {
       const { data: profile, error: pe } = await this.client
         .from('profiles')
         .select('id,username')
