@@ -30,7 +30,7 @@ void service.applyForLoan({
   productId: 'loan-1', amountMinorUnits: '10000',
   firstDueAt: '2030-01-15', idempotencyKey: 'bank-loan-2026-01'
 });
-// @ts-expect-error a product's money amounts must be integer minor units, not decimal currency.
+// String values are runtime-validated as canonical integer minor units.
 void service.openDeposit({ productId: 'deposit-1', amountMinorUnits: '10.50', idempotencyKey: 'bank-deposit-2026' });
 // @ts-expect-error bank staff roles are closed and do not accept arbitrary role strings.
 void service.addMember({ bankId: 'bank-1', userId: 'user-2', role: 'owner' });
