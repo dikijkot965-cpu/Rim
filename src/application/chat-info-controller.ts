@@ -45,10 +45,10 @@ export interface ChatInfoControllerDependencies {
   readonly getUser?: () => ChatInfoUser | null;
   readonly getActiveConversation?: () => ChatInfoConversation | null;
   readonly getConversationList?: () => unknown;
-  readonly getProfiles?: (userIds: readonly string[]) => Promise<Record<string, ChatInfoProfile> | null | undefined>;
-  readonly conversationTitle?: (conversation: ChatInfoConversation) => string | null | undefined;
+  readonly getProfiles?: ((userIds: readonly string[]) => Promise<Record<string, ChatInfoProfile> | null | undefined>) | null;
+  readonly conversationTitle?: ((conversation: ChatInfoConversation) => string | null | undefined) | null;
   readonly notify?: (message: string) => void;
-  readonly showModal?: (html: string) => unknown;
+  readonly showModal?: ((html: string) => unknown) | null;
   readonly windowRef?: ChatInfoWindow | null;
   readonly logger?: { info?: (event: string, details: Record<string, unknown>) => void } | null;
 }
@@ -61,10 +61,6 @@ function escapeHtml(value: unknown): string {
     '"': '&quot;',
     "'": '&#39;'
   })[ch]);
-}
-
-function errorMessage(error: DatabaseError, fallback: string): string {
-  return error?.message || fallback;
 }
 
 /**
