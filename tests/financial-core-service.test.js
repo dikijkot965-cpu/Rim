@@ -247,3 +247,22 @@ test('hold history repository uses only the owner-scoped RPC', async () => {
   assert.equal(rows[0].hold_id, 'h1');
   assert.deepEqual(calls, [{ name:'rim_finance_my_holds', args:undefined }]);
 });
+
+test('financial RPC adapter serializes BigInt amounts to decimal strings before Supabase transport', async () => {
+  const calls = [];
+  const repository = new FinancialLedgerRepository({
+    rpc: async (name, args) => { calls.push({ name, args }); return { data: { accepted: true }, error: null }; }
+  });
+  await repository.transfer({
+    recipientUserId: 'user-2', currencyCode: 'LUNA',
+    amountMinorUnits: 9007199254740993n, idempotencyKey: 'transfer-bigint-0001'
+  });
+  await repository.createHold({
+    currencyCode: 'LUNA', amountMinorUnits: 100n,
+    idempotencyKey: 'hold-bigint-0001', expiresAt: '2030-01-01T00:00:00.000Z'
+  });
+  assert.equal(calls[0].args.p_amount_minor_units, '9007199254740993');
+  assert.equal(calls[1].args.p_amount_minor_units, '100');
+  assert.equal(typeof calls[0].args.p_amount_minor_units, 'string');
+  assert.equal(typeof calls[1].args.p_amount_minor_units, 'string');
+});
