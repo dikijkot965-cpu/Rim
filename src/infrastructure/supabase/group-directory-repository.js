@@ -14,7 +14,7 @@ function securityFlagIsTrue(value) {
 class GroupDirectoryRepository {
   client;
   limit;
-  constructor(client, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT } = {}) {
+  constructor(client = void 0, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT } = {}) {
     this.client = client;
     const parsed = Number(limit);
     this.limit = Number.isFinite(parsed) ? Math.min(DEFAULT_GROUP_DIRECTORY_LIMIT, Math.max(1, Math.trunc(parsed))) : DEFAULT_GROUP_DIRECTORY_LIMIT;
