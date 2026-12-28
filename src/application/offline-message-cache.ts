@@ -1,5 +1,6 @@
 const DB_NAME = 'rim-offline-message-cache';
 const DB_VERSION = 1;
+const CACHE_AAD_VERSION = 1;
 const KEY_STORE = 'account_keys';
 const MESSAGE_STORE = 'conversation_messages';
 
@@ -19,6 +20,7 @@ type CacheMessageRecord = {
   iv: Uint8Array;
   ciphertext: ArrayBuffer;
   count: number;
+  aadVersion: number;
   updatedAt: string;
 };
 
@@ -163,10 +165,19 @@ export class OfflineMessageCache {
       const done = transactionDone(tx);
       const record = await requestResult(tx.objectStore(MESSAGE_STORE).get([String(userId), conversationId]) as IDBRequest<CacheMessageRecord | undefined>);
       await done;
-      if (!record?.ciphertext || !record?.iv) return [];
-      const key = await this.getKey(db, String(userId));
+      if (!record?.ciphertext || !record?.iv || record.aadVersion !== CACHE_AAD_VERSION) return [];
+      const user = String(userId);
+      const key = await this.getKey(db, user);
       if (!this.crypto?.subtle) throw new Error('WebCrypto недоступен.');
-      const plain = await this.crypto.subtle.decrypt({ name: 'AES-GCM', iv: record.iv }, key, record.ciphertext);
+      // Bind each ciphertext to its account and conversation. This prevents a
+      // valid encrypted record being copied to another IndexedDB key and then
+      // displayed as belonging to a different conversation.
+      const additionalData = new TextEncoder().encode(JSON.stringify([user, conversationId]));
+      const plain = await this.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: record.iv, additionalData },
+        key,
+        record.ciphertext
+      );
       const rows: unknown = JSON.parse(new TextDecoder().decode(plain));
       return Array.isArray(rows) ? rows : [];
     } catch (error) {
@@ -198,7 +209,12 @@ export class OfflineMessageCache {
       const key = await this.getKey(db, user);
       const iv = this.crypto.getRandomValues(new Uint8Array(12));
       const encoded = new TextEncoder().encode(JSON.stringify(rows));
-      const ciphertext = await this.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      const additionalData = new TextEncoder().encode(JSON.stringify([user, conversationId]));
+      const ciphertext = await this.crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData },
+        key,
+        encoded
+      );
       const tx = db.transaction(MESSAGE_STORE, 'readwrite');
       const done = transactionDone(tx);
       tx.objectStore(MESSAGE_STORE).put({
@@ -207,6 +223,7 @@ export class OfflineMessageCache {
         iv,
         ciphertext,
         count: rows.length,
+        aadVersion: CACHE_AAD_VERSION,
         updatedAt: new Date().toISOString()
       } satisfies CacheMessageRecord);
       await done;
