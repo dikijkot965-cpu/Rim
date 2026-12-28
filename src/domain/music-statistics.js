@@ -4,6 +4,11 @@ const localDateKey = date => [
   String(date.getDate()).padStart(2, '0')
 ].join('-');
 
+const nonNegativeFiniteNumber = value => {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? Math.max(0, numeric) : 0;
+};
+
 export function summarizeMusic(tracks, now = new Date()) {
   const today = localDateKey(now);
   const weekStart = new Date(now);
@@ -13,15 +18,15 @@ export function summarizeMusic(tracks, now = new Date()) {
   const daily = new Map();
   const artists = new Map();
   const totals = tracks.reduce((acc, track) => {
-    const plays = Number.isFinite(Number(track.plays)) ? Math.max(0, Number(track.plays)) : 0;
-    const completedPlays = Number.isFinite(Number(track.completedPlays)) ? Math.max(0, Number(track.completedPlays)) : 0;
-    const listenedSeconds = Number.isFinite(Number(track.listenedSeconds)) ? Math.max(0, Number(track.listenedSeconds)) : 0;
+    const plays = nonNegativeFiniteNumber(track.plays);
+    const completedPlays = nonNegativeFiniteNumber(track.completedPlays);
+    const listenedSeconds = nonNegativeFiniteNumber(track.listenedSeconds);
     const dailyPlays = track.dailyPlays && typeof track.dailyPlays === 'object' ? track.dailyPlays : {};
     acc.starts += plays;
     acc.completed += completedPlays;
     acc.listenedSeconds += listenedSeconds;
-    acc.totalBytes += Number.isFinite(Number(track.size)) ? Math.max(0, Number(track.size)) : 0;
-    acc.today += Number.isFinite(Number(dailyPlays[today])) ? Number(dailyPlays[today]) : 0;
+    acc.totalBytes += nonNegativeFiniteNumber(track.size);
+    acc.today += nonNegativeFiniteNumber(dailyPlays[today]);
     const artist = String(track.artist || 'Неизвестный исполнитель');
     artists.set(artist, (artists.get(artist) || 0) + plays);
     for (const [day, countValue] of Object.entries(dailyPlays)) {
@@ -58,14 +63,14 @@ export function summarizeMusic(tracks, now = new Date()) {
 }
 
 export function formatListeningTime(seconds) {
-  const safe = Math.max(0, Math.floor(Number(seconds) || 0));
+  const safe = nonNegativeFiniteNumber(seconds);
   const hours = Math.floor(safe / 3600);
   const minutes = Math.floor((safe % 3600) / 60);
   return `${hours} ч ${minutes} мин`;
 }
 
 export function formatBytes(bytes) {
-  const value = Math.max(0, Number(bytes) || 0);
+  const value = nonNegativeFiniteNumber(bytes);
   if (value < 1024) return `${Math.round(value)} Б`;
   if (value < 1024 ** 2) return `${(value / 1024).toFixed(1)} КБ`;
   if (value < 1024 ** 3) return `${(value / 1024 ** 2).toFixed(1)} МБ`;
