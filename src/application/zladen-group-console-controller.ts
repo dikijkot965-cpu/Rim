@@ -160,7 +160,7 @@ export class ZladenGroupConsoleController {
     const botJoined = await this.#isBotMember(conversationId);
     if (generation !== this.generation) return false;
     this.window?.showModal?.(this.#html(group, botJoined));
-    this.root = this.document?.querySelector?.('[data-rim-zladen-console]');
+    this.root = this.document?.querySelector?.('[data-rim-zladen-console]') as HTMLElement | null;
     this.root?.addEventListener?.('click', this.onClick);
     this.root?.addEventListener?.('submit', this.onSubmit);
     void this.#refreshAnalytics(conversationId, generation);
@@ -363,11 +363,11 @@ export class ZladenGroupConsoleController {
       let command = '';
       if (form.dataset.zcf === 'trigger') {
         command = buildZladenTriggerCommand({
-          name: data.get('name'), matchType: data.get('matchType'), matchValue: data.get('matchValue'),
-          actionType: data.get('actionType'), actionValue: data.get('actionValue')
+          name: String(data.get('name') ?? ''), matchType: String(data.get('matchType') ?? 'contains') as ZladenTriggerMatchType, matchValue: String(data.get('matchValue') ?? ''),
+          actionType: String(data.get('actionType') ?? 'reply') as ZladenTriggerActionType, actionValue: String(data.get('actionValue') ?? '')
         });
       } else if (form.dataset.zcf === 'join') {
-        command = buildZladenJoinTriggerCommand({ name: data.get('name'), text: data.get('text') });
+        command = buildZladenJoinTriggerCommand({ name: String(data.get('name') ?? ''), text: String(data.get('text') ?? '') });
       } else if (form.dataset.zcf === 'filter-word') {
         const action = String(data.get('action') || 'add');
         const term = field(data.get('term'), 64, 'Фраза фильтра').toLowerCase();
@@ -380,7 +380,7 @@ export class ZladenGroupConsoleController {
       }
       if (command && await this.sendCommand(command)) form.reset();
     } catch (error) {
-      this.#say(error?.message || 'Не удалось подготовить команду.');
+      this.#say(errorMessage(error) || 'Не удалось подготовить команду.');
     } finally {
       delete form.dataset.submitting;
       form.removeAttribute?.('aria-busy');
@@ -429,7 +429,7 @@ export class ZladenGroupConsoleController {
       await this.window?.openConversation?.(conversationId);
       await this.window?.loadMessages?.();
     } catch (error) {
-      this.logger?.warn?.('zladen.console.open_chat_after_command.failed', { message: error?.message });
+      this.logger?.warn?.('zladen.console.open_chat_after_command.failed', { message: errorMessage(error) });
     }
       this.#say('Команда отправлена. Ответ Злыди появится в переписке группы.');
       return true;
