@@ -1,7 +1,7 @@
 import { Err, Ok, type Result } from '../../core/result.js';
 
 export interface ProfileRow {
-  readonly id: string;
+  declare readonly id: string;
   readonly username?: string | null;
   readonly display_name?: string | null;
   readonly avatar_url?: string | null;
@@ -14,8 +14,8 @@ export interface ProfileRow {
 }
 
 interface DatabaseResponse<T> {
-  readonly data: T | null;
-  readonly error: unknown | null;
+  declare readonly data: T | null;
+  declare readonly error: unknown | null;
 }
 
 interface ProfileQuery<T> extends PromiseLike<DatabaseResponse<T>> {
@@ -34,7 +34,7 @@ export interface ProfileRepositoryClient {
  * The repository is read-only and never widens the selected profile projection.
  */
 export class ProfileRepository {
-  readonly client: ProfileRepositoryClient;
+  declare readonly client: ProfileRepositoryClient;
 
   constructor(client: ProfileRepositoryClient) {
     this.client = client;
