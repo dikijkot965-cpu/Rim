@@ -1123,3 +1123,9 @@
 - Migrated the full bot-management workspace controller and project editor to TypeScript, including project-path validation, bot listing/creation, one-time token display and rotation, runtime lifecycle requests, multi-file upload, source editing, autosave, version snapshots, file navigation and stale-view guards.
 - Added explicit browser/DOM and lifecycle contracts; retained server-side bot management APIs, Supabase table/RPC contracts and the isolated runtime boundary.
 - Removed a duplicate bot-list refresh during workspace opening.
+
+
+## TypeScript runtime ownership update — 2026-12-29
+
+- The runtime manifest now contains 128 TypeScript-owned modules out of the 194-module inventory (66.0%).
+- Newly migrated large controllers: Zлыдя group console and bot platform workspace/editor.
