@@ -58,7 +58,7 @@ class ChannelCommandService {
     this.reopenSettings = reopenSettings;
     this.getChannel = getChannel;
     this.setChannel = setChannel;
-    this.confirm = confirm || (() => true);
+    this.confirm = confirm || (() => false);
     this.prompt = prompt || (() => null);
     this.closeModal = closeModal;
     this.logger = logger;
