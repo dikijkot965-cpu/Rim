@@ -1,7 +1,7 @@
 import { Err, Ok, type Result } from '../../core/result.js';
 
 export interface ProfileRow {
-  declare readonly id: string;
+  readonly id: string;
   readonly username?: string | null;
   readonly display_name?: string | null;
   readonly avatar_url?: string | null;
@@ -14,8 +14,8 @@ export interface ProfileRow {
 }
 
 interface DatabaseResponse<T> {
-  declare readonly data: T | null;
-  declare readonly error: unknown | null;
+  readonly data: T | null;
+  readonly error: unknown | null;
 }
 
 interface ProfileQuery<T> extends PromiseLike<DatabaseResponse<T>> {
