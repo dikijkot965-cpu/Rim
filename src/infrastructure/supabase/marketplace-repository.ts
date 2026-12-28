@@ -43,7 +43,7 @@ export class MarketplaceRepository {
   }
 
   async call(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
-    const { data, error } = await this.client.rpc(name, args);
+    const { data, error } = await this.client.rpc(name,args);
     if (error) throw error;
     return data;
   }
