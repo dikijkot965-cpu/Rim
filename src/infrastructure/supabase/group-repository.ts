@@ -1,13 +1,13 @@
 import { Err, Ok, type Result } from '../../core/result.js';
 
 export interface GroupSettingsRow {
-  declare readonly id: string;
-  declare readonly title: string | null;
-  declare readonly description: string | null;
+  readonly id: string;
+  readonly title: string | null;
+  readonly description: string | null;
   readonly is_private: boolean;
   readonly created_by: string;
   readonly avatar_path: string | null;
-  declare readonly type: string;
+  readonly type: string;
   readonly e2e_mode: string | null;
   readonly e2e_epoch: number | null;
   readonly e2e_protocol: string | null;
@@ -15,26 +15,26 @@ export interface GroupSettingsRow {
 }
 export interface GroupMemberRow {
   readonly user_id: string;
-  declare readonly role: string | null;
+  readonly role: string | null;
   readonly joined_at: string | null;
 }
 export interface GroupProfileRow {
-  declare readonly id: string;
-  declare readonly username: string | null;
+  readonly id: string;
+  readonly username: string | null;
   readonly display_name: string | null;
 }
 export interface GroupSettingsProjection {
-  declare readonly group: GroupSettingsRow & { readonly invite_code: string | null };
-  declare readonly members: GroupMemberRow[];
-  declare readonly profileById: Record<string, GroupProfileRow>;
-  declare readonly ownMembership: GroupMemberRow | null;
-  declare readonly isCreator: boolean;
-  declare readonly isManager: boolean;
+  readonly group: GroupSettingsRow & { readonly invite_code: string | null };
+  readonly members: GroupMemberRow[];
+  readonly profileById: Record<string, GroupProfileRow>;
+  readonly ownMembership: GroupMemberRow | null;
+  readonly isCreator: boolean;
+  readonly isManager: boolean;
 }
 
 interface DatabaseResponse<T> {
-  declare readonly data: T | null;
-  declare readonly error: unknown | null;
+  readonly data: T | null;
+  readonly error: unknown | null;
 }
 interface GroupQuery<T> extends PromiseLike<DatabaseResponse<T>> {
   select(columns: string): GroupQuery<T>;
