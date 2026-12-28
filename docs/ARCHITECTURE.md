@@ -2,8 +2,8 @@
 
 ## TypeScript migration snapshot — 2026-12-28
 
-- The runtime synchronization manifest registers **123 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 123 generated JavaScript ESM compatibility entrypoints and 71 JavaScript-only modules. Runtime TypeScript ownership is **63.4% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- The runtime synchronization manifest registers **124 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 124 generated JavaScript ESM compatibility entrypoints and 70 JavaScript-only modules. Runtime TypeScript ownership is **63.9% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
 - The banking application service and RPC-only repository now have typed commands for bank administration, deposit/loan products, applications and contract operations. The central-bank policy domain, application service and RPC-only Supabase repository also have typed contracts for rate decisions, liquidity operations and server-authorized RCB operations. Username-handle and general marketplace services/repositories are now typed, with canonical minor-unit price validation and strict product-attribute keys. Channel securities domain, authenticated service and RPC repository now have explicit equity/bond, order and Realtime contracts. The financial Ledger and exchange RPC adapter now implements the existing FinancialRepository port with typed payloads and Result errors. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - The Zladen bot lifecycle service and public group-directory RPC repository/controller now have typed Edge Function, storage, pagination, DOM, modal and visibility contracts. Installation requests are coalesced per authenticated user, telemetry failures cannot replace operation results, group visibility filtering fails closed for malformed private/secret/E2E flags, and directory request-sequence cancellation remains intact.
@@ -26,6 +26,15 @@
 - Notification campaign image uploads are cleaned up when the campaign row cannot be persisted, avoiding orphaned advertising objects.
 - Existing RPC names, table names, storage bucket, JavaScript ESM import path and fail-closed session-revocation confirmation are preserved.
 - No SQL, RLS, ledger or deployed-resource changes.
+
+
+## Imperial cabinet feature controller TypeScript boundary — 2026-12-28
+
+- `src/application/imperial-features-controller.ts` owns bulletin-board, notification, achievement, member-card and notification-settings UI behavior.
+- Supabase query-builder, authenticated-user, browser-window, modal and notification ports are explicit; database result arrays and nested achievement/profile records are narrowed before rendering.
+- Browser-global binding safely no-ops without a window adapter, invalid dates render as a neutral placeholder, and bulletin moderation accepts only approved/rejected transitions.
+- Existing table names, query ordering/limits, DOM selectors, delegated close behavior and JavaScript ESM import path are preserved.
+- No SQL, RLS or deployed-resource changes.
 
 ## Typed chat and navigation application services — 2026-12-26
 
