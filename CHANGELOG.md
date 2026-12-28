@@ -1142,3 +1142,10 @@
 - Migrated the More/Tools secondary navigation controller with typed page tile metadata, window actions and DOM section/tab contracts.
 - Preserved financial workspace entries, RIN entry, navigation accessibility state, sidebar switching and legacy action dispatch.
 - Updated runtime inventory to 129/194 modules (66.5%).
+
+
+## Settings shell TypeScript migration
+
+- Migrated the full settings modal shell to TypeScript with typed theme/language/privacy settings, browser-window action contracts and modal-scoped DOM controls.
+- Preserved privacy preview toggles, all themes/languages, recovery and E2E device entries, Telegram/MCP integrations, admin-only Zлыдя settings and parent-modal restoration.
+- Kept modal instance sequencing so stale microtasks cannot bind handlers to a replacement dialog.
