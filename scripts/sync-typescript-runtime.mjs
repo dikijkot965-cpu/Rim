@@ -109,7 +109,20 @@ const modules = [
   ['src/domain/music-track.ts', 'src/domain/music-track.js'],
   ['src/domain/music-statistics.ts', 'src/domain/music-statistics.js'],
   ['src/domain/marketplace-product.ts', 'src/domain/marketplace-product.js'],
-  ['src/domain/username-marketplace.ts', 'src/domain/username-marketplace.js']
+  ['src/domain/username-marketplace.ts', 'src/domain/username-marketplace.js'],
+  ['src/domain/central-bank-policy.ts', 'src/domain/central-bank-policy.js'],
+  ['src/application/central-bank-policy-service.ts', 'src/application/central-bank-policy-service.js'],
+  ['src/infrastructure/supabase/central-bank-policy-repository.ts', 'src/infrastructure/supabase/central-bank-policy-repository.js'],
+  ['src/application/banking-service.ts', 'src/application/banking-service.js'],
+  ['src/infrastructure/supabase/banking-repository.ts', 'src/infrastructure/supabase/banking-repository.js'],
+  ['src/application/username-market-service.ts', 'src/application/username-market-service.js'],
+  ['src/infrastructure/supabase/username-market-repository.ts', 'src/infrastructure/supabase/username-market-repository.js'],
+  ['src/application/marketplace-service.ts', 'src/application/marketplace-service.js'],
+  ['src/infrastructure/supabase/marketplace-repository.ts', 'src/infrastructure/supabase/marketplace-repository.js'],
+  ['src/domain/channel-securities.ts', 'src/domain/channel-securities.js'],
+  ['src/application/channel-securities-service.ts', 'src/application/channel-securities-service.js'],
+  ['src/infrastructure/supabase/channel-securities-repository.ts', 'src/infrastructure/supabase/channel-securities-repository.js'],
+  ['src/infrastructure/supabase/financial-ledger-repository.ts', 'src/infrastructure/supabase/financial-ledger-repository.js']
 ];
 
 let failed = false;

@@ -52,6 +52,20 @@ test('equity issuance normalizes ticker and sends exact integer strings',async()
   });
 });
 
+test('bond maturity and order expiry reject impossible calendar dates before RPC',async()=>{
+  const {repository,calls}=fakeRepository();
+  const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'issuer'})});
+  const bond={channelId:'channel-1',instrumentType:'bond',symbol:'RIMB2',name:'RIM Bond',
+    currencyCode:'LUNA',totalUnits:1000n,initialPriceMinorUnits:10000n,
+    parValueMinorUnits:10000n,couponRateBps:500,couponPeriodDays:180,
+    idempotencyKey:'issue-rimb-0002'};
+  assert.equal((await service.issueInstrument({...bond,maturityAt:'2099-02-31'})).ok,false);
+  const order={marketId:'market-1',side:'buy',limitPriceMinorUnits:'10000',
+    quantityUnits:'10',idempotencyKey:'security-order-0002'};
+  assert.equal((await service.placeLimitOrder({...order,expiresAt:'2099-02-31T12:00:00Z'})).ok,false);
+  assert.equal(calls.length,0);
+});
+
 test('bond issuance requires explicit coupon, face value and future maturity',async()=>{
   const {repository,calls}=fakeRepository();
   const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'issuer'})});

@@ -2,12 +2,12 @@
 
 ## TypeScript migration snapshot — 2026-12-28
 
-- The runtime synchronization manifest registers **101 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 101 generated JavaScript ESM compatibility entrypoints and 93 JavaScript-only modules. Runtime TypeScript ownership is **52.1% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
-- The music domain now has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
+- The runtime synchronization manifest registers **114 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 114 generated JavaScript ESM compatibility entrypoints and 80 JavaScript-only modules. Runtime TypeScript ownership is **58.8% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- The banking application service and RPC-only repository now have typed commands for bank administration, deposit/loan products, applications and contract operations. The central-bank policy domain, application service and RPC-only Supabase repository also have typed contracts for rate decisions, liquidity operations and server-authorized RCB operations. Username-handle and general marketplace services/repositories are now typed, with canonical minor-unit price validation and strict product-attribute keys. Channel securities domain, authenticated service and RPC repository now have explicit equity/bond, order and Realtime contracts. The financial Ledger and exchange RPC adapter now implements the existing FinancialRepository port with typed payloads and Result errors. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - Existing JavaScript import specifiers remain stable. Migrated `.js` entrypoints are generated compatibility artifacts; corresponding `.ts` files are authoritative.
-- The migration remains incremental. The 93 JavaScript-only modules are not considered migrated, and large UI/composition boundaries are not converted by adding declaration-only wrappers.
+- The migration remains incremental. The 80 JavaScript-only modules are not considered migrated, and large UI/composition boundaries are not converted by adding declaration-only wrappers.
 
 ## Typed chat and navigation application services — 2026-12-26
 

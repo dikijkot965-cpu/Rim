@@ -1,18 +1,18 @@
-/** RPC-only adapter for RCB monetary-policy decisions and public policy history. */
-export class CentralBankPolicyRepository {
+class CentralBankPolicyRepository {
+  client;
   constructor(client) {
-    if (!client || typeof client.rpc !== 'function') throw new TypeError('A Supabase RPC client is required.');
+    if (!client || typeof client.rpc !== "function") {
+      throw new TypeError("A Supabase RPC client is required.");
+    }
     this.client = client;
   }
-
   async #rpc(name, args) {
     const { data, error } = await this.client.rpc(name, args);
     if (error) throw error;
     return data;
   }
-
   recordPolicyDecision(input) {
-    return this.#rpc('rim_rcb_record_policy_decision', {
+    return this.#rpc("rim_rcb_record_policy_decision", {
       p_currency_code: input.currencyCode,
       p_policy_rate_basis_points: input.policyRateBasisPoints,
       p_reserve_ratio_basis_points: input.reserveRatioBasisPoints,
@@ -23,28 +23,27 @@ export class CentralBankPolicyRepository {
       p_idempotency_key: input.idempotencyKey
     });
   }
-
-  setOfficial({ userId, role, active, reason }) {
-    return this.#rpc('rim_rcb_set_official', {
-      p_user_id: userId,
-      p_role: role,
-      p_active: active,
-      p_reason: reason
+  setOfficial(input) {
+    return this.#rpc("rim_rcb_set_official", {
+      p_user_id: input.userId,
+      p_role: input.role,
+      p_active: input.active,
+      p_reason: input.reason
     });
   }
-
   canManageOfficials() {
-    return this.#rpc('rim_rcb_can_manage_officials');
+    return this.#rpc("rim_rcb_can_manage_officials");
   }
-
   canRecordPolicy() {
-    return this.#rpc('rim_rcb_can_record_policy');
+    return this.#rpc("rim_rcb_can_record_policy");
   }
-
   listPolicyHistory(currencyCode, limit = 50) {
-    return this.#rpc('rim_rcb_policy_history', {
+    return this.#rpc("rim_rcb_policy_history", {
       p_currency_code: currencyCode,
       p_limit: limit
     });
   }
 }
+export {
+  CentralBankPolicyRepository
+};
