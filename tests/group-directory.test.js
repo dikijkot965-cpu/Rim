@@ -242,7 +242,7 @@ test('public group directory refuses actions after disposal and handles stale lo
 });
 
 
-test.skip('group directory repository fails closed on string private flags and case-insensitive E2E modes', async () => {
+test('group directory repository fails closed on string private flags and case-insensitive E2E modes', async () => {
   const client = queryClient({
     groups: [
       { id: 'g1', title: 'Private string flag', is_private: 'true' },
