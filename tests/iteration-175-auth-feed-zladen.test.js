@@ -26,7 +26,7 @@ test('Telegram login has a callable OIDC PKCE handler and validates callback sta
   const authController = readFileSync(resolve(root, 'src/application/auth-form-controller.js'), 'utf8');
   const telegramService = readFileSync(resolve(root, 'src/application/telegram-auth-service.js'), 'utf8');
   assert.match(authController, /win\.signInWithTelegram\s*=\s*\(\) => this\.signInWithTelegram\(\)/);
-  assert.match(telegramService, /code_challenge_method:\s*'S256'/);
+  assert.match(telegramService, /code_challenge_method:\s*["']S256["']/);
   assert.match(telegramService, /state !== pending\.state/);
   assert.match(telegramService, /verifyOtp\(\{[\s\S]*type:\s*'magiclink'/);
   assert.match(telegramService, /__RIM_TELEGRAM_OIDC_CALLBACK/);
