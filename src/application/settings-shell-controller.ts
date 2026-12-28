@@ -7,6 +7,7 @@ export interface SettingsPrivacyState {
   readonly blurLastMessagePreviews?: boolean;
 }
 export interface SettingsShellWindow {
+  readonly document?: Pick<Document, 'querySelector'>;
   showModal?(html: string): void;
   isImperator?(): boolean;
   closeModal?(): void;
