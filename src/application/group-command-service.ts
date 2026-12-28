@@ -90,7 +90,7 @@ export class GroupCommandService {
     this.reopenSettings = reopenSettings;
     this.openConversation = openConversation;
     this.reloadConversations = reloadConversations;
-    this.confirm = confirm || (() => true);
+    this.confirm = confirm || (() => false);
     this.prompt = prompt || (() => null);
     this.logger = logger;
   }
