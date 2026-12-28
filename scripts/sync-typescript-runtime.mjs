@@ -136,7 +136,8 @@ const modules = [
   ['src/application/calls-placeholder-controller.ts', 'src/application/calls-placeholder-controller.js'],
   ['src/application/shell-modal-controller.ts', 'src/application/shell-modal-controller.js'],
   ['src/application/zladen-group-console-controller.ts', 'src/application/zladen-group-console-controller.js'],
-  ['src/application/bot-platform-controller.ts', 'src/application/bot-platform-controller.js']
+  ['src/application/bot-platform-controller.ts', 'src/application/bot-platform-controller.js'],
+  ['src/application/navigation-pages-controller.ts', 'src/application/navigation-pages-controller.js']
 ];
 
 let failed = false;
