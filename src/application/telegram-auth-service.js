@@ -130,28 +130,38 @@ export class TelegramAuthService {
     if (this.processing) return { handled: true, ok: false };
     this.processing = true;
 
-    const cleanUrl = new URL(this.#redirectUri());
-    for (const [key, value] of url.searchParams.entries()) {
-      if (!['code', 'state', 'error', 'error_description', 'scope'].includes(key)) cleanUrl.searchParams.append(key, value);
-    }
-    this.window.history?.replaceState?.({}, '', cleanUrl.toString());
-
     try {
-      // Consume the one-time PKCE verifier/state record for every callback,
-      // including provider-denied/cancelled callbacks. Otherwise a failed
-      // authorization leaves the verifier resident in sessionStorage.
+      // Consume the one-time verifier before URL cleanup. Cleanup is best-effort:
+      // a History API exception must never leave the service's processing lock set.
       const storage = this.#storage();
       const raw = storage.getItem(STORAGE_KEY);
       storage.removeItem(STORAGE_KEY);
+
+      const cleanUrl = new URL(this.#redirectUri());
+      for (const [key, value] of url.searchParams.entries()) {
+        if (!['code', 'state', 'error', 'error_description', 'scope'].includes(key)) {
+          cleanUrl.searchParams.append(key, value);
+        }
+      }
+      this.window.history?.replaceState?.({}, '', cleanUrl.toString());
       if (providerError) {
         const description = captured?.error_description ?? url.searchParams.get('error_description');
         throw new Error(description ? `Telegram отклонил вход: ${description.slice(0, 180)}` : 'Вход через Telegram отменён или отклонён.');
       }
       if (!raw) throw new Error('Сессия входа Telegram не найдена. Начните вход заново.');
       const pending = JSON.parse(raw);
-      if (!state || state !== pending.state) throw new Error('Проверка state не пройдена. Возможна подмена запроса.');
-      if (!pending.createdAt || Date.now() - pending.createdAt > 10 * 60 * 1000) throw new Error('Запрос входа Telegram устарел. Начните заново.');
-      if (pending.redirectUri !== this.#redirectUri()) throw new Error('Адрес возврата изменился. Начните вход заново.');
+      if (!pending || typeof pending !== 'object' || Array.isArray(pending)) throw new Error('Сессия входа Telegram повреждена. Начните вход заново.');
+      if (!state || typeof pending.state !== 'string' || state !== pending.state) throw new Error('Проверка state не пройдена. Возможна подмена запроса.');
+      if (typeof pending.verifier !== 'string' || pending.verifier.length < 43 || pending.verifier.length > 128
+        || typeof pending.nonce !== 'string' || pending.nonce.length < 16) {
+        throw new Error('Параметры безопасного входа Telegram повреждены. Начните заново.');
+      }
+      const now = Date.now();
+      if (typeof pending.createdAt !== 'number' || !Number.isFinite(pending.createdAt)
+        || pending.createdAt > now + 60_000 || now - pending.createdAt > 10 * 60 * 1000) {
+        throw new Error('Запрос входа Telegram устарел. Начните заново.');
+      }
+      if (typeof pending.redirectUri !== 'string' || pending.redirectUri !== this.#redirectUri()) throw new Error('Адрес возврата изменился. Начните заново.');
 
       const supabaseUrl = String(this.client.supabaseUrl || '').replace(/\/$/, '');
       const publishableKey = this.client.rest?.headers?.apikey || this.client.headers?.apikey || this.window.RIM_SUPABASE_PUBLISHABLE_KEY;
@@ -167,6 +177,7 @@ export class TelegramAuthService {
         }
         requestHeaders.authorization = `Bearer ${existingSession.access_token}`;
       }
+      if (!this.fetch) throw new Error('Сервис авторизации не готов.');
       const response = await this.fetch(`${supabaseUrl}/functions/v1/${EDGE_FUNCTION}`, {
         method: 'POST',
         headers: requestHeaders,
@@ -178,15 +189,21 @@ export class TelegramAuthService {
           mode: pending.mode === 'link' ? 'link' : 'login'
         })
       });
-      const payload = await response.json().catch(() => ({}));
+      const rawPayload = await response.json().catch(() => ({}));
+      const payload = rawPayload && typeof rawPayload === 'object' && !Array.isArray(rawPayload) ? rawPayload : {};
       if (!response.ok) {
-        throw new Error(payload.message || payload.error_description || 'Не удалось подтвердить аккаунт Telegram.');
+        const message = typeof payload.message === 'string'
+          ? payload.message
+          : typeof payload.error_description === 'string'
+            ? payload.error_description
+            : 'Не удалось подтвердить аккаунт Telegram.';
+        throw new Error(message);
       }
       if (pending.mode === 'link') {
         if (payload.linked !== true || !existingSession?.user) throw new Error('Сервер не подтвердил привязку Telegram.');
         return { handled: true, ok: true, linked: true, user: existingSession.user };
       }
-      if (!payload.token_hash) throw new Error('Не удалось получить сессию Telegram.');
+      if (typeof payload.token_hash !== 'string' || !payload.token_hash || payload.token_hash.length > 4096) throw new Error('Не удалось получить сессию Telegram.');
 
       const { data, error } = await this.client.auth.verifyOtp({ token_hash: payload.token_hash, type: 'magiclink' });
       if (error) throw error;
