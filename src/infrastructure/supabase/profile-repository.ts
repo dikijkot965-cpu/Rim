@@ -22,7 +22,7 @@ interface ProfileQuery<T> extends PromiseLike<DatabaseResponse<T>> {
   select(columns: string): ProfileQuery<T>;
   in(column: string, values: readonly string[]): ProfileQuery<T>;
   eq(column: string, value: string): ProfileQuery<T>;
-  maybeSingle(): Promise<DatabaseResponse<T>>;
+  maybeSingle(): Promise<DatabaseResponse<ProfileRow>>;
 }
 
 export interface ProfileRepositoryClient {
@@ -62,9 +62,9 @@ export class ProfileRepository {
     const name = String(username || '').trim().replace(/^@+/, '').toLowerCase();
     if (!name) return Err(new Error('Username пуст.'));
     try {
-      const { data, error } = await (this.client.from('profiles')
+      const { data, error } = await this.client.from('profiles')
         .select('id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online')
-        .eq('username', name).maybeSingle() as unknown as Promise<DatabaseResponse<ProfileRow>>);
+        .eq('username', name).maybeSingle();
       if (error) return Err(error);
       if (!data) return Err(new Error('Пользователь не найден.'));
       return Ok(data as unknown as ProfileRow);
