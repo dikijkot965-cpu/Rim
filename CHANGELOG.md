@@ -1116,3 +1116,10 @@
 - Migrated the complete group console controller, Russian command allowlist, trigger/greeting command builders, group membership checks, E2E plaintext guard, command submission, duplicate-submit protection, stale-request guards and analytics rendering to TypeScript.
 - Added explicit ports for Supabase, user identity, Zлыдя profile service, DOM and legacy window integration while preserving the existing JavaScript ESM import surface.
 - Server-side authorization remains authoritative; the console does not grant the bot moderator privileges.
+
+
+## Bot platform controller TypeScript migration
+
+- Migrated the full bot-management workspace controller and project editor to TypeScript, including project-path validation, bot listing/creation, one-time token display and rotation, runtime lifecycle requests, multi-file upload, source editing, autosave, version snapshots, file navigation and stale-view guards.
+- Added explicit browser/DOM and lifecycle contracts; retained server-side bot management APIs, Supabase table/RPC contracts and the isolated runtime boundary.
+- Removed a duplicate bot-list refresh during workspace opening.
