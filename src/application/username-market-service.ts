@@ -62,7 +62,7 @@ function positiveMinor(value: unknown): string {
     amount = value;
   } else if (typeof value === 'number' && Number.isSafeInteger(value)) {
     amount = BigInt(value);
-  } else if (typeof value === 'string' && /^(0|[1-9]\\d*)$/.test(value)) {
+  } else if (typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value)) {
     amount = BigInt(value);
   } else {
     throw new TypeError('Price must be integer minor units.');
