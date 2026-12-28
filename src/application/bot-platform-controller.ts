@@ -9,7 +9,8 @@ function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') return error.message;
   return String(error);
 }
-function esc(value: unknown): string { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+import { escapeHtml } from '../core/html.ts';
+function esc(value: unknown): string { return escapeHtml(value); }
 
 export function normalizeBotProjectPath(path: unknown): string {
   const value = String(path ?? '').trim();
@@ -20,7 +21,7 @@ export function normalizeBotProjectPath(path: unknown): string {
   if (segments.some(segment => !segment || segment === '.' || segment === '..' || segment.length > 100)) {
     throw new Error('Путь файла проекта содержит недопустимый сегмент.');
   }
-  if (!/\.(?:js|mjs|ts|json|txt|md)$/i.test(segments.at(-1))) {
+  if (!/\.(?:js|mjs|ts|json|txt|md)$/i.test((segments[segments.length - 1] ?? ''))) {
     throw new Error('Неподдерживаемый тип файла проекта.');
   }
   return value;
@@ -54,7 +55,7 @@ export class BotPlatformController {
     const tools = this.document?.getElementById?.('toolsSection');
     if (!tools) return;
     let section = this.document?.getElementById?.('botsSection');
-    if (!section) { section = this.document.createElement('section'); section.id = 'botsSection'; section.className = 'rim-bots-workspace'; tools.append(section); }
+    if (!section) { section = this.document!.createElement('section'); section.id = 'botsSection'; section.className = 'rim-bots-workspace'; tools.append(section); }
     tools.querySelector('.rim-page-grid')?.setAttribute('hidden', '');
     this.root = section; section.hidden = false; section.innerHTML = this.#shell();
     section.removeEventListener('click', this.click); section.addEventListener('click', this.click);
@@ -91,7 +92,7 @@ export class BotPlatformController {
   #draftKey(botId: string | number): string { return `rim.bot.editor.v1:${String(botId)}`; }
   async #editorTemplate(bot: Record<string, any>): Promise<void> {
     const viewEpoch = ++this.viewEpoch;
-    clearTimeout(this.editorTimer);
+    if (this.editorTimer !== null) clearTimeout(this.editorTimer);
     this.project = null;
     this.selectedBot = bot;
     const project = await this.#ensureProject(bot);
@@ -109,8 +110,10 @@ RIM.onMessage(async update => {
   }
 });
 `;
-    this.root.innerHTML = `<section class="rim-bot-editor"><header><button type="button" class="action-btn" data-bot-action="editor-back">← К списку ботов</button><div><span class="eyebrow">BOT WORKSPACE</span><h2>${esc(bot.display_name)} · редактор</h2><small>@${esc(bot.username)}</small></div></header><div class="rim-bot-editor-toolbar"><label class="action-btn">Загрузить файлы<input type="file" accept=".js,.mjs,.ts,.json,.txt,.md" multiple data-bot-code-file hidden></label><button type="button" class="action-btn" data-bot-action="editor-new-file">Новый файл</button><button type="button" class="action-btn" data-bot-action="editor-save">Сохранить</button><button type="button" class="action-btn" data-bot-action="editor-run">Запустить</button><button type="button" class="action-btn" data-bot-action="editor-stop">Остановить</button><button type="button" class="action-btn" data-bot-action="editor-copy">Копировать</button><button type="button" class="action-btn" data-bot-action="editor-download">Скачать index.js</button></div><div class="rim-bot-project-files" data-bot-project-files></div><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-bot-code-editor aria-label="Исходный код бота">${esc(code)}</textarea><div class="rim-bot-editor-status" data-bot-editor-status>Проект загружен · автосохранение в Supabase</div><div class="rim-bot-editor-note"><b>Изолированный runtime</b><p>Код хранится в проекте и запускается отдельным сервисом на базе isolated-vm. Само окно редактора не исполняет пользовательский код. Для запуска необходим установленный RIM Bot Runtime; инструкции находятся в bot-runtime/README.md.</p></div></section>`;
-    if (!this.root) return; this.root.dataset.editorBotId = String(bot.id); this.root.dataset.activeFile = project.entry_file || 'index.js';
+    const editorRoot = this.root;
+    if (!editorRoot) return;
+    editorRoot.innerHTML = `<section class="rim-bot-editor"><header><button type="button" class="action-btn" data-bot-action="editor-back">← К списку ботов</button><div><span class="eyebrow">BOT WORKSPACE</span><h2>${esc(bot.display_name)} · редактор</h2><small>@${esc(bot.username)}</small></div></header><div class="rim-bot-editor-toolbar"><label class="action-btn">Загрузить файлы<input type="file" accept=".js,.mjs,.ts,.json,.txt,.md" multiple data-bot-code-file hidden></label><button type="button" class="action-btn" data-bot-action="editor-new-file">Новый файл</button><button type="button" class="action-btn" data-bot-action="editor-save">Сохранить</button><button type="button" class="action-btn" data-bot-action="editor-run">Запустить</button><button type="button" class="action-btn" data-bot-action="editor-stop">Остановить</button><button type="button" class="action-btn" data-bot-action="editor-copy">Копировать</button><button type="button" class="action-btn" data-bot-action="editor-download">Скачать index.js</button></div><div class="rim-bot-project-files" data-bot-project-files></div><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-bot-code-editor aria-label="Исходный код бота">${esc(code)}</textarea><div class="rim-bot-editor-status" data-bot-editor-status>Проект загружен · автосохранение в Supabase</div><div class="rim-bot-editor-note"><b>Изолированный runtime</b><p>Код хранится в проекте и запускается отдельным сервисом на базе isolated-vm. Само окно редактора не исполняет пользовательский код. Для запуска необходим установленный RIM Bot Runtime; инструкции находятся в bot-runtime/README.md.</p></div></section>`;
+    editorRoot.dataset.editorBotId = String(bot.id); editorRoot.dataset.activeFile = project.entry_file || 'index.js';
     await this.#renderProjectFiles(viewEpoch);
     if (viewEpoch !== this.viewEpoch || this.project !== project || this.selectedBot !== bot) return;
     const {data:runtime}=await this.client.from('rim_bot_runtime_state').select('actual_state,heartbeat_at,last_error_code').eq('bot_id',bot.id).maybeSingle();
@@ -153,7 +156,7 @@ RIM.onMessage(async update => {
     const {data,error} = await this.client.from('rim_bot_project_files').select('path,byte_length').eq('project_id',project.id).order('path');
     if (viewEpoch !== this.viewEpoch || project !== this.project || host !== this.root?.querySelector('[data-bot-project-files]')) return;
     if (error) { host.textContent = 'Не удалось загрузить список файлов'; return; }
-    host.innerHTML = (data || []).map(f => `<button type="button" data-bot-file="${esc(f.path)}">${esc(f.path)} <small>${Number(f.byte_length || 0).toLocaleString()} Б</small></button>`).join('') || '<span>Нет файлов</span>';
+    host.innerHTML = (data || []).map((f: { path: string; byte_length?: number }) => `<button type="button" data-bot-file="${esc(f.path)}">${esc(f.path)} <small>${Number(f.byte_length || 0).toLocaleString()} Б</small></button>`).join('') || '<span>Нет файлов</span>';
   }
   #setEditorStatus(message: string): void { const status=this.root?.querySelector('[data-bot-editor-status]'); if(status)status.textContent=message; }
   async #saveEditor(options: { snapshot?: boolean } = {}): Promise<boolean> {
@@ -227,7 +230,7 @@ RIM.onMessage(async update => {
     const host=this.root?.querySelector('.rim-bot-list'); if(!host)return;
     host.innerHTML='<div class="rim-bot-loading">Загрузка ботов…</div>';
     try { const data=await this.#invoke({action:'list'}); if (viewEpoch !== this.viewEpoch || host !== this.root?.querySelector('.rim-bot-list')) return; const bots=data.bots||[];
-      host.innerHTML=bots.length?bots.map(bot=>`<article class="rim-bot-card"><div class="rim-bot-avatar">⌘</div><div class="rim-bot-card-copy"><b>${esc(bot.display_name)}</b><span>@${esc(bot.username)} · ${bot.is_active?'Активен':'Отключён'}</span><small>${esc(bot.description||'Без описания')}</small></div><button type="button" data-bot-action="editor" data-bot-id="${esc(bot.id)}">Код</button><button type="button" data-bot-action="rotate" data-bot-id="${esc(bot.id)}" ${bot.is_active?'':'disabled'}>Сменить токен</button><button type="button" data-bot-action="revoke" data-bot-id="${esc(bot.id)}" ${bot.is_active?'':'disabled'}>Отключить</button></article>`).join(''):'<div class="rim-bot-empty">Пока нет ботов. Создай первого выше.</div>';
+      host.innerHTML=bots.length?bots.map((bot: Record<string, any>)=>`<article class="rim-bot-card"><div class="rim-bot-avatar">⌘</div><div class="rim-bot-card-copy"><b>${esc(bot.display_name)}</b><span>@${esc(bot.username)} · ${bot.is_active?'Активен':'Отключён'}</span><small>${esc(bot.description||'Без описания')}</small></div><button type="button" data-bot-action="editor" data-bot-id="${esc(bot.id)}">Код</button><button type="button" data-bot-action="rotate" data-bot-id="${esc(bot.id)}" ${bot.is_active?'':'disabled'}>Сменить токен</button><button type="button" data-bot-action="revoke" data-bot-id="${esc(bot.id)}" ${bot.is_active?'':'disabled'}>Отключить</button></article>`).join(''):'<div class="rim-bot-empty">Пока нет ботов. Создай первого выше.</div>';
     } catch(error) { if (viewEpoch === this.viewEpoch && host === this.root?.querySelector('.rim-bot-list')) host.innerHTML='<div class="rim-bot-empty">Не удалось загрузить ботов. '+esc(errorMessage(error))+'</div>'; }
   }
   async #onSubmit(event: Event): Promise<void> {
@@ -237,7 +240,7 @@ RIM.onMessage(async update => {
     try {
       const data=new FormData(form);const result=await this.#invoke({action:'create',display_name:data.get('display_name'),username:data.get('username'),description:data.get('description')});
       if (viewEpoch !== this.viewEpoch || !this.root?.contains(form)) return;
-      const host=this.root?.querySelector('.rim-bot-token-result');if(!host)throw new Error('Не найден блок токена бота.');host.hidden=false;host.innerHTML=`<div class="token-head"><b>Бот создан: @${esc(result.bot.username)}</b><span>Токен показывается только один раз</span></div><code>${esc(result.token)}</code><button type="button" data-bot-action="copy-token">Копировать токен</button><p>Сохрани токен в защищённом месте. После закрытия этого экрана восстановить его нельзя — потребуется ротация.</p>`;host.dataset.token=result.token;form.reset();await this.refresh();
+      const host=this.root?.querySelector<HTMLElement>('.rim-bot-token-result');if(!host)throw new Error('Не найден блок токена бота.');host.hidden=false;host.innerHTML=`<div class="token-head"><b>Бот создан: @${esc(result.bot.username)}</b><span>Токен показывается только один раз</span></div><code>${esc(result.token)}</code><button type="button" data-bot-action="copy-token">Копировать токен</button><p>Сохрани токен в защищённом месте. После закрытия этого экрана восстановить его нельзя — потребуется ротация.</p>`;host.dataset.token=result.token;form.reset();await this.refresh();
     } catch(error) { this.notify('Не удалось создать бота: '+(errorMessage(error)||'ошибка')); }
     finally {this.busy=false;if(button){button.disabled=false;button.textContent='＋ Создать бота';}}
   }
@@ -246,9 +249,9 @@ RIM.onMessage(async update => {
     const button=(event.target as Element | null)?.closest<HTMLButtonElement>('[data-bot-action],[data-bot-file]');if(!button)return;
     if(button.dataset.botAction==='back'){ this.viewEpoch++; if (this.root) this.root.hidden=true; const tools=this.document?.getElementById('toolsSection'); tools?.querySelector('.rim-page-grid')?.removeAttribute('hidden'); if (this.root) this.root.innerHTML=''; return; }
     if(button.dataset.botAction==='editor-back'){ if(!await this.#saveEditor())return; await this.open(); return; }
-    if(button.dataset.botAction==='editor'){ const data=await this.#invoke({action:'list'}); if(viewEpoch!==this.viewEpoch)return; const bot=(data.bots||[]).find(item=>String(item.id)===String(button.dataset.botId)); if(bot){try{await this.#editorTemplate(bot);}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось открыть проект: '+(error.message||''));}} return; }
+    if(button.dataset.botAction==='editor'){ const data=await this.#invoke({action:'list'}); if(viewEpoch!==this.viewEpoch)return; const bot=(data.bots||[]).find((item: Record<string, any>)=>String(item.id)===String(button.dataset.botId)); if(bot){try{await this.#editorTemplate(bot);}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось открыть проект: '+(errorMessage(error)||''));}} return; }
     if(button.dataset.botAction==='editor-save'){ await this.#saveEditor({snapshot:true}); return; }
-    if(button.dataset.botAction==='editor-new-file'){const path=this.document?.defaultView?.prompt('Имя нового файла','commands.js');if(!path)return;try{await this.#saveProjectFile(path,'// Новый файл бота\n');if(viewEpoch!==this.viewEpoch)return;await this.#renderProjectFiles(viewEpoch);if(viewEpoch!==this.viewEpoch)return;const editor=this.root?.querySelector<HTMLTextAreaElement>('[data-bot-code-editor]');if(!editor)return;editor.value='// Новый файл бота\n';if (this.root) this.root.dataset.activeFile=path;this.#setEditorStatus(`Создан файл ${path}`);}catch(error){if(viewEpoch===this.viewEpoch)this.notify(errorMessage(error)||'Не удалось создать файл');}return;}
+    if(button.dataset.botAction==='editor-new-file'){const path=this.document?.defaultView?.prompt('Имя нового файла','commands.js');if(!path)return;try{await this.#saveProjectFile(path,'// Новый файл бота\n');if(viewEpoch!==this.viewEpoch)return;await this.#renderProjectFiles(viewEpoch);if(viewEpoch!==this.viewEpoch)return;const editor=this.root?.querySelector<HTMLTextAreaElement>('[data-bot-code-editor]');if(!editor)return;editor.value='// Новый файл бота\n';if (this.root) if (this.root) this.root.dataset.activeFile=path;this.#setEditorStatus(`Создан файл ${path}`);}catch(error){if(viewEpoch===this.viewEpoch)this.notify(errorMessage(error)||'Не удалось создать файл');}return;}
     if(button.dataset.botAction==='editor-stop'){const bot=this.selectedBot;if(!bot)return;const {error}=await this.client.rpc('rim_bot_request_runtime',{p_bot_id:bot.id,p_desired_state:'stopped'});if(viewEpoch!==this.viewEpoch||bot!==this.selectedBot)return;if(error)this.notify('Не удалось остановить: '+error.message);else this.#setEditorStatus('Остановка запрошена.');return;}
     if(button.dataset.botAction==='editor-run'){ 
       const project=this.project, bot=this.selectedBot;
@@ -274,18 +277,18 @@ RIM.onMessage(async update => {
       const editor=this.root?.querySelector<HTMLTextAreaElement>('[data-bot-code-editor]');if(editor&&data){editor.value=data.content;this.root.dataset.activeFile=path;this.#setEditorStatus(`Открыт файл ${path}`);}return;
     }
     if(button.dataset.botAction==='editor-download'){ this.#downloadEditorCode(); return; }
-    if(button.dataset.botAction==='editor-copy'){ const code=this.root?.querySelector?.('[data-bot-code-editor]')?.value||''; try{await this.document?.defaultView?.navigator.clipboard.writeText(code);this.notify('Код скопирован.');}catch{this.notify('Не удалось скопировать код.');} return; }
+    if(button.dataset.botAction==='editor-copy'){ const code=this.root?.querySelector<HTMLTextAreaElement>('[data-bot-code-editor]')?.value||''; try{await this.document?.defaultView?.navigator.clipboard?.writeText(code);this.notify('Код скопирован.');}catch{this.notify('Не удалось скопировать код.');} return; }
     if(button.dataset.botAction==='refresh')await this.refresh(viewEpoch);
     if(button.dataset.botAction==='copy-token'){
-      const token=this.root?.querySelector('.rim-bot-token-result')?.dataset.token;if(!token)return;
-      try{await this.document.defaultView.navigator.clipboard.writeText(token);this.notify('Токен скопирован. Сохрани его — он больше не будет показан.');}catch{this.notify('Не удалось скопировать токен.');}
+      const token=this.root?.querySelector<HTMLElement>('.rim-bot-token-result')?.dataset.token;if(!token)return;
+      try{await this.document?.defaultView?.navigator.clipboard?.writeText(token);this.notify('Токен скопирован. Сохрани его — он больше не будет показан.');}catch{this.notify('Не удалось скопировать токен.');}
     }
     if(button.dataset.botAction==='rotate'){
       if(!this.document?.defaultView?.confirm('Старый токен немедленно перестанет работать. Продолжить?'))return;
-      button.disabled=true;try{const result=await this.#invoke({action:'rotate_token',bot_id:button.dataset.botId});if(viewEpoch!==this.viewEpoch){this.notify('Токен был изменён, но окно бота уже закрыто. При необходимости выполни повторную ротацию.');return;}const host=this.root?.querySelector('.rim-bot-token-result');if(!host)return;host.hidden=false;host.dataset.token=result.token;host.innerHTML=`<div class="token-head"><b>Новый токен создан</b><span>Предыдущий токен отозван</span></div><code>${esc(result.token)}</code><button type="button" data-bot-action="copy-token">Копировать токен</button><p>Сохрани токен сейчас. Повторно показать его нельзя.</p>`;this.notify('Токен бота обновлён.');}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось сменить токен: '+(error.message||''));}finally{button.disabled=false;}
+      button.disabled=true;try{const result=await this.#invoke({action:'rotate_token',bot_id:button.dataset.botId});if(viewEpoch!==this.viewEpoch){this.notify('Токен был изменён, но окно бота уже закрыто. При необходимости выполни повторную ротацию.');return;}const host=this.root?.querySelector<HTMLElement>('.rim-bot-token-result');if(!host)return;host.hidden=false;host.dataset.token=result.token;host.innerHTML=`<div class="token-head"><b>Новый токен создан</b><span>Предыдущий токен отозван</span></div><code>${esc(result.token)}</code><button type="button" data-bot-action="copy-token">Копировать токен</button><p>Сохрани токен сейчас. Повторно показать его нельзя.</p>`;this.notify('Токен бота обновлён.');}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось сменить токен: '+(error.message||''));}finally{button.disabled=false;}
     }
     if(button.dataset.botAction==='revoke'){
-      if(!this.document.defaultView.confirm('Отключить бота? Его токен перестанет работать.'))return;
+      if(!this.document?.defaultView?.confirm('Отключить бота? Его токен перестанет работать.'))return;
       button.disabled=true;try{await this.#invoke({action:'revoke',bot_id:button.dataset.botId});if(viewEpoch!==this.viewEpoch)return;await this.refresh(viewEpoch);this.notify('Бот отключён.');}catch(error){button.disabled=false;if(viewEpoch===this.viewEpoch)this.notify('Не удалось отключить бота: '+(error.message||''));}
     }
   }
