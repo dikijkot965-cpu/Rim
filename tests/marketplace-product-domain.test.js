@@ -59,3 +59,21 @@ test('RIN can discover and recommend products but cannot silently submit orders'
   assert.equal(RIN_MARKET_PERMISSIONS.submitOrder,false);
   assert.equal(RIN_MARKET_PERMISSIONS.purchaseRequiresExplicitUserConfirmation,true);
 });
+
+
+test('product prices must be canonical integer minor units', () => {
+  const base = {
+    sellerId: 'seller-1',
+    name: 'Wireless Keyboard',
+    description: 'Compact wireless keyboard with USB receiver.',
+    category: 'electronics',
+    currencyCode: 'LUNA',
+    images: ['https://cdn.example.com/keyboard.webp']
+  };
+  for (const priceMinorUnits of [true, '01', '+1', '1.0', Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(
+      () => validateProductDraft({ ...base, priceMinorUnits }),
+      /integer minor units/
+    );
+  }
+});
