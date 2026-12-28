@@ -92,7 +92,9 @@ export class BotPlatformController {
   #draftKey(botId: string | number): string { return `rim.bot.editor.v1:${String(botId)}`; }
   async #editorTemplate(bot: Record<string, any>): Promise<void> {
     const viewEpoch = ++this.viewEpoch;
-    if (this.editorTimer !== null) clearTimeout(this.editorTimer);
+    const pendingEditorTimer = this.editorTimer;
+    this.editorTimer = null;
+    if (pendingEditorTimer !== null) globalThis.clearTimeout(pendingEditorTimer);
     this.project = null;
     this.selectedBot = bot;
     const project = await this.#ensureProject(bot);
@@ -251,7 +253,7 @@ RIM.onMessage(async update => {
     if(button.dataset.botAction==='editor-back'){ if(!await this.#saveEditor())return; await this.open(); return; }
     if(button.dataset.botAction==='editor'){ const data=await this.#invoke({action:'list'}); if(viewEpoch!==this.viewEpoch)return; const bot=(data.bots||[]).find((item: Record<string, any>)=>String(item.id)===String(button.dataset.botId)); if(bot){try{await this.#editorTemplate(bot);}catch(error){if(viewEpoch===this.viewEpoch)this.notify('Не удалось открыть проект: '+(errorMessage(error)||''));}} return; }
     if(button.dataset.botAction==='editor-save'){ await this.#saveEditor({snapshot:true}); return; }
-    if(button.dataset.botAction==='editor-new-file'){const path=this.document?.defaultView?.prompt('Имя нового файла','commands.js');if(!path)return;try{await this.#saveProjectFile(path,'// Новый файл бота\n');if(viewEpoch!==this.viewEpoch)return;await this.#renderProjectFiles(viewEpoch);if(viewEpoch!==this.viewEpoch)return;const editor=this.root?.querySelector<HTMLTextAreaElement>('[data-bot-code-editor]');if(!editor)return;editor.value='// Новый файл бота\n';if (this.root) this.root.dataset.activeFile=path;this.#setEditorStatus(`Создан файл ${path}`);}catch(error){if(viewEpoch===this.viewEpoch)this.notify(errorMessage(error)||'Не удалось создать файл');}return;}
+    if(button.dataset.botAction==='editor-new-file'){const path=this.document?.defaultView?.prompt('Имя нового файла','commands.js');if(!path)return;try{await this.#saveProjectFile(path,'// Новый файл бота\n');if(viewEpoch!==this.viewEpoch)return;await this.#renderProjectFiles(viewEpoch);if(viewEpoch!==this.viewEpoch)return;const editor=this.root?.querySelector<HTMLTextAreaElement>('[data-bot-code-editor]');if(!editor)return;editor.value='// Новый файл бота\n';const activeRoot = this.root;if (activeRoot) activeRoot.dataset.activeFile=path;this.#setEditorStatus(`Создан файл ${path}`);}catch(error){if(viewEpoch===this.viewEpoch)this.notify(errorMessage(error)||'Не удалось создать файл');}return;}
     if(button.dataset.botAction==='editor-stop'){const bot=this.selectedBot;if(!bot)return;const {error}=await this.client.rpc('rim_bot_request_runtime',{p_bot_id:bot.id,p_desired_state:'stopped'});if(viewEpoch!==this.viewEpoch||bot!==this.selectedBot)return;if(error)this.notify('Не удалось остановить: '+error.message);else this.#setEditorStatus('Остановка запрошена.');return;}
     if(button.dataset.botAction==='editor-run'){ 
       const project=this.project, bot=this.selectedBot;
@@ -289,8 +291,8 @@ RIM.onMessage(async update => {
     }
     if(button.dataset.botAction==='revoke'){
       if(!this.document?.defaultView?.confirm('Отключить бота? Его токен перестанет работать.'))return;
-      button.disabled=true;try{await this.#invoke({action:'revoke',bot_id:button.dataset.botId});if(viewEpoch!==this.viewEpoch)return;await this.refresh(viewEpoch);this.notify('Бот отключён.');}catch(error){button.disabled=false;if(viewEpoch===this.viewEpoch)this.notify('Не удалось отключить бота: '+(error.message||''));}
+      button.disabled=true;try{await this.#invoke({action:'revoke',bot_id:button.dataset.botId});if(viewEpoch!==this.viewEpoch)return;await this.refresh(viewEpoch);this.notify('Бот отключён.');}catch(error){button.disabled=false;if(viewEpoch===this.viewEpoch)this.notify('Не удалось отключить бота: '+(errorMessage(error)||''));}
     }
   }
-  dispose(): void {this.viewEpoch++;if (this.editorTimer !== null) clearTimeout(this.editorTimer); if(this.project && this.root?.querySelector?.('[data-bot-code-editor]')) void this.#saveEditor().catch(error=>this.logger?.warn?.('bot.editor.dispose_save_failed',{message:errorMessage(error)}));if(this.root)this.root.onchange=null;this.root?.removeEventListener('click',this.click);this.root?.removeEventListener('submit',this.submit);this.root?.removeEventListener('input',this.input);this.root=null;}
+  dispose(): void {this.viewEpoch++;const pendingEditorTimer=this.editorTimer;this.editorTimer=null;if(pendingEditorTimer!==null)globalThis.clearTimeout(pendingEditorTimer); if(this.project && this.root?.querySelector?.('[data-bot-code-editor]')) void this.#saveEditor().catch(error=>this.logger?.warn?.('bot.editor.dispose_save_failed',{message:errorMessage(error)}));if(this.root)this.root.onchange=null;this.root?.removeEventListener('click',this.click);this.root?.removeEventListener('submit',this.submit);this.root?.removeEventListener('input',this.input);this.root=null;}
 }
