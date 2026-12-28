@@ -1129,3 +1129,9 @@
 
 - The runtime manifest now contains 128 TypeScript-owned modules out of the 194-module inventory (66.0%).
 - Newly migrated large controllers: Zлыдя group console and bot platform workspace/editor.
+
+
+## Navigation pages controller TypeScript migration
+
+- Migrated the secondary More/Tools navigation controller to TypeScript with typed page tiles, window actions and DOM section/tab contracts.
+- Preserved financial workspace entries, RIN entry, navigation accessibility state, sidebar section switching and legacy action dispatch.
