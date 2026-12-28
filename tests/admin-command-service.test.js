@@ -61,3 +61,48 @@ test('revokeSession fails closed when confirmation UI is unavailable', async () 
   assert.deepEqual(result, { ok: true, value: { cancelled: true } });
   assert.equal(rpcCalls, 0);
 });
+
+test('admin commands return a controlled error when the Supabase client is missing', async () => {
+  const service = new AdminCommandService({
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true,
+    client: null
+  });
+  const result = await service.listUsers();
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /сервис временно недоступен/i);
+});
+
+test('notification campaign upload is removed when campaign persistence fails', async () => {
+  const removed = [];
+  const service = new AdminCommandService({
+    client: {
+      storage: {
+        from() {
+          return {
+            upload: async () => ({ error: null }),
+            getPublicUrl: path => ({ data: { publicUrl: 'https://cdn.example/' + path } }),
+            remove: async paths => { removed.push(...paths); return { error: null }; }
+          };
+        }
+      },
+      from() {
+        return {
+          insert() { return this; },
+          select() { return this; },
+          single: async () => ({ data: null, error: new Error('database unavailable') })
+        };
+      }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+  const result = await service.createNotificationCampaign({
+    title: 'Notice',
+    body: 'Maintenance',
+    imageFile: { name: 'notice.png', type: 'image/png', size: 128 }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(removed.length, 1);
+  assert.match(removed[0], /^admin-1\/notifications\//);
+});
