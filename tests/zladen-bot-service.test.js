@@ -95,7 +95,7 @@ test('ZladenBotService accepts only object results from successful envelopes', a
 });
 
 
-test.skip('ZladenBotService coalesces installs per user without sharing another user session result', async () => {
+test('ZladenBotService coalesces installs per user without sharing another user session result', async () => {
   let userId = 'u1';
   let count = 0;
   const client = {
