@@ -1086,3 +1086,10 @@
 
 - Migrated the Imperial Cabinet modal shell to strict TypeScript, preserving its existing feature routes and normalizing notification badge values before rendering.
 - Destructive group/admin actions now fail closed when no confirmation UI is available; explicit `skipConfirm` remains the deliberate bypass for trusted call sites.
+
+
+## Imperial cabinet features TypeScript boundary
+
+- Migrated the imperial bulletin, notifications, achievements and member-card controller to strict TypeScript with explicit Supabase query, user, browser and modal contracts.
+- Added safe non-browser global binding, malformed row narrowing, invalid-date fallback and allowlisted bulletin moderation transitions.
+- Preserved existing tables, UI selectors, delegated modal actions and JavaScript ESM compatibility.
