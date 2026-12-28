@@ -50,6 +50,16 @@ test('bond coupons use exact day-count arithmetic and half-even rounding',()=>{
   }),/period/i);
 });
 
+test('bond maturity rejects calendar rollover dates',()=>{
+  const input={
+    type:'bond',channelId:'c1',issuerUserId:'u1',code:'RIMBD02',name:'Channel Bond',
+    totalUnits:'100',quoteCurrencyCode:'LUNA',initialPriceMinorUnits:'1000',
+    parValueMinorUnits:'1000',couponRateBps:500,couponPeriodDays:90,
+    issuedAt:'2026-01-01T00:00:00Z',maturityAt:'2030-02-31T00:00:00Z'
+  };
+  assert.throws(()=>createChannelSecurity(input),/valid ISO date/i);
+});
+
 test('bond definitions require valid terms and a future maturity',()=>{
   const input={
     type:'bond',channelId:'c1',issuerUserId:'u1',code:'RIMBD01',name:'Channel Bond',
