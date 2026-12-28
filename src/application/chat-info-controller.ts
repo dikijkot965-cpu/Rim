@@ -60,7 +60,7 @@ function escapeHtml(value: unknown): string {
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;'
-  })[ch]);
+  } as Record<string, string>)[ch]);
 }
 
 /**
