@@ -139,6 +139,7 @@ const modules = [
   ['src/application/bot-platform-controller.ts', 'src/application/bot-platform-controller.js'],
   ['src/application/navigation-pages-controller.ts', 'src/application/navigation-pages-controller.js'],
   ['src/application/settings-shell-controller.ts', 'src/application/settings-shell-controller.js'],
+  // Read-only profile/group projections and chat-info presentation controller.
   ['src/infrastructure/supabase/profile-repository.ts', 'src/infrastructure/supabase/profile-repository.js'],
   ['src/infrastructure/supabase/group-repository.ts', 'src/infrastructure/supabase/group-repository.js'],
   ['src/application/chat-info-controller.ts', 'src/application/chat-info-controller.js']
