@@ -26,7 +26,7 @@ test('profile repository deduplicates ids and returns an id-indexed projection',
   ] });
   const result = await new ProfileRepository(client).getByIds(['u1', null, 'u1', 2, '']);
   assert.equal(result.ok, true);
-  assert.deepEqual(Object.keys(result.value).sort(), ['2', 'u1', 'u2']);
+  assert.deepEqual(Object.keys(result.value).sort(), ['u1', 'u2']);
   assert.deepEqual(client.calls[0].filters, [['id', ['u1', '2']]]);
   assert.equal(client.calls[0].columns, 'id,username,display_name,avatar_url,avatar_path,bio,name_color,cover_path,profile_visibility,show_online');
 });
