@@ -256,3 +256,23 @@ test('moderation reason is normalized and capped to the database contract', asyn
   assert.equal(rpcArgs.p_reason.length, 500);
   assert.equal(rpcArgs.p_reason, 'x'.repeat(500));
 });
+
+
+test('destructive channel actions fail closed when confirmation UI is unavailable', async () => {
+  const calls = [];
+  const service = new ChannelCommandService({
+    client: { rpc: async (name, args) => { calls.push({ name, args }); return { error: null }; } },
+    getUser: () => ({ id: 'admin' }),
+    getChannel: () => ({ id: 'channel-1' })
+  });
+
+  const leave = await service.leave('channel-1');
+  const revoke = await service.revokeInvite('invite-1');
+  const ban = await service.moderate('channel-1', 'user-2', 'ban');
+
+  for (const result of [leave, revoke, ban]) {
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.value, { cancelled: true });
+  }
+  assert.deepEqual(calls, []);
+});
