@@ -19,7 +19,7 @@ test('completed buyer orders expose review submission only when no review exists
  assert.match(surface,/marketplaceService\.createReview/);
 });
 test('marketplace client remains RPC-only',()=>{
- assert.match(repository,/client\.rpc\(name,args\)/);
+ assert.match(repository,/client\.rpc\(name,\s*args\)/);
  assert.doesNotMatch(repository,/\.from\s*\(/);
 });
 
