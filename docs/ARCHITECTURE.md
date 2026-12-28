@@ -314,3 +314,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Supabase response payloads are treated as untrusted: profile rows, group identifiers and settings records are narrowed before their fields are read or passed to UI navigation.
 - Mutations remain serialized per operation key. Post-commit modal, refresh and logging failures do not turn a committed server mutation into an apparent failure that could trigger duplicate retries.
 - A missing Supabase client produces a controlled Result failure inside the operation boundary. No database schema, RLS policy, group RPC contract, Signal/E2E protocol or storage policy is changed.
+
+
+## TypeScript Zladen owner-settings boundary
+
+- `src/application/zladen-settings-controller.ts` owns the owner-only settings page, profile form binding, avatar preview lifecycle and profile-save interaction.
+- It consumes the typed `ZladenBotService` profile API rather than duplicating the system-bot Edge Function contract.
+- Profile fields returned by the service are narrowed before being assigned to DOM inputs; avatar previews use revocable object URLs and the existing 3 MiB/JPEG-PNG-WebP client-side selection guard.
+- The controller retains the existing Tools page, DOM selectors, CSS classes and JavaScript ESM compatibility path. No server, SQL, RLS or bot command behavior changes.
