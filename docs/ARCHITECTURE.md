@@ -392,3 +392,8 @@ The More/Tools secondary navigation controller is TypeScript-owned. Its typed bo
 
 - The More/Tools secondary navigation controller is TypeScript-owned with explicit page-tile, browser-window, navigation callback and DOM contracts.
 - Runtime migration inventory: 129/194 modules (66.5% by module count).
+
+
+## Settings shell TypeScript ownership
+
+The settings modal shell is TypeScript-owned. The typed boundary covers privacy preferences, appearance/language readers, browser window actions, modal rendering and scoped DOM event bindings. The controller binds controls only to the modal instance captured by the current open sequence and preserves the parent settings return callback when child settings screens replace the modal.
