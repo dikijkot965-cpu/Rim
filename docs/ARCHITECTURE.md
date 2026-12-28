@@ -305,3 +305,12 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Account identity is captured before asynchronous lookup/RPC work and revalidated before conversation reload/navigation. Idempotency keys include the initiating account, so one account's pending operation does not block another account's equivalent action.
 - A successful RPC response without a non-empty conversation ID is an error, not a successful no-op. Existing Supabase RPC names and argument shapes are unchanged.
 - These types describe trusted adapters only; Supabase authorization and runtime validation remain authoritative.
+
+
+## TypeScript group command boundary
+
+- `src/application/group-command-service.ts` is the authoritative strict TypeScript source for group creation, public/invite joins, group settings, membership changes, role updates, avatar storage, invite lifecycle and ownership transfer.
+- The service retains the existing Supabase RPC names, argument keys, `avatars` storage bucket and JavaScript ESM import path. The generated runtime is maintained by `scripts/sync-typescript-runtime.mjs`.
+- Supabase response payloads are treated as untrusted: profile rows, group identifiers and settings records are narrowed before their fields are read or passed to UI navigation.
+- Mutations remain serialized per operation key. Post-commit modal, refresh and logging failures do not turn a committed server mutation into an apparent failure that could trigger duplicate retries.
+- A missing Supabase client produces a controlled Result failure inside the operation boundary. No database schema, RLS policy, group RPC contract, Signal/E2E protocol or storage policy is changed.
