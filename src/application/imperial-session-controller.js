@@ -13,17 +13,37 @@ class ImperialSessionController {
   roleRequestSequence = 0;
   notificationRequestSequence = 0;
   activeUserId = null;
-  constructor({ client, getUser, windowRef = globalThis.window, logger = null } = {}) {
-    this.client = client; this.getUser = getUser; this.window = windowRef; this.logger = logger;
+  constructor({
+    client,
+    getUser,
+    windowRef = globalThis.window,
+    logger = null
+  } = {}) {
+    this.client = client;
+    this.getUser = getUser;
+    this.window = windowRef;
+    this.logger = logger;
   }
-  get features() { return { ...this.state }; }
-  isAdmin() { return this.state.admin === true; }
-  isImperator() { return this.isAdmin(); }
+  get features() {
+    return { ...this.state };
+  }
+  isAdmin() {
+    return this.state.admin === true;
+  }
+  isImperator() {
+    return this.isAdmin();
+  }
   #syncGlobals() {
     if (!this.window) return;
     const target = this.window.IMPERIAL_FEATURES || (this.window.IMPERIAL_FEATURES = {
-      admin: false, memberNumber: null, unreadCount: 0, notificationCount: 0,
-      channelWallpaperUrl: null, personalWallpaperUrl: null, bulletinRows: [], achievementRows: []
+      admin: false,
+      memberNumber: null,
+      unreadCount: 0,
+      notificationCount: 0,
+      channelWallpaperUrl: null,
+      personalWallpaperUrl: null,
+      bulletinRows: [],
+      achievementRows: []
     });
     target.admin = this.state.admin;
     if (this.state.memberNumber != null) target.memberNumber = this.state.memberNumber;
@@ -42,8 +62,10 @@ class ImperialSessionController {
     return !this.disposed && sequence === currentSequence && this.activeUserId === userId && this.getUser?.()?.id === userId;
   }
   #warn(event, error) {
-    try { this.logger?.warn?.(event, { message: errorMessage(error) }); }
-    catch { /* diagnostics must not change state */ }
+    try {
+      this.logger?.warn?.(event, { message: errorMessage(error) });
+    } catch {
+    }
   }
   async loadRole() {
     if (this.disposed) return this.state;
@@ -58,7 +80,10 @@ class ImperialSessionController {
       if (!this.#isCurrentRequest(sequence, user.id, "role")) return this.state;
       const row = typeof data === "object" && data !== null ? data : null;
       const role = typeof row?.role === "string" ? row.role : null;
-      this.state.role = role; this.state.admin = role === "superadmin"; this.#syncGlobals(); return this.state;
+      this.state.role = role;
+      this.state.admin = role === "superadmin";
+      this.#syncGlobals();
+      return this.state;
     } catch (error) {
       if (this.#isCurrentRequest(sequence, user.id, "role")) this.#warn("imperial.role.load.failed", error);
       return this.state;
@@ -76,14 +101,19 @@ class ImperialSessionController {
       if (error) throw error;
       if (!this.#isCurrentRequest(sequence, user.id, "notification")) return this.state.notificationCount;
       this.state.notificationCount = Number.isFinite(Number(count)) ? Math.max(0, Number(count)) : 0;
-      this.#syncGlobals(); return this.state.notificationCount;
+      this.#syncGlobals();
+      return this.state.notificationCount;
     } catch (error) {
       if (this.#isCurrentRequest(sequence, user.id, "notification")) this.#warn("imperial.notifications.count.failed", error);
       return this.state.notificationCount;
     }
   }
   dispose() {
-    this.disposed = true; this.roleRequestSequence += 1; this.notificationRequestSequence += 1;
+    this.disposed = true;
+    this.roleRequestSequence += 1;
+    this.notificationRequestSequence += 1;
   }
 }
-export { ImperialSessionController };
+export {
+  ImperialSessionController
+};
