@@ -1109,3 +1109,10 @@
 - Migrated the calls placeholder and global shell modal controllers to TypeScript with explicit page, DOM and browser-window contracts.
 - Hardened modal global binding for non-browser contexts and preserved listener cleanup, nested settings restoration and previous-global ownership semantics.
 - The calls page remains explicitly a placeholder; no call signaling or media transport was introduced.
+
+
+## Zлыдя group console TypeScript migration
+
+- Migrated the complete group console controller, Russian command allowlist, trigger/greeting command builders, group membership checks, E2E plaintext guard, command submission, duplicate-submit protection, stale-request guards and analytics rendering to TypeScript.
+- Added explicit ports for Supabase, user identity, Zлыдя profile service, DOM and legacy window integration while preserving the existing JavaScript ESM import surface.
+- Server-side authorization remains authoritative; the console does not grant the bot moderator privileges.
