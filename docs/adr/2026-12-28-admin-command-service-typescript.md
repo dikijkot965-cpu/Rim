@@ -1,7 +1,7 @@
 # ADR — Admin command service TypeScript ownership
 
 - Date: 2026-12-28
-- Status: Proposed in PR #211
+- Status: Proposed in PR #212
 
 ## Context
 
