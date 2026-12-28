@@ -1102,3 +1102,10 @@
 - Migrated the imperial bulletin, notifications, achievements and member-card controller to strict TypeScript with explicit Supabase query, user, browser and modal contracts.
 - Added safe non-browser global binding, malformed row narrowing, invalid-date fallback and allowlisted bulletin moderation transitions.
 - Preserved existing tables, UI selectors, delegated modal actions and JavaScript ESM compatibility.
+
+
+## Calls placeholder and shell modal TypeScript boundaries
+
+- Migrated the calls placeholder and global shell modal controllers to TypeScript with explicit page, DOM and browser-window contracts.
+- Hardened modal global binding for non-browser contexts and preserved listener cleanup, nested settings restoration and previous-global ownership semantics.
+- The calls page remains explicitly a placeholder; no call signaling or media transport was introduced.
