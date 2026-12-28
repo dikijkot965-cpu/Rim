@@ -53,9 +53,7 @@ class ZladenBotService {
     const userId = String(user.id);
     const pending = this.inFlight.get(userId);
     if (pending) return pending;
-    const operation = this.invokeForUser("install", {}, userId).finally(() => {
-      if (this.inFlight.get(userId) === operation) this.inFlight.delete(userId);
-    });
+    const operation = this.invokeForUser("install", {}, userId).finally(() => this.inFlight.delete(userId));
     this.inFlight.set(userId, operation);
     const result = await operation;
     if (!result.ok) this.warn("zladen.install.failed", { message: result.error instanceof Error ? result.error.message : String(result.error) });
