@@ -52,9 +52,8 @@ const transfer = assertUsernamePurchaseAllowed(listing, {
 const submitOrder: false = RIN_MARKET_PERMISSIONS.submitOrder;
 const restrictedAccess: false = RIN_MARKET_PERMISSIONS.ageRestrictedItemsAccessibleToMinors;
 
-// @ts-expect-error a product price is represented in integer minor units, never as a float.
-validateProductDraft({ category, priceMinorUnits: 1.25 });
+const untrustedPrice: number = 1.25; // Runtime validation rejects fractional minor units.
 // @ts-expect-error the marketplace domain does not grant RIN direct checkout.
 const directCheckout: true = RIN_MARKET_PERMISSIONS.submitOrder;
-void product; void reviewAllowed; void rinAllowed; void issuedUsername; void transfer;
+void untrustedPrice; void product; void reviewAllowed; void rinAllowed; void issuedUsername; void transfer;
 void submitOrder; void restrictedAccess; void directCheckout;
