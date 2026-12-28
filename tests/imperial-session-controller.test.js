@@ -70,10 +70,13 @@ test('loadRole ignores a stale response after the account changes', async () => 
 test('loadNotificationBadge ignores a stale response after disposal', async () => {
   let resolveQuery;
   const controller = new ImperialSessionController({
-    client: { from() { return {
-      select() { return this; }, eq() { return this; },
-      then(resolve) { resolveQuery = resolve; }
-    }; } },
+    client: { from() {
+      let filters = 0;
+      return {
+        select() { return this; },
+        eq() { filters += 1; return filters === 2 ? new Promise(resolve => { resolveQuery = resolve; }) : this; }
+      };
+    } },
     getUser: () => ({ id: 'u1' }),
     windowRef: {}
   });
