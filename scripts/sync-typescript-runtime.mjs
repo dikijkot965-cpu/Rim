@@ -128,6 +128,7 @@ const modules = [
   ['src/application/group-directory-controller.ts', 'src/application/group-directory-controller.js'],
   ['src/application/group-command-service.ts', 'src/application/group-command-service.js'],
   ['src/application/group-settings-controller.ts', 'src/application/group-settings-controller.js'],
+  ['src/application/imperial-session-controller.ts', 'src/application/imperial-session-controller.js'],
   ['src/application/zladen-settings-controller.ts', 'src/application/zladen-settings-controller.js']
 ];
 
