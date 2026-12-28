@@ -329,3 +329,11 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - It consumes the typed `ZladenBotService` profile API rather than duplicating the system-bot Edge Function contract.
 - Profile fields returned by the service are narrowed before being assigned to DOM inputs; avatar previews use revocable object URLs and the existing 3 MiB/JPEG-PNG-WebP client-side selection guard.
 - The controller retains the existing Tools page, DOM selectors, CSS classes and JavaScript ESM compatibility path. No server, SQL, RLS or bot command behavior changes.
+
+
+## Imperial session authorization projection
+
+- `src/application/imperial-session-controller.ts` owns the current-account admin/role and notification-badge projection.
+- Role and notification reads have independent request generations and validate the captured user ID again before applying results; disposal invalidates both request streams.
+- Switching accounts clears admin role, member number and notification count from controller state and synchronizes the cleared values to `IMPERIAL_FEATURES`. Logging failures cannot change authorization or badge state.
+- Supabase remains authoritative for role access; this controller does not grant permissions or modify RLS.
