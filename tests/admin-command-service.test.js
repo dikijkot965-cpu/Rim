@@ -160,3 +160,27 @@ test('notification campaign cleans uploaded media when insert returns no row and
   assert.equal(result.ok, false);
   assert.equal(removed.length, 1);
 });
+
+
+test('saveAd rejects a malformed campaign identifier before creating targets or financial rows', async () => {
+  const tables = [];
+  const service = new AdminCommandService({
+    client: {
+      from(table) {
+        tables.push(table);
+        return {
+          insert() { return this; },
+          select() { return this; },
+          single: async () => ({ data: { id: { unexpected: true } }, error: null })
+        };
+      },
+      storage: { from: () => ({ upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+
+  const result = await service.saveAd({ title: 'Title', body: 'Body', channelId: 'channel-1' });
+  assert.equal(result.ok, false);
+  assert.deepEqual(tables, ['ad_campaigns']);
+});
