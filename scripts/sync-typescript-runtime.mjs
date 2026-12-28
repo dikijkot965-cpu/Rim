@@ -137,7 +137,8 @@ const modules = [
   ['src/application/shell-modal-controller.ts', 'src/application/shell-modal-controller.js'],
   ['src/application/zladen-group-console-controller.ts', 'src/application/zladen-group-console-controller.js'],
   ['src/application/bot-platform-controller.ts', 'src/application/bot-platform-controller.js'],
-  ['src/application/navigation-pages-controller.ts', 'src/application/navigation-pages-controller.js']
+  ['src/application/navigation-pages-controller.ts', 'src/application/navigation-pages-controller.js'],
+  ['src/application/settings-shell-controller.ts', 'src/application/settings-shell-controller.js']
 ];
 
 let failed = false;
