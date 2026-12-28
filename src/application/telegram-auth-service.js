@@ -212,7 +212,8 @@ export class TelegramAuthService {
       return { handled: true, ok: true, user: data.user };
     } catch (error) {
       try { this.window.__RIM_TELEGRAM_CALLBACK_RESULT = 'failed'; } catch { /* diagnostics only */ }
-      return { handled: true, ok: false, error };
+      const callbackError = error instanceof Error ? error : new Error(String(error));
+      return { handled: true, ok: false, error: callbackError };
     } finally {
       this.processing = false;
     }
