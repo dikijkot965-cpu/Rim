@@ -309,3 +309,46 @@ test('group creation preserves the RPC error when avatar cleanup and logging fai
   assert.equal(calls[0][0], 'upload');
   assert.equal(calls[1][0], 'remove');
 });
+
+
+test('create rejects malformed profile query rows without trusting unvalidated response data', async () => {
+  let rpcCalled = false;
+  const service = new GroupCommandService({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          in: async () => ({ data: { unexpected: true }, error: null })
+        };
+      },
+      rpc: async () => { rpcCalled = true; return { data: 'g1', error: null }; }
+    },
+    getUser: () => ({ id: 'u1' })
+  });
+
+  const result = await service.create({ title: 'Проверка', memberUsernames: ['missing-user'] });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Некоторые не найдены|некоторые не найдены/i);
+  assert.equal(rpcCalled, false);
+});
+
+test('joinPublic ignores malformed RPC identifiers and opens the requested group id', async () => {
+  const opened = [];
+  const service = new GroupCommandService({
+    client: { rpc: async () => ({ data: { id: 'unexpected-object' }, error: null }) },
+    getUser: () => ({ id: 'u1' }),
+    openConversation: async id => opened.push(id)
+  });
+
+  const result = await service.joinPublic('g-public');
+  assert.equal(result.ok, true);
+  assert.equal(result.value, 'g-public');
+  assert.deepEqual(opened, ['g-public']);
+});
+
+test('missing Supabase client becomes a controlled service failure', async () => {
+  const service = new GroupCommandService({ getUser: () => ({ id: 'u1' }) });
+  const result = await service.create({ title: 'Без клиента' });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Supabase client is unavailable/);
+});
