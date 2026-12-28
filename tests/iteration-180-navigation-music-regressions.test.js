@@ -6,12 +6,12 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('channel projection never requests the non-existent channels.type column', async () => {
   const source = await read('../src/infrastructure/supabase/conversation-repository.js');
-  const projections = [...source.matchAll(/from\('channels'\)\s*\.select\('([^']+)'\)/g)]
+  const projections = [...source.matchAll(/from\(["']channels["']\)\s*\.select\(["']([^"']+)["']\)/g)]
     .map(match => match[1]);
   const channelProjection = projections.find(columns => columns.startsWith('id,title,'));
   assert.ok(channelProjection, 'channel list projection query must exist');
   assert.equal(channelProjection.split(',').includes('type'), false);
-  assert.match(source, /type:\s*'channel'/);
+  assert.match(source, /type:\s*["']channel["']/);
 });
 
 test('secondary navigation explicitly hides the feed section', async () => {
