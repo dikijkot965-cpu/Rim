@@ -1,3 +1,8 @@
+## TypeScript migration continuation — MCP management — 2026-12-29
+
+- Migrated the scoped MCP connection service and settings controller to strict TypeScript ports. Preserved least-privilege scope validation, account-switch response quarantine, one-time token handling, modal-generation guards, and automatic revocation of undisclosed late tokens.
+- Added compile-time MCP service/controller contracts; existing MCP lifecycle and security tests remain the runtime regression suite.
+
 ## TypeScript migration continuation — 2026-12-29
 
 - Migrated the read-only profile enrichment repository and manager-scoped group settings projection to strict TypeScript contracts. Query ports now describe Supabase thenables explicitly; returned profile, membership, and group projection shapes are typed.
