@@ -81,7 +81,7 @@ export class GroupCommandService {
     prompt = globalThis.prompt?.bind(globalThis),
     logger = null
   }: GroupCommandServiceOptions = {}) {
-    this.client = client;
+    this.client = client as GroupSupabaseClient;
     this.getUser = getUser;
     this.getConversations = getConversations;
     this.notify = notify;
