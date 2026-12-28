@@ -369,3 +369,8 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 ## Zлыдя group console TypeScript ownership
 
 The complete group console is TypeScript-owned. The typed boundary covers Supabase queries/RPC, signed-in user, bot profile service, legacy window actions and DOM event delegation. Group access remains restricted to owner/admin roles; plaintext commands are refused in secret and E2E-protected conversations; asynchronous group and analytics requests are generation-guarded against stale UI writes. The existing JavaScript ESM entrypoint is generated from this source.
+
+
+## Bot platform controller TypeScript ownership
+
+The bot workspace controller is TypeScript-owned. The typed boundary covers the browser document, event delegation, bot management API, Supabase project/file/version records, runtime-state queries and editor lifecycle. Project paths are validated before persistence, stale async operations are fenced by view epochs, tokens remain one-time display values, and user bot code is not executed in the browser UI; execution remains delegated to the isolated bot runtime.
