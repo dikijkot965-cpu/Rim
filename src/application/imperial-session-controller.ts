@@ -11,7 +11,7 @@ export interface ImperialSessionState {
 export interface ImperialSessionUser { readonly id: string; }
 interface ImperialQueryResult { readonly data?: unknown; readonly count?: number | null; readonly error: unknown | null; }
 interface ImperialQueryBuilder {
-  select(columns: string, options?: Record<string, unknown>): ImperialQueryBuilder;
+  select(columns: string, options?: { count?: 'exact' | 'planned' | 'estimated'; head?: boolean }): ImperialQueryBuilder;
   eq(column: string, value: string | boolean): ImperialQueryBuilder & PromiseLike<ImperialQueryResult>;
   maybeSingle(): PromiseLike<ImperialQueryResult>;
 }
