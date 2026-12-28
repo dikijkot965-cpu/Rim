@@ -2,6 +2,7 @@ import { Err, Ok } from '../core/result.ts';
 import type { Result } from '../core/result.ts';
 
 export interface AdminUser { readonly id: string; }
+export interface AdminContext { readonly user: AdminUser; readonly client: AdminSupabaseClient; }
 export interface AdminSupabaseError { readonly message?: string; readonly [key: string]: unknown; }
 export interface AdminQueryResult<T = unknown> {
   readonly data: T | null;
@@ -94,12 +95,12 @@ export class AdminCommandService {
     finally { this.inFlight.delete(key); }
   }
 
-  #requireAdmin(): Result<AdminUser, Error> {
+  #requireAdmin(): Result<AdminContext, Error> {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Сначала войдите в аккаунт.'));
     if (!this.canManage()) return Err(new Error('Доступ закрыт: требуется роль superadmin.'));
     if (!this.client) return Err(new Error('Административный сервис временно недоступен.'));
-    return Ok(user);
+    return Ok({ user, client: this.client });
   }
 
   async toggleAds(enabled: boolean) {
@@ -107,11 +108,11 @@ export class AdminCommandService {
     if (!admin.ok) return admin;
 
     return this.exclusive('admin-toggle-ads', async () => {
-      const { error } = await this.client
+      const { error } = await admin.value.client
         .from('rim_platform_settings')
         .update({
           ads_enabled: !!enabled,
-          updated_by: admin.value.id,
+          updated_by: admin.value.user.id,
           updated_at: new Date().toISOString()
         })
         .eq('id', true);
@@ -130,7 +131,7 @@ export class AdminCommandService {
     }
 
     return this.exclusive(`admin-role:${userId}`, async () => {
-      const { error } = await this.client.rpc('rim_admin_update_user_role', {
+      const { error } = await admin.value.client.rpc('rim_admin_update_user_role', {
         p_user_id: userId,
         p_role: normalized
       });
@@ -143,7 +144,7 @@ export class AdminCommandService {
     const admin = this.#requireAdmin();
     if (!admin.ok) return admin;
 
-    const { data, error } = await this.client.rpc('rim_admin_list_users_v2', {
+    const { data, error } = await admin.value.client.rpc('rim_admin_list_users_v2', {
       p_limit: limit,
       p_offset: offset
     });
@@ -157,7 +158,7 @@ export class AdminCommandService {
     const q = String(query || '').trim().replace(/^@/, '');
     if (q.length < 2) return Err(new Error('Введите минимум два символа для поиска.'));
 
-    const { data, error } = await this.client.rpc('rim_admin_search_users_v2', {
+    const { data, error } = await admin.value.client.rpc('rim_admin_search_users_v2', {
       p_query: q,
       p_limit: limit
     });
@@ -210,8 +211,8 @@ export class AdminCommandService {
       let media = null;
       if (imageFile) {
         const ext = (imageFile.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const path = `${admin.value.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: up } = await this.client.storage.from('rim-advertising').upload(path, imageFile, {
+        const path = `${admin.value.user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: up } = await admin.value.client.storage.from('rim-advertising').upload(path, imageFile, {
           contentType: imageFile.type,
           upsert: false
         });
@@ -219,7 +220,7 @@ export class AdminCommandService {
         media = path;
       }
 
-      const { data: campaign, error } = await this.client
+      const { data: campaign, error } = await admin.value.client
         .from('ad_campaigns')
         .insert({
           title: adTitle,
@@ -228,33 +229,33 @@ export class AdminCommandService {
           destination_url: destination,
           placement: 'channel_feed',
           status: 'active',
-          created_by: admin.value.id
+          created_by: admin.value.user.id
         })
         .select('id')
         .single();
-      if (error) {
+      if (error || !campaign) {
         if (media) {
-          try { await this.client.storage.from('rim-advertising').remove([media]); } catch { /* ignore */ }
+          try { await admin.value.client.storage.from('rim-advertising').remove([media]); } catch { /* ignore */ }
         }
-        return Err(error);
+        return Err(error || new Error('Не удалось создать рекламную кампанию.'));
       }
 
       if (channelId) {
-        const { error: te } = await this.client.from('ad_campaign_targets').insert({
+        const { error: te } = await admin.value.client.from('ad_campaign_targets').insert({
           campaign_id: campaign.id,
           target_type: 'channel',
           channel_id: channelId
         });
         if (te) {
-          await this.client.from('ad_campaigns').delete().eq('id', campaign.id);
+          await admin.value.client.from('ad_campaigns').delete().eq('id', campaign.id);
           if (media) {
-            try { await this.client.storage.from('rim-advertising').remove([media]); } catch { /* ignore */ }
+            try { await admin.value.client.storage.from('rim-advertising').remove([media]); } catch { /* ignore */ }
           }
           return Err(te);
         }
       }
 
-      const { error: fe } = await this.client.from('ad_campaign_financials').upsert({
+      const { error: fe } = await admin.value.client.from('ad_campaign_financials').upsert({
         campaign_id: campaign.id,
         contract_amount: contractAmount,
         currency: 'RUB',
@@ -271,7 +272,7 @@ export class AdminCommandService {
   async listCampaigns({ limit = 100 }: AdminLimitOptions = {}) {
     const admin = this.#requireAdmin();
     if (!admin.ok) return admin;
-    const { data, error } = await this.client
+    const { data, error } = await admin.value.client
       .from('ad_campaigns')
       .select('id,title,body,media_url,destination_url,placement,status,created_at,starts_at,ends_at')
       .order('created_at', { ascending: false })
@@ -293,7 +294,7 @@ export class AdminCommandService {
       let userId = null;
       const raw = String(username ?? '').trim().replace(/^@/, '');
       if (raw) {
-        const { data, error } = await this.client
+        const { data, error } = await admin.value.client
           .from('profiles')
           .select('id')
           .eq('username', raw)
@@ -307,7 +308,7 @@ export class AdminCommandService {
         userId = resolvedUserId;
       }
 
-      const { data, error } = await this.client.rpc('rim_admin_send_notice', {
+      const { data, error } = await admin.value.client.rpc('rim_admin_send_notice', {
         p_user_id: userId,
         p_title: noticeTitle,
         p_body: noticeBody
@@ -348,28 +349,28 @@ export class AdminCommandService {
       let uploadedPath: string | null = null;
       if (imageFile) {
         const ext = (imageFile.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const path = `${admin.value.id}/notifications/${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await this.client.storage.from('rim-advertising').upload(path, imageFile, {
+        const path = `${admin.value.user.id}/notifications/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await admin.value.client.storage.from('rim-advertising').upload(path, imageFile, {
           contentType: imageFile.type, upsert: false
         });
         if (uploadError) return Err(uploadError);
         uploadedPath = path;
-        const { data } = this.client.storage.from('rim-advertising').getPublicUrl(path);
+        const { data } = admin.value.client.storage.from('rim-advertising').getPublicUrl(path);
         mediaUrl = data?.publicUrl || null;
         if (!mediaUrl) {
-          try { await this.client.storage.from('rim-advertising').remove([path]); } catch { /* cleanup best effort */ }
+          try { await admin.value.client.storage.from('rim-advertising').remove([path]); } catch { /* cleanup best effort */ }
           return Err(new Error('Не удалось получить ссылку на изображение.'));
         }
       }
-      const { data, error } = await this.client.from('rim_admin_notification_campaigns').insert({
+      const { data, error } = await admin.value.client.from('rim_admin_notification_campaigns').insert({
         title: cleanTitle, body: cleanBody, image_url: mediaUrl, design,
         delivery_mode: deliveryMode, starts_at: start.toISOString(),
         repeat_interval_minutes: repeat, max_deliveries: count,
-        is_active: active === true, created_by: admin.value.id
+        is_active: active === true, created_by: admin.value.user.id
       }).select('id,title,body,image_url,design,delivery_mode,starts_at,repeat_interval_minutes,max_deliveries,is_active,created_at').single();
       if (error || !data) {
         if (uploadedPath) {
-          try { await this.client.storage.from('rim-advertising').remove([uploadedPath]); } catch { /* cleanup best effort */ }
+          try { await admin.value.client.storage.from('rim-advertising').remove([uploadedPath]); } catch { /* cleanup best effort */ }
         }
         return Err(error || new Error('Не удалось создать кампанию уведомлений.'));
       }
@@ -380,7 +381,7 @@ export class AdminCommandService {
   async listNotificationCampaigns({ limit = 100 }: AdminLimitOptions = {}) {
     const admin = this.#requireAdmin();
     if (!admin.ok) return admin;
-    const { data, error } = await this.client.from('rim_admin_notification_campaigns')
+    const { data, error } = await admin.value.client.from('rim_admin_notification_campaigns')
       .select('id,title,body,image_url,design,delivery_mode,starts_at,repeat_interval_minutes,max_deliveries,is_active,created_at')
       .order('created_at', { ascending: false }).limit(limit);
     if (error) return Err(error);
@@ -392,7 +393,7 @@ export class AdminCommandService {
     if (!admin.ok) return admin;
     if (!id) return Err(new Error('Не указана кампания.'));
     return this.exclusive(`admin-notification-status:${id}`, async () => {
-      const { data, error } = await this.client.from('rim_admin_notification_campaigns')
+      const { data, error } = await admin.value.client.from('rim_admin_notification_campaigns')
         .update({ is_active: active === true, updated_at: new Date().toISOString() })
         .eq('id', id)
         .select('id,is_active')
@@ -408,8 +409,8 @@ export class AdminCommandService {
     if (!admin.ok) return admin;
 
     const [stats, series] = await Promise.all([
-      this.client.rpc('rim_admin_dashboard_stats_v2'),
-      this.client.rpc('rim_admin_analytics_timeseries', { p_days: days })
+      admin.value.client.rpc('rim_admin_dashboard_stats_v2'),
+      admin.value.client.rpc('rim_admin_analytics_timeseries', { p_days: days })
     ]);
     if (stats.error) return Err(stats.error);
     return Ok({
@@ -427,7 +428,7 @@ export class AdminCommandService {
     const term = raw.replace(/[,%()]/g, ' ').trim();
     if (term.length < 2) return Err(new Error('Введите минимум два символа.'));
 
-    const { data, error } = await this.client
+    const { data, error } = await admin.value.client
       .from('channels')
       .select('id,title,username')
       .or(`title.ilike.%${term}%,username.ilike.%${term}%`)
@@ -441,7 +442,7 @@ export class AdminCommandService {
     const admin = this.#requireAdmin();
     if (!admin.ok) return admin;
     if (!userId) return Err(new Error('Не указан пользователь.'));
-    const { data, error } = await this.client.rpc('rim_admin_list_sessions', {
+    const { data, error } = await admin.value.client.rpc('rim_admin_list_sessions', {
       p_user_id: userId
     });
     if (error) return Err(error);
@@ -453,7 +454,7 @@ export class AdminCommandService {
     if (!admin.ok) return admin;
     if (!sessionId) return Err(new Error('Не указан сеанс.'));
     if (!skipConfirm && !this.confirm('Завершить сеанс?')) return Ok({ cancelled: true });
-    const { error } = await this.client.rpc('rim_admin_revoke_session', {
+    const { error } = await admin.value.client.rpc('rim_admin_revoke_session', {
       p_session_id: sessionId
     });
     if (error) return Err(error);
