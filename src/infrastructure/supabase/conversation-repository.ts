@@ -12,8 +12,8 @@ type Query<T = Row[]> = PromiseLike<QueryResponse<T>> & {
   range?(from: number, to: number): Query<T>;
   maybeSingle(): Promise<QueryResponse<Row>>;
   upsert(payload: unknown, options: Row): Promise<QueryResponse>;
-  neq(column: string, value: unknown): Query;
-  gt(column: string, value: unknown): Query;
+  neq(column: string, value: unknown): Query<T>;
+  gt(column: string, value: unknown): Query<T>;
 };
 export interface ConversationRepositoryClient { from(table: string): Query<Row[]>; }
 export interface ConversationRepositoryOptions { readonly batchSize?: number; }
