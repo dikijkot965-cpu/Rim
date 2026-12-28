@@ -20,7 +20,7 @@ test('Telegram identity linking binds only to the authenticated existing RIM acc
   assert.match(auth, /existing\.user_id !== currentAuth\.user\.id/);
   assert.match(auth, /telegram_identity_not_linked/);
   assert.doesNotMatch(auth, /admin\.auth\.admin\.createUser/);
-  assert.match(authService, /mode === 'link'/);
+  assert.match(authService, /mode === ["']link["']/);
   assert.match(authService, /mode: intent/);
   assert.match(authService, /requestHeaders\.authorization =/);
   assert.match(settings, /data-rim-settings-action="telegram-bot"/);
