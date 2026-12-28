@@ -3,19 +3,19 @@ import { compareConversationsByActivity } from '../../domain/conversation.js';
 
 type Row = Record<string, any>;
 type QueryResponse<T = Row[]> = { data: T | null; error: any; count?: number | null };
-type Query = PromiseLike<QueryResponse> & {
-  select(columns: string, options?: Row): Query;
-  eq(column: string, value: unknown): Query;
-  in(column: string, values: readonly unknown[]): Query;
-  order(column: string, options: { ascending: boolean }): Query;
-  limit(count: number): Query;
-  range?(from: number, to: number): Query;
+type Query<T = Row[]> = PromiseLike<QueryResponse<T>> & {
+  select(columns: string, options?: Row): Query<T>;
+  eq(column: string, value: unknown): Query<T>;
+  in(column: string, values: readonly unknown[]): Query<T>;
+  order(column: string, options: { ascending: boolean }): Query<T>;
+  limit(count: number): Query<T>;
+  range?(from: number, to: number): Query<T>;
   maybeSingle(): Promise<QueryResponse<Row>>;
   upsert(payload: unknown, options: Row): Promise<QueryResponse>;
   neq(column: string, value: unknown): Query;
   gt(column: string, value: unknown): Query;
 };
-export interface ConversationRepositoryClient { from(table: string): Query; }
+export interface ConversationRepositoryClient { from(table: string): Query<Row[]>; }
 export interface ConversationRepositoryOptions { readonly batchSize?: number; }
 export interface ConversationReadState { readonly conversation_id: string; readonly last_read_at: string | null; }
 export interface ConversationPeer extends Row {
@@ -38,7 +38,7 @@ function chunks<T>(values: readonly T[], size: number): T[][] {
 
 async function mapBatches<T, R>(
   batches: readonly T[][],
-  mapper: (batch: T[], index: number) => Promise<R>,
+  mapper: (batch: T[], index: number) => R | PromiseLike<R>,
   concurrency = 4
 ): Promise<R[]> {
   const results = new Array<R>(batches.length);
@@ -54,7 +54,7 @@ async function mapBatches<T, R>(
 }
 
 async function selectAllPages<T extends Row>(
-  buildQuery: () => Query,
+  buildQuery: () => Query<T[]>,
   pageSize: number
 ): Promise<ReturnType<typeof Ok<T[]>> | ReturnType<typeof Err>> {
   const rows: T[] = [];
@@ -167,7 +167,7 @@ export class ConversationRepository {
 
   async getDirectPeers(conversationIds: readonly unknown[], currentUserId: string | null | undefined, { includePresence = true }: { includePresence?: boolean } = {}) {
     const ids = uniqueIds(conversationIds);
-    if (!ids.length || !currentUserId) return Ok({});
+    if (!ids.length || !currentUserId) return Ok({} as Record<string, ConversationPeer | null>);
     const peerByConversation = new Map<string, string>();
     const memberResponses = await mapBatches(chunks(ids, this.batchSize), batch =>
       this.client.from('conversation_members').select('conversation_id,user_id').in('conversation_id', batch));
@@ -181,7 +181,7 @@ export class ConversationRepository {
       }
     }
     const peerIds = uniqueIds([...peerByConversation.values()]);
-    if (!peerIds.length) return Ok({});
+    if (!peerIds.length) return Ok({} as Record<string, ConversationPeer | null>);
     const byId = new Map<string, ConversationPeer>();
     const profileResponses = await mapBatches(chunks(peerIds, this.batchSize), batch =>
       this.client.from('profiles').select('id,username,display_name,avatar_url,avatar_path,name_color,cover_path,profile_visibility,show_online').in('id', batch));
@@ -189,7 +189,7 @@ export class ConversationRepository {
     if (profileError) return Err(profileError);
     for (const profiles of profileResponses as QueryResponse[]) {
       for (const profile of profiles.data || []) {
-        byId.set(String(profile.id), { ...profile, showOnline: profile.show_online === true, last_seen_at: null });
+        byId.set(String(profile.id), { ...profile, id: String(profile.id), showOnline: profile.show_online === true, last_seen_at: null });
       }
     }
     if (includePresence) {
