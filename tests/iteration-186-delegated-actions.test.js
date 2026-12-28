@@ -7,7 +7,7 @@ test('create menu is delegated and has one group/channel route', async () => {
   assert.match(html, /window\.__RIM_APP_MODULES_READY_PROMISE/);
   assert.match(html, /event\.stopImmediatePropagation\(\)/);
   assert.doesNotMatch(html, /openCreateSheet|rimCreateSheet/);
-  const nav = await readFile(new URL('../src/application/navigation-pages-controller.js', import.meta.url), 'utf8');
+  const nav = await readFile(new URL('../src/application/navigation-pages-controller.ts', import.meta.url), 'utf8');
   const more = nav.slice(nav.indexOf('openMore()'), nav.indexOf('openTools()'));
   assert.match(more, /action: 'rimOpenCommunityCreate'/);
   const tools = nav.slice(nav.indexOf('openTools()'));
