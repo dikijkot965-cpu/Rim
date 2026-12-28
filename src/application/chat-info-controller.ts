@@ -13,8 +13,8 @@ export interface ChatInfoClient {
   from(table: 'conversation_members' | 'profiles'): ChatInfoQuery<unknown>;
 }
 export interface ChatInfoConversation {
-  declare readonly id: string;
-  declare readonly type: 'direct' | 'group' | string;
+  readonly id: string;
+  readonly type: 'direct' | 'group' | string;
   readonly title?: string | null;
   readonly is_private?: boolean | null;
   readonly is_secret?: boolean | null;
@@ -41,7 +41,7 @@ export interface ChatInfoWindow {
   prompt?(message: string): string | null;
 }
 export interface ChatInfoControllerDependencies {
-  declare readonly client: ChatInfoClient;
+  readonly client: ChatInfoClient;
   readonly getUser?: () => ChatInfoUser | null;
   readonly getActiveConversation?: () => ChatInfoConversation | null;
   readonly getConversationList?: () => unknown;
