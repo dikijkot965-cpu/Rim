@@ -1,7 +1,7 @@
-/**
- * Imperial cabinet modal shell — tiles delegate to existing feature routes.
- */
-export class ImperialCabinetController {
+class ImperialCabinetController {
+  window;
+  showModal;
+  notificationCount;
   constructor({
     showModal = null,
     windowRef = globalThis.window,
@@ -11,10 +11,10 @@ export class ImperialCabinetController {
     this.showModal = showModal || ((html) => this.window?.showModal?.(html));
     this.notificationCount = notificationCount;
   }
-
   open() {
-    const count = Number(this.notificationCount?.() || 0) || 0;
-    const badge = count ? ` <span class="feature-count">${count}</span>` : '';
+    const rawCount = Number(this.notificationCount?.() || 0);
+    const count = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
+    const badge = count ? ` <span class="feature-count">${count}</span>` : "";
     this.showModal(`<h2 class="modal-title">⚜ Имперский кабинет</h2>
       <p class="muted">Дополнительные разделы и инструменты мессенджера.</p>
       <div class="feature-grid">
@@ -28,3 +28,4 @@ export class ImperialCabinetController {
       <button class="primary-btn" style="width:100%;margin-top:12px" type="button" onclick="closeModal()">Закрыть</button>`);
   }
 }
+export { ImperialCabinetController };
