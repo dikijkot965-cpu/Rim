@@ -2,8 +2,36 @@ import { Err, Ok } from '../core/result.ts';
 import type { Result } from '../core/result.ts';
 
 export interface AdminUser { readonly id: string; }
+export interface AdminSupabaseError { readonly message?: string; readonly [key: string]: unknown; }
+export interface AdminQueryResult<T = unknown> {
+  readonly data: T | null;
+  readonly error: AdminSupabaseError | null;
+}
+export interface AdminQueryBuilder extends PromiseLike<AdminQueryResult<unknown>> {
+  update(values: Record<string, unknown>): AdminQueryBuilder;
+  insert(values: Record<string, unknown> | readonly Record<string, unknown>[]): AdminQueryBuilder;
+  upsert(values: Record<string, unknown> | readonly Record<string, unknown>[]): AdminQueryBuilder;
+  delete(): AdminQueryBuilder;
+  eq(column: string, value: unknown): AdminQueryBuilder;
+  or(filters: string): AdminQueryBuilder;
+  select(columns?: string): AdminQueryBuilder;
+  order(column: string, options?: { ascending?: boolean }): AdminQueryBuilder;
+  limit(count: number): AdminQueryBuilder;
+  single<T extends Record<string, unknown> = Record<string, unknown>>(): Promise<AdminQueryResult<T>>;
+  maybeSingle<T extends Record<string, unknown> = Record<string, unknown>>(): Promise<AdminQueryResult<T>>;
+}
+export interface AdminStorageBucket {
+  upload(path: string, file: File, options: { contentType: string; upsert: boolean }): Promise<{ error: AdminSupabaseError | null }>;
+  remove(paths: readonly string[]): Promise<{ error: AdminSupabaseError | null }>;
+  getPublicUrl(path: string): { data: { publicUrl?: string | null } };
+}
+export interface AdminSupabaseClient {
+  from(table: string): AdminQueryBuilder;
+  rpc<T = unknown>(name: string, args?: Record<string, unknown>): Promise<AdminQueryResult<T>>;
+  readonly storage: { from(bucket: string): AdminStorageBucket };
+}
 export interface AdminCommandServiceOptions {
-  client?: any;
+  client?: AdminSupabaseClient | null;
   getUser?: () => AdminUser | null | undefined;
   canManage?: () => boolean;
   notify?: (...args: unknown[]) => void;
@@ -31,7 +59,7 @@ export interface RevokeSessionOptions { skipConfirm?: boolean; }
  * Authorization is enforced by canManage (typically superadmin projection).
  */
 export class AdminCommandService {
-  private readonly client: any;
+  private readonly client: AdminSupabaseClient | null | undefined;
   private readonly getUser?: () => AdminUser | null | undefined;
   private readonly canManage: () => boolean;
   private readonly notify: (...args: unknown[]) => void;
@@ -272,7 +300,11 @@ export class AdminCommandService {
           .maybeSingle();
         if (error) return Err(error);
         if (!data) return Err(new Error('Пользователь с таким username не найден.'));
-        userId = data.id;
+        const resolvedUserId = data.id;
+        if (typeof resolvedUserId !== 'string' || !resolvedUserId) {
+          return Err(new Error('Некорректный идентификатор пользователя.'));
+        }
+        userId = resolvedUserId;
       }
 
       const { data, error } = await this.client.rpc('rim_admin_send_notice', {
