@@ -70,6 +70,7 @@ export class AdminCommandService {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Сначала войдите в аккаунт.'));
     if (!this.canManage()) return Err(new Error('Доступ закрыт: требуется роль superadmin.'));
+    if (!this.client) return Err(new Error('Административный сервис временно недоступен.'));
     return Ok(user);
   }
 
@@ -312,6 +313,7 @@ export class AdminCommandService {
       }
     }
     return this.exclusive('admin-notification-create', async () => {
+      let uploadedPath: string | null = null;
       if (imageFile) {
         const ext = (imageFile.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
         const path = `${admin.value.id}/notifications/${crypto.randomUUID()}.${ext}`;
@@ -319,6 +321,7 @@ export class AdminCommandService {
           contentType: imageFile.type, upsert: false
         });
         if (uploadError) return Err(uploadError);
+        uploadedPath = path;
         const { data } = this.client.storage.from('rim-advertising').getPublicUrl(path);
         mediaUrl = data?.publicUrl || null;
         if (!mediaUrl) {
@@ -332,7 +335,12 @@ export class AdminCommandService {
         repeat_interval_minutes: repeat, max_deliveries: count,
         is_active: active === true, created_by: admin.value.id
       }).select('id,title,body,image_url,design,delivery_mode,starts_at,repeat_interval_minutes,max_deliveries,is_active,created_at').single();
-      if (error) return Err(error);
+      if (error || !data) {
+        if (uploadedPath) {
+          try { await this.client.storage.from('rim-advertising').remove([uploadedPath]); } catch { /* cleanup best effort */ }
+        }
+        return Err(error || new Error('Не удалось создать кампанию уведомлений.'));
+      }
       return Ok(data);
     });
   }
