@@ -2,8 +2,8 @@
 
 ## TypeScript migration snapshot — 2026-12-28
 
-- The runtime synchronization manifest registers **128 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 128 generated JavaScript ESM compatibility entrypoints and 68 JavaScript-only modules. Runtime TypeScript ownership is **66.0% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- The runtime synchronization manifest registers **129 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 129 generated JavaScript ESM compatibility entrypoints and 68 JavaScript-only modules. Runtime TypeScript ownership is **66.5% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
 - The banking application service and RPC-only repository now have typed commands for bank administration, deposit/loan products, applications and contract operations. The central-bank policy domain, application service and RPC-only Supabase repository also have typed contracts for rate decisions, liquidity operations and server-authorized RCB operations. Username-handle and general marketplace services/repositories are now typed, with canonical minor-unit price validation and strict product-attribute keys. Channel securities domain, authenticated service and RPC repository now have explicit equity/bond, order and Realtime contracts. The financial Ledger and exchange RPC adapter now implements the existing FinancialRepository port with typed payloads and Result errors. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - The Zladen bot lifecycle service and public group-directory RPC repository/controller now have typed Edge Function, storage, pagination, DOM, modal and visibility contracts. Installation requests are coalesced per authenticated user, telemetry failures cannot replace operation results, group visibility filtering fails closed for malformed private/secret/E2E flags, and directory request-sequence cancellation remains intact.
@@ -379,10 +379,16 @@ The bot workspace controller is TypeScript-owned. The typed boundary covers the 
 ## Runtime migration inventory — 2026-12-29
 
 - Runtime manifest: **128 TypeScript-owned modules** with generated JavaScript ESM entrypoints.
-- Current inventory baseline: 194 JavaScript runtime modules; 66 JavaScript-only modules remain. TypeScript ownership is **66.0%** by runtime-module count.
+- Current inventory baseline: 194 JavaScript runtime modules; 65 JavaScript-only modules remain. TypeScript ownership is **66.0%** by runtime-module count.
 - The inventory measures unique runtime modules, not source lines or completeness of all application features.
 
 
 ## Navigation pages controller TypeScript ownership
 
 The More/Tools secondary navigation controller is TypeScript-owned. Its typed boundary covers page tile metadata, the browser document, legacy window actions, navigation activation and section rendering. Existing Tools destinations and the five financial workspace entries are preserved.
+
+
+## Navigation pages controller ownership — 2026-12-29
+
+- The More/Tools secondary navigation controller is TypeScript-owned with explicit page-tile, browser-window, navigation callback and DOM contracts.
+- Runtime migration inventory: 129/194 modules (66.5% by module count).
