@@ -1,5 +1,7 @@
 ## Unreleased
 
+- TypeScript: migrate marketplace product and username-listing domain rules to typed contracts while preserving the existing JavaScript ESM boundary. Enforce canonical integer minor-unit product prices; preserve buyer, seller-ownership, moderation, and age-eligibility guards.
+
 - Security/reliability: channel leave, invite revocation and destructive moderation now fail closed when the browser confirmation API or injected confirmation adapter is unavailable. Added a regression proving no RPC is issued without explicit confirmation.
 
 - TypeScript: migrate local/cloud music track validation and music statistics to strict typed domain modules while preserving JavaScript ESM imports. Reject extensionless non-audio files when MIME metadata is empty, clamp negative daily counts, and normalize non-finite formatting inputs; add runtime and compile-time regression coverage.
