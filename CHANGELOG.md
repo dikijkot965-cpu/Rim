@@ -1095,3 +1095,62 @@
 - Resolved the authenticated user and Supabase client into a validated admin context; malformed campaign IDs and profile IDs are rejected before dependent writes or RPC calls.
 - Added regression coverage for malformed campaign identifiers, missing client and failed-closed session revocation.
 - No database, RLS, ledger or deployed-resource changes.
+
+
+## Imperial cabinet features TypeScript boundary
+
+- Migrated the imperial bulletin, notifications, achievements and member-card controller to strict TypeScript with explicit Supabase query, user, browser and modal contracts.
+- Added safe non-browser global binding, malformed row narrowing, invalid-date fallback and allowlisted bulletin moderation transitions.
+- Preserved existing tables, UI selectors, delegated modal actions and JavaScript ESM compatibility.
+
+
+## Calls placeholder and shell modal TypeScript boundaries
+
+- Migrated the calls placeholder and global shell modal controllers to TypeScript with explicit page, DOM and browser-window contracts.
+- Hardened modal global binding for non-browser contexts and preserved listener cleanup, nested settings restoration and previous-global ownership semantics.
+- The calls page remains explicitly a placeholder; no call signaling or media transport was introduced.
+
+
+## Zлыдя group console TypeScript migration
+
+- Migrated the complete group console controller, Russian command allowlist, trigger/greeting command builders, group membership checks, E2E plaintext guard, command submission, duplicate-submit protection, stale-request guards and analytics rendering to TypeScript.
+- Added explicit ports for Supabase, user identity, Zлыдя profile service, DOM and legacy window integration while preserving the existing JavaScript ESM import surface.
+- Server-side authorization remains authoritative; the console does not grant the bot moderator privileges.
+
+
+## Bot platform controller TypeScript migration
+
+- Migrated the full bot-management workspace controller and project editor to TypeScript, including project-path validation, bot listing/creation, one-time token display and rotation, runtime lifecycle requests, multi-file upload, source editing, autosave, version snapshots, file navigation and stale-view guards.
+- Added explicit browser/DOM and lifecycle contracts; retained server-side bot management APIs, Supabase table/RPC contracts and the isolated runtime boundary.
+- Removed a duplicate bot-list refresh during workspace opening.
+
+
+## TypeScript runtime ownership update — 2026-12-29
+
+- The runtime manifest now contains 128 TypeScript-owned modules out of the 194-module inventory (66.0%).
+- Newly migrated large controllers: Zлыдя group console and bot platform workspace/editor.
+
+
+## Navigation pages controller TypeScript migration
+
+- Migrated the secondary More/Tools navigation controller to TypeScript with typed page tiles, window actions and DOM section/tab contracts.
+- Preserved financial workspace entries, RIN entry, navigation accessibility state, sidebar section switching and legacy action dispatch.
+
+
+## Navigation pages TypeScript migration
+
+- Migrated the More/Tools secondary navigation controller with typed page tile metadata, window actions and DOM section/tab contracts.
+- Preserved financial workspace entries, RIN entry, navigation accessibility state, sidebar switching and legacy action dispatch.
+- Updated runtime inventory to 129/194 modules (66.5%).
+
+
+## Settings shell TypeScript migration
+
+- Migrated the full settings modal shell to TypeScript with typed theme/language/privacy settings, browser-window action contracts and modal-scoped DOM controls.
+- Preserved privacy preview toggles, all themes/languages, recovery and E2E device entries, Telegram/MCP integrations, admin-only Zлыдя settings and parent-modal restoration.
+- Kept modal instance sequencing so stale microtasks cannot bind handlers to a replacement dialog.
+
+
+## Settings shell migration inventory update
+
+- Settings shell controller migrated to TypeScript; runtime ownership now 130/194 modules (67.0%).

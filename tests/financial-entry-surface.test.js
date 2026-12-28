@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../assets/css/rim-architecture.css', import.meta.url), 'utf8');
 const financeCss = await readFile(new URL('../assets/css/rim-finance-workspace.css', import.meta.url), 'utf8');
-const navigation = await readFile(new URL('../src/application/navigation-pages-controller.js', import.meta.url), 'utf8');
+const navigation = await readFile(new URL('../src/application/navigation-pages-controller.ts', import.meta.url), 'utf8');
 const financeSurface = await readFile(new URL('../src/composition/financial-surface.js', import.meta.url), 'utf8');
 const adminSurface = await readFile(new URL('../src/composition/admin-surface.js', import.meta.url), 'utf8');
 

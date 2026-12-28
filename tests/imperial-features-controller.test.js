@@ -42,6 +42,6 @@ test('imperial notification settings use a delegated close action', () => {
 
 test('imperial features use the injected user port instead of window state', () => {
   const source = fs.readFileSync(new URL('../src/application/imperial-features-controller.js', import.meta.url), 'utf8');
-  assert.match(source, /return this\.getUser\?\.\(\) \|\| null/);
+  assert.match(source, /return user && typeof user\.id === ["']string["']/);
   assert.doesNotMatch(source, /this\.window\?\.currentUser/);
 });

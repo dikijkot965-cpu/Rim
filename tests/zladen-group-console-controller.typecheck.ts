@@ -1,0 +1,10 @@
+import { ZladenGroupConsoleController, buildZladenJoinTriggerCommand, buildZladenTriggerCommand, isZladenCommandText } from '../src/application/zladen-group-console-controller.ts';
+import type { ZladenConsoleOptions, ZladenTriggerCommandInput } from '../src/application/zladen-group-console-controller.ts';
+const trigger: ZladenTriggerCommandInput = { name: 'welcome', matchType: 'contains', matchValue: 'привет', actionType: 'reply', actionValue: 'Здравствуйте!' };
+void buildZladenTriggerCommand(trigger);
+void buildZladenJoinTriggerCommand({ name: 'new-member', text: 'Добро пожаловать!' });
+void isZladenCommandText('меню');
+const options: ZladenConsoleOptions = { getUser: () => ({ id: 'user-1' }), notify: (message: string) => { void message; }, windowRef: { showModal: (html: string) => { void html; } } };
+const consoleController = new ZladenGroupConsoleController(options);
+void consoleController.sendCommand('меню');
+consoleController.dispose();

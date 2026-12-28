@@ -82,7 +82,7 @@ test('channel management is based on channel ownership and membership roles only
 
 test('More contains direct Zladen access and a group picker', async () => {
   const [nav, app] = await Promise.all([
-    read('../src/application/navigation-pages-controller.js'),
+    read('../src/application/navigation-pages-controller.ts'),
     read('../src/app.js')
   ]);
   assert.match(nav, /rimOpenZladenChat/);
@@ -119,7 +119,7 @@ test('feed rendering uses a Reddit-like vote rail and preserves comments and ret
 test('Chats has a bottom-right floating create action and a single Zladen route in More', async () => {
   const [html, nav, css] = await Promise.all([
     read('../index.html'),
-    read('../src/application/navigation-pages-controller.js'),
+    read('../src/application/navigation-pages-controller.ts'),
     read('../assets/css/rim.css')
   ]);
   assert.match(html, /id="rimCreateFab"/);

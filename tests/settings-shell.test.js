@@ -25,7 +25,7 @@ test('open paints theme language privacy and blocks controls', () => {
 
 test('settings shell groups appearance, privacy, security and integrations without removing actions', async () => {
   const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../src/application/settings-shell-controller.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/application/settings-shell-controller.ts', import.meta.url), 'utf8');
   for (const section of ['rim-settings-shell','rim-settings-card','Внешний вид','Конфиденциальность','Безопасность аккаунта','Подключения и интеграции']) {
     assert.ok(source.includes(section), 'missing settings section: ' + section);
   }
@@ -85,4 +85,16 @@ test('settings bind only to the modal instance created by the latest open call',
   assert.equal(second.theme.listeners.change instanceof Function, true, 'latest settings modal receives theme handler');
   assert.equal(second.language.listeners.change instanceof Function, true, 'latest settings modal receives language handler');
   assert.equal(second.action.listeners.click instanceof Function, true, 'latest settings modal receives action handler');
+});
+
+
+test('settings shell safely renders without a browser document', () => {
+  const pages = [];
+  const controller = new SettingsShellController({
+    documentRef: undefined,
+    windowRef: {},
+    showModal: html => pages.push(html)
+  });
+  assert.doesNotThrow(() => controller.open());
+  assert.equal(pages.length, 1);
 });

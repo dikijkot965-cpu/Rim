@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../supabase/migrations/20261218085334_rim_zladen_group_analytics_rpc.sql', import.meta.url), 'utf8');
-const controller = readFileSync(new URL('../src/application/zladen-group-console-controller.js', import.meta.url), 'utf8');
+const controller = readFileSync(new URL('../src/application/zladen-group-console-controller.ts', import.meta.url), 'utf8');
 
 test('group analytics RPC is security-definer but authorizes only group owners and admins', () => {
   assert.match(migration, /security definer/);

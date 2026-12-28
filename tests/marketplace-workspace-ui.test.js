@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const surface=await readFile(new URL('../src/composition/financial-surface.js',import.meta.url),'utf8');
 const repository=await readFile(new URL('../src/infrastructure/supabase/marketplace-repository.js',import.meta.url),'utf8');
-const navigation=await readFile(new URL('../src/application/navigation-pages-controller.js',import.meta.url),'utf8');
+const navigation=await readFile(new URL('../src/application/navigation-pages-controller.ts',import.meta.url),'utf8');
 
 test('catalogue exposes product detail, images, characteristics and reviews',()=>{
  for(const token of ['data-market-details','data-market-product-details','rim-market-detail-gallery','rim-market-attributes','listProductReviews','data-market-detail-close']) assert.ok(surface.includes(token),'missing '+token);

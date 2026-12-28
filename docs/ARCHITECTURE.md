@@ -2,8 +2,8 @@
 
 ## TypeScript migration snapshot — 2026-12-28
 
-- The runtime synchronization manifest registers **123 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 123 generated JavaScript ESM compatibility entrypoints and 71 JavaScript-only modules. Runtime TypeScript ownership is **63.4% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- The runtime synchronization manifest registers **130 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 130 generated JavaScript ESM compatibility entrypoints and 68 JavaScript-only modules. Runtime TypeScript ownership is **67.0% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
 - The banking application service and RPC-only repository now have typed commands for bank administration, deposit/loan products, applications and contract operations. The central-bank policy domain, application service and RPC-only Supabase repository also have typed contracts for rate decisions, liquidity operations and server-authorized RCB operations. Username-handle and general marketplace services/repositories are now typed, with canonical minor-unit price validation and strict product-attribute keys. Channel securities domain, authenticated service and RPC repository now have explicit equity/bond, order and Realtime contracts. The financial Ledger and exchange RPC adapter now implements the existing FinancialRepository port with typed payloads and Result errors. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - The Zladen bot lifecycle service and public group-directory RPC repository/controller now have typed Edge Function, storage, pagination, DOM, modal and visibility contracts. Installation requests are coalesced per authenticated user, telemetry failures cannot replace operation results, group visibility filtering fails closed for malformed private/secret/E2E flags, and directory request-sequence cancellation remains intact.
@@ -26,6 +26,23 @@
 - Notification campaign image uploads are cleaned up when the campaign row cannot be persisted, avoiding orphaned advertising objects.
 - Existing RPC names, table names, storage bucket, JavaScript ESM import path and fail-closed session-revocation confirmation are preserved.
 - No SQL, RLS, ledger or deployed-resource changes.
+
+
+## Imperial cabinet feature controller TypeScript boundary — 2026-12-28
+
+- `src/application/imperial-features-controller.ts` owns bulletin-board, notification, achievement, member-card and notification-settings UI behavior.
+- Supabase query-builder, authenticated-user, browser-window, modal and notification ports are explicit; database result arrays and nested achievement/profile records are narrowed before rendering.
+- Browser-global binding safely no-ops without a window adapter, invalid dates render as a neutral placeholder, and bulletin moderation accepts only approved/rejected transitions.
+- Existing table names, query ordering/limits, DOM selectors, delegated close behavior and JavaScript ESM import path are preserved.
+- No SQL, RLS or deployed-resource changes.
+
+
+## Typed calls placeholder and shell modal controllers — 2026-12-28
+
+- `calls-placeholder-controller.ts` defines the typed page-rendering port and preserves the explicit “not yet connected” state; it does not pretend to initiate media calls.
+- `shell-modal-controller.ts` owns the typed DOM/window modal contract, tracks and removes backdrop listeners, restores prior global functions only when its own bindings are still installed, and safely no-ops when a browser window is unavailable.
+- Existing modal root ID, backdrop behavior, nested-settings return callback and legacy global names are preserved.
+- No call signaling, media server, database, RLS or deployed-resource changes.
 
 ## Typed chat and navigation application services — 2026-12-26
 
@@ -347,3 +364,42 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Role and notification reads have independent request generations and validate the captured user ID again before applying results; disposal invalidates both request streams.
 - Switching accounts clears admin role, member number and notification count from controller state and synchronizes the cleared values to `IMPERIAL_FEATURES`. Logging failures cannot change authorization or badge state.
 - Supabase remains authoritative for role access; this controller does not grant permissions or modify RLS.
+
+
+## Zлыдя group console TypeScript ownership
+
+The complete group console is TypeScript-owned. The typed boundary covers Supabase queries/RPC, signed-in user, bot profile service, legacy window actions and DOM event delegation. Group access remains restricted to owner/admin roles; plaintext commands are refused in secret and E2E-protected conversations; asynchronous group and analytics requests are generation-guarded against stale UI writes. The existing JavaScript ESM entrypoint is generated from this source.
+
+
+## Bot platform controller TypeScript ownership
+
+The bot workspace controller is TypeScript-owned. The typed boundary covers the browser document, event delegation, bot management API, Supabase project/file/version records, runtime-state queries and editor lifecycle. Project paths are validated before persistence, stale async operations are fenced by view epochs, tokens remain one-time display values, and user bot code is not executed in the browser UI; execution remains delegated to the isolated bot runtime.
+
+
+## Runtime migration inventory — 2026-12-29
+
+- Runtime manifest: **128 TypeScript-owned modules** with generated JavaScript ESM entrypoints.
+- Current inventory baseline: 194 JavaScript runtime modules; 64 JavaScript-only modules remain. TypeScript ownership is **66.0%** by runtime-module count.
+- The inventory measures unique runtime modules, not source lines or completeness of all application features.
+
+
+## Navigation pages controller TypeScript ownership
+
+The More/Tools secondary navigation controller is TypeScript-owned. Its typed boundary covers page tile metadata, the browser document, legacy window actions, navigation activation and section rendering. Existing Tools destinations and the five financial workspace entries are preserved.
+
+
+## Navigation pages controller ownership — 2026-12-29
+
+- The More/Tools secondary navigation controller is TypeScript-owned with explicit page-tile, browser-window, navigation callback and DOM contracts.
+- Runtime migration inventory: 129/194 modules (66.5% by module count).
+
+
+## Settings shell TypeScript ownership
+
+The settings modal shell is TypeScript-owned. The typed boundary covers privacy preferences, appearance/language readers, browser window actions, modal rendering and scoped DOM event bindings. The controller binds controls only to the modal instance captured by the current open sequence and preserves the parent settings return callback when child settings screens replace the modal.
+
+
+## Settings shell TypeScript ownership — 2026-12-29
+
+- Settings shell and modal-scoped theme, language, privacy, security and integration actions are now TypeScript-owned.
+- Runtime migration inventory: 130/194 modules (67.0% by module count).
