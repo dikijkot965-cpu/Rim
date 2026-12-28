@@ -16,10 +16,10 @@ function reasonText(value) {
 }
 function timestamp(value) {
   const input = String(value ?? "");
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(input)) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(input)) {
     throw new TypeError("Policy effective time must be an ISO-8601 timestamp with timezone.");
   }
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})/.exec(input);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(input);
   if (!match) throw new TypeError("Policy effective time must be a valid calendar timestamp.");
   const year = Number(match[1]);
   const month = Number(match[2]);
