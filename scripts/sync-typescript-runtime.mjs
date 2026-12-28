@@ -105,7 +105,9 @@ const modules = [
   ['src/infrastructure/supabase/message-repository.ts', 'src/infrastructure/supabase/message-repository.js'],
   ['src/infrastructure/supabase/conversation-repository.ts', 'src/infrastructure/supabase/conversation-repository.js'],
   ['src/domain/send-policy.ts', 'src/domain/send-policy.js'],
-  ['src/domain/money.ts', 'src/domain/money.js']
+  ['src/domain/money.ts', 'src/domain/money.js'],
+  ['src/domain/music-track.ts', 'src/domain/music-track.js'],
+  ['src/domain/music-statistics.ts', 'src/domain/music-statistics.js']
 ];
 
 let failed = false;
