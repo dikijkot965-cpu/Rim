@@ -73,3 +73,10 @@ test('closing a nested modal restores its parent settings shell asynchronously',
   assert.equal(restored, 1);
   assert.equal(windowRef.__rimSettingsReturn, undefined);
 });
+
+test('modal global binding safely no-ops without a browser window', () => {
+  const controller = new ShellModalController({ documentRef: undefined, windowRef: null });
+  assert.equal(controller.bindGlobals(), false);
+  assert.equal(controller.show('<p>Dialog</p>'), false);
+  controller.dispose();
+});
