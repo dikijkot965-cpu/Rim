@@ -1,5 +1,7 @@
 ## Unreleased
 
+- TypeScript: migrate Telegram OIDC authentication to a typed service boundary; validate the one-time PKCE record and always release the callback processing lock when browser history cleanup fails.
+
 - TypeScript: migrate the Supabase conversation repository to a typed PromiseLike query contract, preserving paginated membership reads, batched peer resolution, and the existing JavaScript runtime boundary.
 
 - Security: require an explicit ordinary-conversation record before reading the encrypted offline message cache. ID-only reads are rejected so a stale cache entry cannot be displayed after a conversation changes to secret/E2E mode. AES-GCM records now authenticate account and conversation identifiers, preventing ciphertext substitution across conversations; legacy unbound records are treated as cache misses. A late IndexedDB open success after an `onblocked` rejection is closed. Added regression coverage for all three cases.
