@@ -30,7 +30,7 @@ export interface ChannelSecuritiesRealtimeChannel {
     filter: ChannelSecuritiesRealtimeFilter,
     callback: (payload: ChannelSecuritiesRealtimePayload) => void
   ): ChannelSecuritiesRealtimeChannel;
-  subscribe(): unknown;
+  subscribe(): ChannelSecuritiesRealtimeChannel;
 }
 export interface ChannelSecuritiesRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<ChannelSecuritiesRpcResponse>;
