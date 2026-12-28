@@ -1149,3 +1149,8 @@
 - Migrated the full settings modal shell to TypeScript with typed theme/language/privacy settings, browser-window action contracts and modal-scoped DOM controls.
 - Preserved privacy preview toggles, all themes/languages, recovery and E2E device entries, Telegram/MCP integrations, admin-only Zлыдя settings and parent-modal restoration.
 - Kept modal instance sequencing so stale microtasks cannot bind handlers to a replacement dialog.
+
+
+## Settings shell migration inventory update
+
+- Settings shell controller migrated to TypeScript; runtime ownership now 130/194 modules (67.0%).
