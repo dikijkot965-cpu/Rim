@@ -38,6 +38,7 @@ export interface SettingsShellControllerOptions {
   readonly showModal?: ((html: string) => void) | null;
   readonly logger?: { warn?: (event: string, details?: Record<string, unknown>) => void } | null;
 }
+/**
  * Settings modal shell: theme, language, privacy block, blocks entry.
  * Delegates persistence to existing changeTheme/changeLanguage/privacy services when present.
  */
@@ -138,7 +139,7 @@ export class SettingsShellController {
     // Capture this modal instance. A second modal can replace #modalRoot before
     // the microtask runs; querying the global root later would bind settings
     // handlers to an unrelated dialog.
-    const modal = this.document.querySelector?.('#modalRoot .modal');
+    const modal = this.document?.querySelector?.('#modalRoot .modal');
     queueMicrotask(() => {
       if (sequence === this.openSequence) this.#bind(modal);
     });
