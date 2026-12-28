@@ -21,7 +21,7 @@ test('global search uses the real search controller and valid Supabase columns',
 
 test('secret direct chat creation reuses DirectChatService and is exposed through the social and create surfaces', async () => {
   const [chatInfo, social, creation] = await Promise.all([
-    read('../src/application/chat-info-controller.js'),
+    read('../src/application/chat-info-controller.ts'),
     read('../src/composition/social-surface.js'),
     read('../src/composition/community-creation-surface.js')
   ]);
