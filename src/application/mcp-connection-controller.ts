@@ -30,18 +30,19 @@ interface MCPElement {
   textContentSetter?: string;
   closest?(selector: string): MCPElement | null;
   querySelector?(selector: string): MCPElement | null;
-  querySelectorAll?(selector: string): NodeListOf<MCPButton>;
+  querySelectorAll?(selector: string): MCPButtonCollection;
   addEventListener?(type: string, listener: EventListener): void;
   removeEventListener?(type: string, listener: EventListener): void;
   reset?(): void;
 }
 interface MCPButton extends MCPElement { readonly dataset: DOMStringMap & { mcpAction?: string; connectionId?: string }; }
+interface MCPButtonCollection extends ArrayLike<MCPButton> { forEach(callbackfn: (value: MCPButton) => void): void; }
 interface MCPForm extends MCPElement { querySelector(selector: string): MCPButton | null; reset(): void; }
 interface MCPModal extends MCPElement {
   addEventListener(type: string, listener: EventListener): void;
   removeEventListener(type: string, listener: EventListener): void;
   querySelector(selector: string): MCPElement | null;
-  querySelectorAll(selector: string): NodeListOf<MCPButton>;
+  querySelectorAll(selector: string): MCPButtonCollection;
 }
 export interface MCPConnectionControllerDocument {
   querySelector(selector: string): MCPModal | null;
