@@ -61,3 +61,126 @@ test('revokeSession fails closed when confirmation UI is unavailable', async () 
   assert.deepEqual(result, { ok: true, value: { cancelled: true } });
   assert.equal(rpcCalls, 0);
 });
+
+test('admin commands return a controlled error when the Supabase client is missing', async () => {
+  const service = new AdminCommandService({
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true,
+    client: null
+  });
+  const result = await service.listUsers();
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /сервис временно недоступен/i);
+});
+
+test('notification campaign upload is removed when campaign persistence fails', async () => {
+  const removed = [];
+  const service = new AdminCommandService({
+    client: {
+      storage: {
+        from() {
+          return {
+            upload: async () => ({ error: null }),
+            getPublicUrl: path => ({ data: { publicUrl: 'https://cdn.example/' + path } }),
+            remove: async paths => { removed.push(...paths); return { error: null }; }
+          };
+        }
+      },
+      from() {
+        return {
+          insert() { return this; },
+          select() { return this; },
+          single: async () => ({ data: null, error: new Error('database unavailable') })
+        };
+      }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+  const result = await service.createNotificationCampaign({
+    title: 'Notice',
+    body: 'Maintenance',
+    imageFile: { name: 'notice.png', type: 'image/png', size: 128 }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(removed.length, 1);
+  assert.match(removed[0], /^admin-1\/notifications\//);
+});
+
+test('sendNotice rejects a malformed profile identifier before invoking the RPC', async () => {
+  let rpcCalls = 0;
+  const service = new AdminCommandService({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: { id: 42 }, error: null })
+        };
+      },
+      rpc: async () => { rpcCalls += 1; return { data: null, error: null }; }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+  const result = await service.sendNotice({ username: 'target-user', title: 'Notice', body: 'Text' });
+  assert.equal(result.ok, false);
+  assert.equal(rpcCalls, 0);
+});
+
+test('notification campaign cleans uploaded media when insert returns no row and no error', async () => {
+  const removed = [];
+  const service = new AdminCommandService({
+    client: {
+      storage: {
+        from() {
+          return {
+            upload: async () => ({ error: null }),
+            getPublicUrl: path => ({ data: { publicUrl: 'https://cdn.example/' + path } }),
+            remove: async paths => { removed.push(...paths); return { error: null }; }
+          };
+        }
+      },
+      from() {
+        return {
+          insert() { return this; },
+          select() { return this; },
+          single: async () => ({ data: null, error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+  const result = await service.createNotificationCampaign({
+    title: 'Notice',
+    body: 'Maintenance',
+    imageFile: { name: 'notice.png', type: 'image/png', size: 128 }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(removed.length, 1);
+});
+
+
+test('saveAd rejects a malformed campaign identifier before creating targets or financial rows', async () => {
+  const tables = [];
+  const service = new AdminCommandService({
+    client: {
+      from(table) {
+        tables.push(table);
+        return {
+          insert() { return this; },
+          select() { return this; },
+          single: async () => ({ data: { id: { unexpected: true } }, error: null })
+        };
+      },
+      storage: { from: () => ({ upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+
+  const result = await service.saveAd({ title: 'Title', body: 'Body', channelId: 'channel-1' });
+  assert.equal(result.ok, false);
+  assert.deepEqual(tables, ['ad_campaigns']);
+});

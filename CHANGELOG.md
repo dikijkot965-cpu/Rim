@@ -1086,3 +1086,12 @@
 
 - Migrated the Imperial Cabinet modal shell to strict TypeScript, preserving its existing feature routes and normalizing notification badge values before rendering.
 - Destructive group/admin actions now fail closed when no confirmation UI is available; explicit `skipConfirm` remains the deliberate bypass for trusted call sites.
+
+
+## Admin command service TypeScript boundary
+
+- Added strict TypeScript ownership for the admin command application service, including typed identity, confirmation, campaign, notice, pagination and session-revocation inputs.
+- Preserved existing JavaScript ESM entrypoint, Supabase table/RPC contracts, advertising storage behavior, result shapes and fail-closed session-revocation confirmation.
+- Resolved the authenticated user and Supabase client into a validated admin context; malformed campaign IDs and profile IDs are rejected before dependent writes or RPC calls.
+- Added regression coverage for malformed campaign identifiers, missing client and failed-closed session revocation.
+- No database, RLS, ledger or deployed-resource changes.
