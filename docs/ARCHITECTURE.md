@@ -2,9 +2,9 @@
 
 ## TypeScript migration snapshot — 2026-12-28
 
-- The runtime synchronization manifest registers **101 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 101 generated JavaScript ESM compatibility entrypoints and 93 JavaScript-only modules. Runtime TypeScript ownership is **52.1% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
-- The music domain now has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
+- The runtime synchronization manifest registers **102 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 102 generated JavaScript ESM compatibility entrypoints and 92 JavaScript-only modules. Runtime TypeScript ownership is **52.6% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- The central-bank policy domain now has typed contracts for rate decisions, pass-through, liquidity operations, facility quotes and ledger-derived reserve compliance. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - Existing JavaScript import specifiers remain stable. Migrated `.js` entrypoints are generated compatibility artifacts; corresponding `.ts` files are authoritative.
 - The migration remains incremental. The 93 JavaScript-only modules are not considered migrated, and large UI/composition boundaries are not converted by adding declaration-only wrappers.
