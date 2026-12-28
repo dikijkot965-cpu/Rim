@@ -68,11 +68,10 @@ function securityFlagIsTrue(value: unknown): boolean {
  * the adapter additionally fails closed when a returned row carries unsafe flags.
  */
 export class GroupDirectoryRepository {
-  private readonly client: GroupDirectoryRpcClient;
+  private readonly client: GroupDirectoryRpcClient | undefined;
   readonly limit: number;
 
-  constructor(client: GroupDirectoryRpcClient, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT }: { readonly limit?: number } = {}) {
-    if (!client || typeof client.rpc !== 'function') throw new TypeError('Group directory RPC client is required.');
+  constructor(client: GroupDirectoryRpcClient | undefined, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT }: { readonly limit?: number } = {}) {
     this.client = client;
     const parsed = Number(limit);
     this.limit = Number.isFinite(parsed)
@@ -84,6 +83,7 @@ export class GroupDirectoryRepository {
     if (!String(userId ?? '').trim()) return Err(new Error('Для каталога групп требуется вход в РИМ.'));
 
     try {
+      if (!this.client || typeof this.client.rpc !== 'function') throw new Error('Group directory RPC client is unavailable.');
       const normalizedOffset = Math.min(MAX_GROUP_DIRECTORY_OFFSET, Math.max(0, Math.trunc(Number(offset) || 0)));
       const result = await this.client.rpc('rim_group_directory_list', {
         p_search: String(search || '').trim().slice(0, 120),
