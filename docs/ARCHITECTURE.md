@@ -364,3 +364,8 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Role and notification reads have independent request generations and validate the captured user ID again before applying results; disposal invalidates both request streams.
 - Switching accounts clears admin role, member number and notification count from controller state and synchronizes the cleared values to `IMPERIAL_FEATURES`. Logging failures cannot change authorization or badge state.
 - Supabase remains authoritative for role access; this controller does not grant permissions or modify RLS.
+
+
+## Zлыдя group console TypeScript ownership
+
+The complete group console is TypeScript-owned. The typed boundary covers Supabase queries/RPC, signed-in user, bot profile service, legacy window actions and DOM event delegation. Group access remains restricted to owner/admin roles; plaintext commands are refused in secret and E2E-protected conversations; asynchronous group and analytics requests are generation-guarded against stale UI writes. The existing JavaScript ESM entrypoint is generated from this source.
