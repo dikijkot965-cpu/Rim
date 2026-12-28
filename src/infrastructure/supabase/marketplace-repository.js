@@ -28,7 +28,7 @@ class MarketplaceRepository {
     this.client = client;
   }
   async call(name, args = {}) {
-    const { data, error } = await this.client.rpc(name,args);
+    const { data, error } = await this.client.rpc(name, args);
     if (error) throw error;
     return data;
   }
