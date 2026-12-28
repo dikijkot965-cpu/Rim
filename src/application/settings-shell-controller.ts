@@ -30,7 +30,7 @@ export interface SettingsShellWindow {
   rimOpenZladenSettings?(): void;
 }
 export interface SettingsShellControllerOptions {
-  readonly documentRef?: Pick<Document, 'querySelector'>;
+  readonly documentRef?: Pick<Document, 'querySelector'> | null;
   readonly windowRef?: SettingsShellWindow;
   readonly getTheme?: () => string;
   readonly getLanguage?: () => string;
@@ -61,7 +61,7 @@ export class SettingsShellController {
     showModal = null,
     logger = null
   }: SettingsShellControllerOptions = {}) {
-    this.document = documentRef;
+    this.document = documentRef || windowRef?.document || globalThis.document;
     this.window = windowRef;
     this.getTheme = getTheme;
     this.getLanguage = getLanguage;
