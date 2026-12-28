@@ -1,6 +1,6 @@
 ## Unreleased
 
-- TypeScript: migrate the central-bank policy decision, rate pass-through, liquidity operation, facility quote and reserve-compliance domain to typed contracts. Preserve exact BigInt/minor-unit arithmetic and the ledger-derived reserve input boundary; type the authenticated policy service and RPC-only Supabase repository without introducing direct table access. Migrate the banking application service and RPC repository with closed role, status, repayment and minor-unit command contracts.
+- TypeScript: migrate the central-bank policy decision, rate pass-through, liquidity operation, facility quote and reserve-compliance domain to typed contracts. Preserve exact BigInt/minor-unit arithmetic and the ledger-derived reserve input boundary; type the authenticated policy service and RPC-only Supabase repository without introducing direct table access. Migrate the banking application service and RPC repository with closed role, status, repayment and minor-unit command contracts. Migrate username-handle and general marketplace services and RPC adapters; reject non-canonical minor-unit strings and prototype-sensitive product attribute keys.
 
 - TypeScript: migrate marketplace product and username-listing domain rules to typed contracts while preserving the existing JavaScript ESM boundary. Enforce canonical integer minor-unit product prices; preserve buyer, seller-ownership, moderation, and age-eligibility guards.
 
