@@ -233,7 +233,7 @@ export class AdminCommandService {
         })
         .select('id')
         .single();
-      if (error || !campaign) {
+      if (error || !campaign || typeof campaign.id !== 'string' || !campaign.id) {
         if (media) {
           try { await admin.value.client.storage.from('rim-advertising').remove([media]); } catch { /* ignore */ }
         }
