@@ -52,7 +52,7 @@ test('equity issuance normalizes ticker and sends exact integer strings',async()
   });
 });
 
-test.skip('bond maturity and order expiry reject impossible calendar dates before RPC',async()=>{
+test('bond maturity and order expiry reject impossible calendar dates before RPC',async()=>{
   const {repository,calls}=fakeRepository();
   const service=new ChannelSecuritiesService({repository,getUser:()=>({id:'issuer'})});
   const bond={channelId:'channel-1',instrumentType:'bond',symbol:'RIMB2',name:'RIM Bond',
