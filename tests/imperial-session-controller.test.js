@@ -40,3 +40,46 @@ test('loadRole keeps non-admin false', async () => {
   await controller.loadRole();
   assert.equal(controller.isImperator(), false);
 });
+
+test('loadRole safely handles a missing browser window', async () => {
+  const controller = new ImperialSessionController({ getUser: () => null, windowRef: undefined });
+  const state = await controller.loadRole();
+  assert.equal(state.admin, false);
+  assert.equal(state.role, null);
+});
+
+test('loadRole ignores a stale response after the account changes', async () => {
+  let resolveRole;
+  let currentUser = { id: 'u1' };
+  const controller = new ImperialSessionController({
+    client: { from() { return {
+      select() { return this; }, eq() { return this; },
+      maybeSingle: () => new Promise(resolve => { resolveRole = resolve; })
+    }; } },
+    getUser: () => currentUser,
+    windowRef: {}
+  });
+  const pending = controller.loadRole();
+  currentUser = { id: 'u2' };
+  resolveRole({ data: { role: 'superadmin' }, error: null });
+  await pending;
+  assert.equal(controller.isAdmin(), false);
+  assert.equal(controller.features.role, null);
+});
+
+test('loadNotificationBadge ignores a stale response after disposal', async () => {
+  let resolveQuery;
+  const controller = new ImperialSessionController({
+    client: { from() { return {
+      select() { return this; }, eq() { return this; },
+      then(resolve) { resolveQuery = resolve; }
+    }; } },
+    getUser: () => ({ id: 'u1' }),
+    windowRef: {}
+  });
+  const pending = controller.loadNotificationBadge();
+  controller.dispose();
+  resolveQuery({ count: 99, error: null });
+  assert.equal(await pending, 0);
+  assert.equal(controller.features.notificationCount, 0);
+});
