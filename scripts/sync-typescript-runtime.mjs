@@ -102,6 +102,7 @@ const modules = [
   ['src/domain/channel.ts', 'src/domain/channel.js'],
   ['src/domain/membership.ts', 'src/domain/membership.js'],
   ['src/infrastructure/supabase/message-repository.ts', 'src/infrastructure/supabase/message-repository.js'],
+  ['src/infrastructure/supabase/conversation-repository.ts', 'src/infrastructure/supabase/conversation-repository.js'],
   ['src/domain/send-policy.ts', 'src/domain/send-policy.js'],
   ['src/domain/money.ts', 'src/domain/money.js']
 ];
