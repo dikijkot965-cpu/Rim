@@ -12,6 +12,7 @@ class ImperialSessionController {
   disposed = false;
   roleRequestSequence = 0;
   notificationRequestSequence = 0;
+  activeUserId = null;
   constructor({ client, getUser, windowRef = globalThis.window, logger = null } = {}) {
     this.client = client; this.getUser = getUser; this.window = windowRef; this.logger = logger;
   }
@@ -28,9 +29,17 @@ class ImperialSessionController {
     if (this.state.memberNumber != null) target.memberNumber = this.state.memberNumber;
     target.notificationCount = this.state.notificationCount;
   }
+  #activateUser(userId) {
+    if (this.activeUserId === userId) return;
+    this.activeUserId = userId;
+    this.state.admin = false;
+    this.state.role = null;
+    this.state.notificationCount = 0;
+    this.#syncGlobals();
+  }
   #isCurrentRequest(sequence, userId, kind) {
     const currentSequence = kind === "role" ? this.roleRequestSequence : this.notificationRequestSequence;
-    return !this.disposed && sequence === currentSequence && this.getUser?.()?.id === userId;
+    return !this.disposed && sequence === currentSequence && this.activeUserId === userId && this.getUser?.()?.id === userId;
   }
   #warn(event, error) {
     try { this.logger?.warn?.(event, { message: errorMessage(error) }); }
@@ -40,7 +49,8 @@ class ImperialSessionController {
     if (this.disposed) return this.state;
     const sequence = ++this.roleRequestSequence;
     const user = this.getUser?.();
-    if (!user?.id) { this.state.admin = false; this.state.role = null; this.#syncGlobals(); return this.state; }
+    this.#activateUser(user?.id || null);
+    if (!user?.id) return this.state;
     try {
       if (!this.client) throw new Error("Supabase client is unavailable.");
       const { data, error } = await this.client.from("app_user_roles").select("role").eq("user_id", user.id).maybeSingle();
@@ -58,7 +68,8 @@ class ImperialSessionController {
     if (this.disposed) return 0;
     const sequence = ++this.notificationRequestSequence;
     const user = this.getUser?.();
-    if (!user?.id) { this.state.notificationCount = 0; this.#syncGlobals(); return 0; }
+    this.#activateUser(user?.id || null);
+    if (!user?.id) return 0;
     try {
       if (!this.client) throw new Error("Supabase client is unavailable.");
       const { count, error } = await this.client.from("app_notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false);
