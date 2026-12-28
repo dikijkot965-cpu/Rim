@@ -2,6 +2,8 @@
 
 - Security/reliability: channel leave, invite revocation and destructive moderation now fail closed when the browser confirmation API or injected confirmation adapter is unavailable. Added a regression proving no RPC is issued without explicit confirmation.
 
+- TypeScript: migrate local/cloud music track validation and music statistics to strict typed domain modules while preserving JavaScript ESM imports. Reject extensionless non-audio files when MIME metadata is empty, clamp negative daily counts, and normalize non-finite formatting inputs; add runtime and compile-time regression coverage.
+
 - TypeScript: migrate Telegram OIDC authentication to a typed service boundary; validate the one-time PKCE record and always release the callback processing lock when browser history cleanup fails.
 
 - TypeScript: migrate the Supabase conversation repository to a typed PromiseLike query contract, preserving paginated membership reads, batched peer resolution, and the existing JavaScript runtime boundary.
