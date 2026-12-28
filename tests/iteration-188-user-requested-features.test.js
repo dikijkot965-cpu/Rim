@@ -117,9 +117,11 @@ test('offline plain-chat cache is encrypted per account and excludes E2E convers
   const timeline = await read('src/application/message-timeline-controller.js');
   const surface = await read('src/composition/message-timeline-surface.js');
   assert.match(cache, /AES-GCM/);
-  assert.match(cache, /extractable/);
-  assert.match(cache, /e2e_mode === 'off'/);
-  assert.match(cache, /conversation\.is_secret !== true/);
+  assert.match(cache, /generateKey\(\{ name: "AES-GCM", length: 256 \}, false, \["encrypt", "decrypt"\]\)/);
+  assert.match(cache, /candidate\.e2e_mode === "off"/);
+  assert.match(cache, /candidate\.is_secret !== true/);
+  assert.match(cache, /additionalData/);
+  assert.match(cache, /aadVersion/);
   assert.match(timeline, /offlineCache\?\.read/);
   assert.match(timeline, /persistOfflineRows/);
   assert.match(surface, /new OfflineMessageCache/);

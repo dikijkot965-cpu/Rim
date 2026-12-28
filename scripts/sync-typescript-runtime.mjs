@@ -31,6 +31,7 @@ const modules = [
   ['src/domain/message.ts', 'src/domain/message.js'],
   ['src/domain/outbox.ts', 'src/domain/outbox.js'],
   ['src/application/message-outbox-service.ts', 'src/application/message-outbox-service.js'],
+  ['src/application/offline-message-cache.ts', 'src/application/offline-message-cache.js'],
   ['src/application/message-command-service.ts', 'src/application/message-command-service.js'],
   ['src/application/e2e-message-outbox-service.ts', 'src/application/e2e-message-outbox-service.js'],
   ['src/application/message-search-controller.ts', 'src/application/message-search-controller.js'],
@@ -101,6 +102,7 @@ const modules = [
   ['src/domain/channel.ts', 'src/domain/channel.js'],
   ['src/domain/membership.ts', 'src/domain/membership.js'],
   ['src/infrastructure/supabase/message-repository.ts', 'src/infrastructure/supabase/message-repository.js'],
+  ['src/infrastructure/supabase/conversation-repository.ts', 'src/infrastructure/supabase/conversation-repository.js'],
   ['src/domain/send-policy.ts', 'src/domain/send-policy.js'],
   ['src/domain/money.ts', 'src/domain/money.js']
 ];

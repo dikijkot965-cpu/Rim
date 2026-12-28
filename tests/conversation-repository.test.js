@@ -288,10 +288,10 @@ test('conversation list selects E2E metadata for secret and private group scopes
 test('listForUser projects channel membership and latest posts into chat-list entries', async () => {
   const source = await import('node:fs/promises');
   const code = await source.readFile(new URL('../src/infrastructure/supabase/conversation-repository.js', import.meta.url), 'utf8');
-  assert.match(code, /from\('channel_members'\)/);
-  assert.match(code, /from\('channels'\).*owner_id/s);
-  assert.match(code, /from\('channel_posts'\)/);
-  assert.match(code, /_rimEntityKind: 'channel'/);
+  assert.match(code, /from\(['"]channel_members['"]\)/);
+  assert.match(code, /from\(["']channels["']\).*owner_id/s);
+  assert.match(code, /from\(["']channel_posts["']\)/);
+  assert.match(code, /_rimEntityKind:\s*["']channel["']/);
 });
 
 test('conversation list paginates membership tables beyond a single PostgREST page', async () => {
