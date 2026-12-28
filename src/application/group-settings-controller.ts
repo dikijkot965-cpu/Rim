@@ -173,7 +173,7 @@ export class GroupSettingsController {
     repository,
     getUser,
     documentRef = globalThis.document,
-    windowRef = globalThis.window,
+    windowRef = globalThis.window as unknown as GroupSettingsWindow,
     logger = null,
     showModal = null,
     notify = null
