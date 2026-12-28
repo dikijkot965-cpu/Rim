@@ -1,18 +1,14 @@
-import { Err, Ok } from '../../core/result.js';
-import { compareConversationsByActivity } from '../../domain/conversation.js';
-
+import { Err, Ok } from "../../core/result.js";
+import { compareConversationsByActivity } from "../../domain/conversation.js";
 const DEFAULT_BATCH_SIZE = 100;
-
 function uniqueIds(values) {
-  return [...new Set((values || []).filter(value => value != null && value !== '').map(String))];
+  return [...new Set((values || []).filter((value) => value != null && value !== "").map(String))];
 }
-
 function chunks(values, size) {
   const result = [];
   for (let index = 0; index < values.length; index += size) result.push(values.slice(index, index + size));
   return result;
 }
-
 async function mapBatches(batches, mapper, concurrency = 4) {
   const results = new Array(batches.length);
   let cursor = 0;
@@ -25,133 +21,77 @@ async function mapBatches(batches, mapper, concurrency = 4) {
   await Promise.all(workers);
   return results;
 }
-
 async function selectAllPages(buildQuery, pageSize) {
   const rows = [];
   for (let offset = 0; ; offset += pageSize) {
     const query = buildQuery();
-    const response = typeof query.range === 'function'
-      ? await query.range(offset, offset + pageSize - 1)
-      : await query;
-
+    const response = typeof query.range === "function" ? await query.range(offset, offset + pageSize - 1) : await query;
     if (response.error) return Err(response.error);
     const page = Array.isArray(response.data) ? response.data : [];
     rows.push(...page);
-
-    // Query doubles without range support remain usable in unit tests and
-    // adapters, while the real Supabase builder always takes the paged path.
-    if (typeof query.range !== 'function' || page.length < pageSize) break;
+    if (typeof query.range !== "function" || page.length < pageSize) break;
   }
   return Ok(rows);
 }
-
-export class ConversationRepository {
+class ConversationRepository {
+  client;
+  batchSize;
   constructor(client, { batchSize = DEFAULT_BATCH_SIZE } = {}) {
     this.client = client;
     const parsed = Number(batchSize);
     this.batchSize = Number.isFinite(parsed) ? Math.min(500, Math.max(1, Math.trunc(parsed))) : DEFAULT_BATCH_SIZE;
   }
-
-
-  /**
-   * Resolve a single conversation only after confirming the requesting user's membership.
-   * This is an application-level access check; database RLS remains the security boundary.
-   */
+  /** Resolve a conversation only after confirming the requesting user's membership. */
   async getAccessibleConversation(conversationId, userId) {
-    if (!conversationId || !userId) {
-      return Err(new Error('Conversation lookup requires both conversation and user IDs.'));
-    }
-
-    const membership = await this.client.from('conversation_members')
-      .select('conversation_id')
-      .eq('conversation_id', conversationId)
-      .eq('user_id', userId)
-      .maybeSingle();
+    if (!conversationId || !userId) return Err(new Error("Conversation lookup requires both conversation and user IDs."));
+    const membership = await this.client.from("conversation_members").select("conversation_id").eq("conversation_id", conversationId).eq("user_id", userId).maybeSingle();
     if (membership.error) return Err(membership.error);
-    if (!membership.data) return Err(new Error('Переписка не найдена или нет доступа к ней.'));
-
-    const conversation = await this.client.from('conversations')
-      .select('id,type,title,description,created_at,last_message_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol')
-      .eq('id', conversationId)
-      .maybeSingle();
+    if (!membership.data) return Err(new Error("\u041F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0438\u043B\u0438 \u043D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u0430 \u043A \u043D\u0435\u0439."));
+    const conversation = await this.client.from("conversations").select("id,type,title,description,created_at,last_message_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol").eq("id", conversationId).maybeSingle();
     if (conversation.error) return Err(conversation.error);
-    if (!conversation.data) return Err(new Error('Переписка не найдена или нет доступа к ней.'));
+    if (!conversation.data) return Err(new Error("\u041F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0438\u043B\u0438 \u043D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u0430 \u043A \u043D\u0435\u0439."));
     return Ok(conversation.data);
   }
-
-  /**
-   * Membership-scoped conversation list for the chat sidebar.
-   * Returns conversations the user belongs to, newest first.
-   */
+  /** Membership-scoped conversation list for the chat sidebar. */
   async listForUser(userId) {
-    if (!userId) return Err(new Error('Conversation list requires an authenticated user.'));
-
-    // Membership lists can exceed PostgREST's default row cap. Read them
-    // in bounded pages so users with large chat histories do not silently
-    // lose older memberships from the sidebar.
+    if (!userId) return Err(new Error("Conversation list requires an authenticated user."));
     const [members, channelMemberships, ownedChannels] = await Promise.all([
-      selectAllPages(
-        () => this.client.from('conversation_members').select('conversation_id').eq('user_id', userId)
-          .order('conversation_id', { ascending: true }),
-        this.batchSize
-      ),
-      selectAllPages(
-        () => this.client.from('channel_members').select('channel_id').eq('user_id', userId)
-          .order('channel_id', { ascending: true }),
-        this.batchSize
-      ),
-      selectAllPages(
-        () => this.client.from('channels').select('id').eq('owner_id', userId)
-          .order('id', { ascending: true }),
-        this.batchSize
-      )
+      selectAllPages(() => this.client.from("conversation_members").select("conversation_id").eq("user_id", userId).order("conversation_id", { ascending: true }), this.batchSize),
+      selectAllPages(() => this.client.from("channel_members").select("channel_id").eq("user_id", userId).order("channel_id", { ascending: true }), this.batchSize),
+      selectAllPages(() => this.client.from("channels").select("id").eq("owner_id", userId).order("id", { ascending: true }), this.batchSize)
     ]);
     if (!members.ok) return members;
     if (!channelMemberships.ok) return channelMemberships;
     if (!ownedChannels.ok) return ownedChannels;
-
-    const ids = uniqueIds(members.value.map(row => row.conversation_id));
+    const ids = uniqueIds(members.value.map((row) => row.conversation_id));
     const channelIds = uniqueIds([
-      ...channelMemberships.value.map(row => row.channel_id),
-      ...ownedChannels.value.map(row => row.id)
+      ...channelMemberships.value.map((row) => row.channel_id),
+      ...ownedChannels.value.map((row) => row.id)
     ]);
-    // Latest channel posts are independent of membership metadata. Fetch them
-    // concurrently and in bounded batches so channels beyond the first 200
-    // still receive an activity preview without adding a sequential round trip.
-    const latestPostsPromise = channelIds.length
-      ? mapBatches(chunks(channelIds, Math.min(this.batchSize, 200)), batch =>
-        this.client.from('channel_posts')
-          .select('id,channel_id,body,image_path,created_at')
-          .in('channel_id', batch)
-          .order('created_at', { ascending: false })
-          .limit(Math.min(500, Math.max(50, batch.length * 3))))
-      : Promise.resolve([]);
+    const latestPostsPromise = channelIds.length ? mapBatches(chunks(channelIds, Math.min(this.batchSize, 200)), (batch) => this.client.from("channel_posts").select("id,channel_id,body,image_path,created_at").in("channel_id", batch).order("created_at", { ascending: false }).limit(Math.min(500, Math.max(50, batch.length * 3)))) : Promise.resolve([]);
     const [conversationResponses, channelResponses, latestPostsResponse] = await Promise.all([
-      mapBatches(chunks(ids, this.batchSize), batch => this.client.from('conversations')
-        .select('id,type,title,description,created_at,last_message_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol')
-        .in('id', batch).order('created_at', { ascending: false })),
-      mapBatches(chunks(channelIds, this.batchSize), batch => this.client.from('channels')
-        .select('id,title,description,username,is_public,created_at,avatar_path,e2e_mode')
-        .in('id', batch)),
+      mapBatches(chunks(ids, this.batchSize), (batch) => this.client.from("conversations").select("id,type,title,description,created_at,last_message_at,created_by,is_private,avatar_path,is_secret,e2e_mode,e2e_epoch,e2e_protocol").in("id", batch).order("created_at", { ascending: false })),
+      mapBatches(chunks(channelIds, this.batchSize), (batch) => this.client.from("channels").select("id,title,description,username,is_public,created_at,avatar_path,e2e_mode").in("id", batch)),
       latestPostsPromise
     ]);
-    const conversationError = conversationResponses.find(response => response?.error)?.error;
+    const conversationError = conversationResponses.find((response) => response?.error)?.error;
     if (conversationError) return Err(conversationError);
-    const channelError = channelResponses.find(response => response?.error)?.error;
+    const channelError = channelResponses.find((response) => response?.error)?.error;
     if (channelError) return Err(channelError);
-    const conversations = conversationResponses.flatMap(response => (response.data || []).map(conversation => ({
+    const conversations = conversationResponses.flatMap((response) => (response.data || []).map((conversation) => ({
       ...conversation,
       _rimLastMessageAt: conversation.last_message_at || conversation.created_at
     })));
-    // Channels retain their own membership, feed and open route.
-    conversations.push(...channelResponses.flatMap(response => (response.data || []).map(channel => ({
-      ...channel, type: 'channel', _rimEntityKind: 'channel', is_private: channel.is_public === false
+    conversations.push(...channelResponses.flatMap((response) => (response.data || []).map((channel) => ({
+      ...channel,
+      type: "channel",
+      _rimEntityKind: "channel",
+      is_private: channel.is_public === false
     }))));
-
-    const latestPostsError = latestPostsResponse.find(response => response?.error)?.error;
+    const latestPostsError = latestPostsResponse.find((response) => response?.error)?.error;
     if (latestPostsError) return Err(latestPostsError);
     if (channelIds.length) {
-      const latestByChannel = new Map();
+      const latestByChannel = /* @__PURE__ */ new Map();
       for (const response of latestPostsResponse) {
         for (const post of response.data || []) {
           const id = String(post.channel_id);
@@ -159,29 +99,23 @@ export class ConversationRepository {
         }
       }
       for (const channel of conversations) {
-        if (channel._rimEntityKind !== 'channel') continue;
+        if (channel._rimEntityKind !== "channel") continue;
         const latest = latestByChannel.get(String(channel.id));
         if (!latest) continue;
         channel._rimLastMessageAt = latest.created_at;
         channel._rimLastMessageId = latest.id;
-        channel._rimLastMessagePreview = String(latest.body || (latest.image_path ? 'Фото' : 'Публикация')).replace(/\s+/g, ' ').trim().slice(0, 100);
+        channel._rimLastMessagePreview = String(latest.body || (latest.image_path ? "\u0424\u043E\u0442\u043E" : "\u041F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u044F")).replace(/\s+/g, " ").trim().slice(0, 100);
       }
     }
-
     conversations.sort(compareConversationsByActivity);
     return Ok(conversations);
   }
-
   async getDirectPeers(conversationIds, currentUserId, { includePresence = true } = {}) {
     const ids = uniqueIds(conversationIds);
     if (!ids.length || !currentUserId) return Ok({});
-
-    // Keep PostgREST `in` filters bounded for users with large conversation lists.
-    // Sequential batches avoid turning one large request into a burst of concurrent queries.
-    const peerByConversation = new Map();
-    const memberResponses = await mapBatches(chunks(ids, this.batchSize), batch =>
-      this.client.from('conversation_members').select('conversation_id,user_id').in('conversation_id', batch));
-    const memberError = memberResponses.find(response => response?.error)?.error;
+    const peerByConversation = /* @__PURE__ */ new Map();
+    const memberResponses = await mapBatches(chunks(ids, this.batchSize), (batch) => this.client.from("conversation_members").select("conversation_id,user_id").in("conversation_id", batch));
+    const memberError = memberResponses.find((response) => response?.error)?.error;
     if (memberError) return Err(memberError);
     for (const members of memberResponses) {
       for (const row of members.data || []) {
@@ -190,33 +124,21 @@ export class ConversationRepository {
         if (!peerByConversation.has(conversationId)) peerByConversation.set(conversationId, String(row.user_id));
       }
     }
-
     const peerIds = uniqueIds([...peerByConversation.values()]);
     if (!peerIds.length) return Ok({});
-
-    const byId = new Map();
-    const profileResponses = await mapBatches(chunks(peerIds, this.batchSize), batch =>
-      this.client.from('profiles')
-        .select('id,username,display_name,avatar_url,avatar_path,name_color,cover_path,profile_visibility,show_online')
-        .in('id', batch));
-    const profileError = profileResponses.find(response => response?.error)?.error;
+    const byId = /* @__PURE__ */ new Map();
+    const profileResponses = await mapBatches(chunks(peerIds, this.batchSize), (batch) => this.client.from("profiles").select("id,username,display_name,avatar_url,avatar_path,name_color,cover_path,profile_visibility,show_online").in("id", batch));
+    const profileError = profileResponses.find((response) => response?.error)?.error;
     if (profileError) return Err(profileError);
     for (const profiles of profileResponses) {
       for (const profile of profiles.data || []) {
-        byId.set(String(profile.id), {
-          ...profile,
-          showOnline: profile.show_online === true,
-          last_seen_at: null
-        });
+        byId.set(String(profile.id), { ...profile, id: String(profile.id), showOnline: profile.show_online === true, last_seen_at: null });
       }
     }
-
-    // Presence is fetched separately and only for profiles that explicitly enabled it.
     if (includePresence) {
-      const visibleIds = [...byId.values()].filter(profile => profile.showOnline).map(profile => String(profile.id));
-      const presenceResponses = await mapBatches(chunks(visibleIds, this.batchSize), batch =>
-        this.client.from('profiles').select('id,last_seen_at').in('id', batch));
-      const presenceError = presenceResponses.find(response => response?.error)?.error;
+      const visibleIds = [...byId.values()].filter((profile) => profile.showOnline).map((profile) => String(profile.id));
+      const presenceResponses = await mapBatches(chunks(visibleIds, this.batchSize), (batch) => this.client.from("profiles").select("id,last_seen_at").in("id", batch));
+      const presenceError = presenceResponses.find((response) => response?.error)?.error;
       if (presenceError) return Err(presenceError);
       for (const presence of presenceResponses) {
         for (const row of presence.data || []) {
@@ -225,68 +147,51 @@ export class ConversationRepository {
         }
       }
     }
-
     const result = {};
     for (const [conversationId, peerId] of peerByConversation) result[conversationId] = byId.get(peerId) || null;
     return Ok(result);
   }
-
-
   async getReadStates(conversationIds, userId) {
     const ids = uniqueIds(conversationIds);
     if (!ids.length || !userId) return Ok([]);
     const rows = [];
     for (const batch of chunks(ids, this.batchSize)) {
-      const response = await this.client.from('conversation_read_state')
-        .select('conversation_id,last_read_at')
-        .eq('user_id', userId)
-        .in('conversation_id', batch);
+      const response = await this.client.from("conversation_read_state").select("conversation_id,last_read_at").eq("user_id", userId).in("conversation_id", batch);
       if (response.error) return Err(response.error);
-      rows.push(...(response.data || []));
+      rows.push(...response.data || []);
     }
     return Ok(rows);
   }
-
   async countUnreadMessages(conversationId, userId, lastReadAt = null) {
     if (!conversationId || !userId) return Ok(0);
-    let query = this.client.from('chat_messages').select('id', { count: 'exact', head: true })
-      .eq('conversation_id', conversationId)
-      .neq('sender_id', userId);
-    if (lastReadAt) query = query.gt('created_at', lastReadAt);
+    let query = this.client.from("chat_messages").select("id", { count: "exact", head: true }).eq("conversation_id", conversationId).neq("sender_id", userId);
+    if (lastReadAt) query = query.gt("created_at", lastReadAt);
     const response = await query;
     return response.error ? Err(response.error) : Ok(response.count || 0);
   }
-
   async getLatestMessage(conversationId) {
     if (!conversationId) return Ok(null);
-    const response = await this.client.from('chat_messages')
-      .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const response = await this.client.from("chat_messages").select("id,conversation_id,sender_id,body,image_path,sticker_id,created_at").eq("conversation_id", conversationId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
     return response.error ? Err(response.error) : Ok(response.data || null);
   }
-
   async markRead(payload) {
-    const response = await this.client.from('conversation_read_state')
-      .upsert(payload, { onConflict: 'user_id,conversation_id' });
+    const response = await this.client.from("conversation_read_state").upsert(payload, { onConflict: "user_id,conversation_id" });
     return response.error ? Err(response.error) : Ok(true);
   }
-
   async getPeerPresence(peerId) {
     if (!peerId) return Ok(null);
-    const response = await this.client.from('profiles').select('id,last_seen_at,show_online').eq('id', peerId).maybeSingle();
+    const response = await this.client.from("profiles").select("id,last_seen_at,show_online").eq("id", peerId).maybeSingle();
     if (response.error) return Err(response.error);
     const row = response.data;
     if (!row) return Ok(null);
-    return Ok({ showOnline: row.show_online === true, last_seen_at: row.show_online === true ? (row.last_seen_at || null) : null });
+    return Ok({ showOnline: row.show_online === true, last_seen_at: row.show_online === true ? row.last_seen_at || null : null });
   }
-
   async getDirectPeer(conversationId, currentUserId) {
     const result = await this.getDirectPeers([conversationId], currentUserId, { includePresence: true });
     if (!result.ok) return result;
     return Ok(result.value[String(conversationId)] || null);
   }
 }
+export {
+  ConversationRepository
+};
