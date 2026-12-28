@@ -54,7 +54,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export class GroupCommandService {
-  private readonly client: GroupSupabaseClient;
+  private readonly client: GroupSupabaseClient | undefined;
   private readonly getUser: GroupCommandServiceOptions['getUser'];
   private readonly getConversations: NonNullable<GroupCommandServiceOptions['getConversations']>;
   private readonly notify: NonNullable<GroupCommandServiceOptions['notify']>;
@@ -81,7 +81,7 @@ export class GroupCommandService {
     prompt = globalThis.prompt?.bind(globalThis),
     logger = null
   }: GroupCommandServiceOptions = {}) {
-    this.client = client as GroupSupabaseClient;
+    this.client = client;
     this.getUser = getUser;
     this.getConversations = getConversations;
     this.notify = notify;
@@ -93,6 +93,11 @@ export class GroupCommandService {
     this.confirm = confirm || (() => true);
     this.prompt = prompt || (() => null);
     this.logger = logger;
+  }
+
+  #requireClient(): GroupSupabaseClient {
+    if (!this.client) throw new Error('Supabase client is unavailable.');
+    return this.client;
   }
 
   async exclusive<T>(key: string, operation: () => Promise<Result<T>>): Promise<Result<T>> {
@@ -170,7 +175,7 @@ export class GroupCommandService {
         }
         const ext = (avatarFile.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
         avatarPath = `${user.value.id}/groups/${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await this.client.storage.from('avatars').upload(avatarPath, avatarFile, {
+        const { error: uploadError } = await this.#requireClient().storage.from('avatars').upload(avatarPath, avatarFile, {
           contentType: avatarFile.type,
           upsert: false
         });
@@ -180,14 +185,14 @@ export class GroupCommandService {
       const cleanupAvatar = async () => {
         if (!avatarPath) return;
         await this.#runUiEffect('create.avatar_cleanup', async () => {
-          const { error: cleanupError } = await this.client.storage.from('avatars').remove([avatarPath]);
+          const { error: cleanupError } = await this.#requireClient().storage.from('avatars').remove([avatarPath]);
           if (cleanupError) throw cleanupError;
         }, { path: avatarPath });
       };
 
       let created: GroupDatabaseResult;
       try {
-        created = await this.client.rpc('rim_create_group_chat_v2', {
+        created = await this.#requireClient().rpc('rim_create_group_chat_v2', {
           p_title: groupTitle,
           p_invited_users: ids,
           p_is_private: !isPublic,
@@ -226,7 +231,7 @@ export class GroupCommandService {
     if (!conversationId) return Err(new Error('Не указана группа.'));
 
     return this.exclusive(`group-join-public:${conversationId}`, async () => {
-      const { data, error } = await this.client.rpc('rim_group_join_public', {
+      const { data, error } = await this.#requireClient().rpc('rim_group_join_public', {
         p_conversation_id: conversationId
       });
       if (error) return Err(error);
@@ -251,7 +256,7 @@ export class GroupCommandService {
     }
 
     return this.exclusive(`group-save:${conversationId}`, async () => {
-      const { data, error } = await this.client.rpc('rim_group_update_settings', {
+      const { data, error } = await this.#requireClient().rpc('rim_group_update_settings', {
         p_conversation_id: conversationId,
         p_title: groupTitle,
         p_description: groupDescription,
@@ -280,7 +285,7 @@ export class GroupCommandService {
     if (!conversationId || !name) return Err(new Error('Введите @username.'));
 
     return this.exclusive(`group-add:${conversationId}:${name}`, async () => {
-      const { error } = await this.client.rpc('rim_group_add_member', {
+      const { error } = await this.#requireClient().rpc('rim_group_add_member', {
         p_conversation_id: conversationId,
         p_username: name
       });
@@ -297,7 +302,7 @@ export class GroupCommandService {
     if (!skipConfirm && !this.confirm('Удалить участника из группы?')) return Ok({ cancelled: true });
 
     return this.exclusive<boolean | { cancelled: true }>(`group-remove:${conversationId}:${userId}`, async () => {
-      const { error } = await this.client.rpc('rim_group_remove_member', {
+      const { error } = await this.#requireClient().rpc('rim_group_remove_member', {
         p_conversation_id: conversationId,
         p_user_id: userId
       });
@@ -314,7 +319,7 @@ export class GroupCommandService {
     const normalizedRole = normalizeMemberRole(role);
 
     return this.exclusive(`group-role:${conversationId}:${userId}`, async () => {
-      const { error } = await this.client.rpc('rim_group_set_member_role', {
+      const { error } = await this.#requireClient().rpc('rim_group_set_member_role', {
         p_conversation_id: conversationId,
         p_user_id: userId,
         p_role: normalizedRole
@@ -332,7 +337,7 @@ export class GroupCommandService {
     if (!skipConfirm && !this.confirm('Покинуть группу?')) return Ok({ cancelled: true });
 
     return this.exclusive<boolean | { cancelled: true }>(`group-leave:${conversationId}`, async () => {
-      const { error } = await this.client.rpc('rim_group_leave', { p_conversation_id: conversationId });
+      const { error } = await this.#requireClient().rpc('rim_group_leave', { p_conversation_id: conversationId });
       if (error) return Err(error);
       await this.#runUiEffect('leave.reload', () => this.reloadConversations(), { conversationId });
       return Ok(true);
@@ -351,20 +356,20 @@ export class GroupCommandService {
     return this.exclusive(`group-avatar:${conversationId}`, async () => {
       const ext = (file.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
       const path = `${user.value.id}/groups/${conversationId}/${crypto.randomUUID()}.${ext}`;
-      const { error: up } = await this.client.storage.from('avatars').upload(path, file, {
+      const { error: up } = await this.#requireClient().storage.from('avatars').upload(path, file, {
         contentType: file.type || 'image/jpeg',
         upsert: false
       });
       if (up) return Err(up);
 
       const cleanupUploadedAvatar = async () => this.#runUiEffect('avatar.cleanup', async () => {
-        const { error: cleanupError } = await this.client.storage.from('avatars').remove([path]);
+        const { error: cleanupError } = await this.#requireClient().storage.from('avatars').remove([path]);
         if (cleanupError) throw cleanupError;
       }, { conversationId, path });
 
       let current: GroupDatabaseResult;
       try {
-        current = await this.client.from('conversations')
+        current = await this.#requireClient().from('conversations')
           .select('title,description,is_private')
           .eq('id', conversationId)
           .single();
@@ -379,7 +384,7 @@ export class GroupCommandService {
 
       let updated: GroupDatabaseResult;
       try {
-        updated = await this.client.rpc('rim_group_update_settings', {
+        updated = await this.#requireClient().rpc('rim_group_update_settings', {
           p_conversation_id: conversationId,
           p_title: isRecord(current.data) && typeof current.data.title === 'string' ? current.data.title : 'Группа',
           p_description: isRecord(current.data) && typeof current.data.description === 'string' ? current.data.description : '',
@@ -412,7 +417,7 @@ export class GroupCommandService {
     if (!conversationId) return Err(new Error('Не указана группа.'));
 
     return this.exclusive(`group-invite:${conversationId}`, async () => {
-      const { data, error } = await this.client.rpc('rim_group_create_invite', {
+      const { data, error } = await this.#requireClient().rpc('rim_group_create_invite', {
         p_conversation_id: conversationId
       });
       if (error) return Err(error);
@@ -428,7 +433,7 @@ export class GroupCommandService {
     if (!skipConfirm && !this.confirm('Отозвать ссылку приглашения?')) return Ok({ cancelled: true });
 
     return this.exclusive<boolean | { cancelled: true }>(`group-invite-revoke:${conversationId}`, async () => {
-      const { error } = await this.client.rpc('rim_group_revoke_invite', {
+      const { error } = await this.#requireClient().rpc('rim_group_revoke_invite', {
         p_conversation_id: conversationId
       });
       if (error) return Err(error);
@@ -456,7 +461,7 @@ export class GroupCommandService {
         return Ok({ cancelled: true });
       }
 
-      const { error } = await this.client.rpc('rim_group_transfer_owner', {
+      const { error } = await this.#requireClient().rpc('rim_group_transfer_owner', {
         p_conversation_id: conversationId,
         p_new_owner_id: profile.id
       });
@@ -474,7 +479,7 @@ export class GroupCommandService {
     if (!value) return Ok({ cancelled: true });
 
     return this.exclusive(`group-join-invite:${value}`, async () => {
-      const { data, error } = await this.client.rpc('rim_group_join_invite', { p_code: value });
+      const { data, error } = await this.#requireClient().rpc('rim_group_join_invite', { p_code: value });
       if (error) return Err(error);
       await this.#runUiEffect('invite.join.reload', () => this.reloadConversations(), { conversationId: data || null });
       if (typeof data === 'string' && data) await this.#runUiEffect('invite.join.open', () => this.openConversation(data), { conversationId: data });
