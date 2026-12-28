@@ -15,7 +15,6 @@ class GroupDirectoryRepository {
   client;
   limit;
   constructor(client, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT } = {}) {
-    if (!client || typeof client.rpc !== "function") throw new TypeError("Group directory RPC client is required.");
     this.client = client;
     const parsed = Number(limit);
     this.limit = Number.isFinite(parsed) ? Math.min(DEFAULT_GROUP_DIRECTORY_LIMIT, Math.max(1, Math.trunc(parsed))) : DEFAULT_GROUP_DIRECTORY_LIMIT;
@@ -23,6 +22,7 @@ class GroupDirectoryRepository {
   async getDirectory(userId, { search = "", offset = 0 } = {}) {
     if (!String(userId ?? "").trim()) return Err(new Error("\u0414\u043B\u044F \u043A\u0430\u0442\u0430\u043B\u043E\u0433\u0430 \u0433\u0440\u0443\u043F\u043F \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0432\u0445\u043E\u0434 \u0432 \u0420\u0418\u041C."));
     try {
+      if (!this.client || typeof this.client.rpc !== "function") throw new Error("Group directory RPC client is unavailable.");
       const normalizedOffset = Math.min(MAX_GROUP_DIRECTORY_OFFSET, Math.max(0, Math.trunc(Number(offset) || 0)));
       const result = await this.client.rpc("rim_group_directory_list", {
         p_search: String(search || "").trim().slice(0, 120),
