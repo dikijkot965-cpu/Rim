@@ -13,10 +13,10 @@ When no confirmation adapter is available, the service returns the existing canc
 
 ## Consequences
 
-- Missing browser confirmation cannot silently authorize group leave or member removal.
+- Missing browser confirmation cannot silently authorize group leave, member removal, or administrator session revocation.
 - Existing RPC names, payloads, RLS authorization and UI contracts are unchanged.
 - Environments without a confirmation UI require an explicit, deliberate adapter or an intentional `skipConfirm` call.
 
 ## Verification
 
-The group command service regression suite now checks that both leave and member removal return a cancelled result and make zero RPC calls when confirmation is unavailable. CI must run the repository typecheck, generated-runtime parity check and group command tests before merge.
+The group and admin command service regression suites check that leave, member removal, and administrator session revocation return a cancelled result and make zero RPC calls when confirmation is unavailable. CI must run the repository typecheck, generated-runtime parity check and group command tests before merge.
