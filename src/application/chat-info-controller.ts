@@ -13,8 +13,8 @@ export interface ChatInfoClient {
   from(table: 'conversation_members' | 'profiles'): ChatInfoQuery<unknown>;
 }
 export interface ChatInfoConversation {
-  readonly id: string;
-  readonly type: 'direct' | 'group' | string;
+  declare readonly id: string;
+  declare readonly type: 'direct' | 'group' | string;
   readonly title?: string | null;
   readonly is_private?: boolean | null;
   readonly is_secret?: boolean | null;
@@ -41,7 +41,7 @@ export interface ChatInfoWindow {
   prompt?(message: string): string | null;
 }
 export interface ChatInfoControllerDependencies {
-  readonly client: ChatInfoClient;
+  declare readonly client: ChatInfoClient;
   readonly getUser?: () => ChatInfoUser | null;
   readonly getActiveConversation?: () => ChatInfoConversation | null;
   readonly getConversationList?: () => unknown;
@@ -69,18 +69,18 @@ function escapeHtml(value: unknown): string {
  * Visual markup intentionally matches the legacy openChatInfo modal.
  */
 export class ChatInfoController {
-  readonly client: ChatInfoClient;
-  readonly getUser: () => ChatInfoUser | null;
-  readonly getActiveConversation: () => ChatInfoConversation | null;
-  readonly getConversationList: () => unknown;
-  readonly getProfiles: ((userIds: readonly string[]) => Promise<Record<string, ChatInfoProfile> | null | undefined>) | null;
-  readonly conversationTitle: ((conversation: ChatInfoConversation) => string | null | undefined) | null;
-  readonly notify: (message: string) => void;
-  readonly showModal: (html: string) => unknown;
-  readonly window: ChatInfoWindow | null;
-  readonly logger: ChatInfoControllerDependencies['logger'];
-  readonly document: Document | undefined;
-  readonly handleAction: (event: Event) => void;
+  declare readonly client: ChatInfoClient;
+  declare readonly getUser: () => ChatInfoUser | null;
+  declare readonly getActiveConversation: () => ChatInfoConversation | null;
+  declare readonly getConversationList: () => unknown;
+  declare readonly getProfiles: ((userIds: readonly string[]) => Promise<Record<string, ChatInfoProfile> | null | undefined>) | null;
+  declare readonly conversationTitle: ((conversation: ChatInfoConversation) => string | null | undefined) | null;
+  declare readonly notify: (message: string) => void;
+  declare readonly showModal: (html: string) => unknown;
+  declare readonly window: ChatInfoWindow | null;
+  declare readonly logger: ChatInfoControllerDependencies['logger'];
+  declare readonly document: Document | undefined;
+  declare readonly handleAction: (event: Event) => void;
 
   constructor({
     client,
