@@ -1,33 +1,27 @@
-import { Err, Ok } from '../core/result.js';
-
+import { Err, Ok } from "../core/result.js";
 function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[ch]);
 }
-
-/**
- * Owns the chat-info modal: members list for the active conversation,
- * group add-member action, and the feature actions block (pinned + wallpaper).
- * Visual markup intentionally matches the legacy openChatInfo modal.
- */
-export class ChatInfoController {
+class ChatInfoController {
   constructor({
     client,
-    getUser,
+    getUser = () => null,
     getActiveConversation = () => null,
     getConversationList = () => null,
     getProfiles = null,
     conversationTitle = null,
-    notify = () => {},
+    notify = () => {
+    },
     showModal = null,
     windowRef = globalThis.window,
     logger = null
-  } = {}) {
+  }) {
     this.client = client;
     this.getUser = getUser;
     this.getActiveConversation = getActiveConversation;
@@ -39,177 +33,140 @@ export class ChatInfoController {
     this.window = windowRef;
     this.logger = logger;
     this.document = windowRef?.document || globalThis.document;
-    this.handleAction = event => {
-      const button = event.target?.closest?.('[data-rim-info-action]');
+    this.handleAction = (event) => {
+      const target = event.target;
+      const button = target?.closest?.("[data-rim-info-action]");
       if (!button) return;
       const action = button.dataset?.rimInfoAction;
-      if (action === 'profile') { this.window?.closeModal?.(); void this.window?.openUserProfile?.(button.dataset?.userId || ''); }
-      else if (action === 'add-member') { void this.addGroupMember(); }
-      else if (action === 'enable-group-e2e') {
+      if (action === "profile") {
         this.window?.closeModal?.();
-        this.window?.rimEnableE2EScope?.('group', button.dataset.conversationId || '');
-      } else if (action === 'verify-e2e') {
-        this.window?.closeModal?.(); this.window?.rimVerifyE2E?.();
-      } else if (action === 'pinned') {
-        this.window?.openPinnedMessages?.(); this.window?.closeModal?.();
-      } else if (action === 'wallpaper') {
-        this.window?.openPersonalWallpaper?.(); this.window?.closeModal?.();
-      } else if (action === 'close') { this.window?.closeModal?.(); }
+        void this.window?.openUserProfile?.(button.dataset?.userId || "");
+      } else if (action === "add-member") {
+        void this.addGroupMember();
+      } else if (action === "enable-group-e2e") {
+        this.window?.closeModal?.();
+        this.window?.rimEnableE2EScope?.("group", button.dataset.conversationId || "");
+      } else if (action === "verify-e2e") {
+        this.window?.closeModal?.();
+        this.window?.rimVerifyE2E?.();
+      } else if (action === "pinned") {
+        this.window?.openPinnedMessages?.();
+        this.window?.closeModal?.();
+      } else if (action === "wallpaper") {
+        this.window?.openPersonalWallpaper?.();
+        this.window?.closeModal?.();
+      } else if (action === "close") {
+        this.window?.closeModal?.();
+      }
     };
   }
-
   #title(conversation) {
-    if (typeof this.conversationTitle === 'function') {
+    if (typeof this.conversationTitle === "function") {
       try {
-        return this.conversationTitle(conversation) || 'Чат';
+        return this.conversationTitle(conversation) || "\u0427\u0430\u0442";
       } catch {
-        /* fall through */
       }
     }
-    return conversation?.title
-      || (conversation?.type === 'direct' ? 'Личная переписка' : 'Групповая беседа')
-      || 'Чат';
+    return conversation?.title || (conversation.type === "direct" ? "\u041B\u0438\u0447\u043D\u0430\u044F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430" : "\u0413\u0440\u0443\u043F\u043F\u043E\u0432\u0430\u044F \u0431\u0435\u0441\u0435\u0434\u0430") || "\u0427\u0430\u0442";
   }
-
   async #loadProfiles(userIds) {
-    if (typeof this.getProfiles === 'function') {
+    if (typeof this.getProfiles === "function") {
       try {
-        return (await this.getProfiles(userIds)) || {};
+        return await this.getProfiles(userIds) || {};
       } catch {
-        /* fall through to direct query */
       }
     }
-    if (!userIds?.length) return {};
-    const { data, error } = await this.client
-      .from('profiles')
-      .select('id,username,display_name')
-      .in('id', userIds);
+    if (!userIds.length) return {};
+    const { data, error } = await this.client.from("profiles").select("id,username,display_name").in("id", userIds);
     if (error) return {};
     const map = {};
-    for (const row of data || []) map[row.id] = row;
+    for (const row of data || []) {
+      if (row.id) map[row.id] = row;
+    }
     return map;
   }
-
   async open() {
     const conversation = this.getActiveConversation?.();
-    if (!conversation?.id) return Err(new Error('Нет активного чата.'));
-
-    const { data: members, error } = await this.client
-      .from('conversation_members')
-      .select('user_id')
-      .eq('conversation_id', conversation.id);
-
+    if (!conversation?.id) return Err(new Error("\u041D\u0435\u0442 \u0430\u043A\u0442\u0438\u0432\u043D\u043E\u0433\u043E \u0447\u0430\u0442\u0430."));
+    const { data: members, error } = await this.client.from("conversation_members").select("user_id").eq("conversation_id", conversation.id);
     if (error) {
-      this.notify?.(error.message || 'Не удалось загрузить участников');
+      this.notify?.(error.message || "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u043E\u0432");
       return Err(error);
     }
-
-    const profiles = await this.#loadProfiles((members || []).map(m => m.user_id));
-    // Opening a secret chat never waits for a peer-side accept/decline action.
-    // Membership is established at creation; the Signal device exchange is independent.
+    const profiles = await this.#loadProfiles((members || []).map((member) => member.user_id));
     const title = escapeHtml(this.#title(conversation));
-    const kind = conversation.type === 'group' ? 'Групповая беседа' : 'Личная переписка';
-    const rows = (members || []).map(m => {
-      const p = profiles[m.user_id] || {};
-      const name = escapeHtml(p.display_name || p.username || 'Участник');
-      const uname = escapeHtml(p.username || '—');
-      const glyph = escapeHtml((p.display_name || p.username || '?').slice(0, 1).toUpperCase());
-      return `<button class="rim-info-member rim-info-member-button" type="button" data-rim-info-action="profile" data-user-id="${escapeHtml(m.user_id)}" aria-label="Открыть профиль ${name}">
+    const kind = conversation.type === "group" ? "\u0413\u0440\u0443\u043F\u043F\u043E\u0432\u0430\u044F \u0431\u0435\u0441\u0435\u0434\u0430" : "\u041B\u0438\u0447\u043D\u0430\u044F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430";
+    const rows = (members || []).map((member) => {
+      const profile = profiles[member.user_id] || {};
+      const name = escapeHtml(profile.display_name || profile.username || "\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A");
+      const username = escapeHtml(profile.username || "\u2014");
+      const glyph = escapeHtml((profile.display_name || profile.username || "?").slice(0, 1).toUpperCase());
+      return `<button class="rim-info-member rim-info-member-button" type="button" data-rim-info-action="profile" data-user-id="${escapeHtml(member.user_id)}" aria-label="\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043F\u0440\u043E\u0444\u0438\u043B\u044C ${name}">
         <div class="rim-info-avatar">${glyph}</div>
         <div class="rim-info-member-copy">
           <div class="rim-info-member-name">${name}</div>
-          <div class="rim-info-member-user">@${uname}</div>
+          <div class="rim-info-member-user">@${username}</div>
         </div>
-        <span class="rim-info-member-chevron" aria-hidden="true">›</span>
+        <span class="rim-info-member-chevron" aria-hidden="true">\u203A</span>
       </button>`;
-    }).join('') || '<div class="empty-state">Участники не найдены.</div>';
-
-    const groupAction = conversation.type === 'group'
-      ? `<button class="action-btn rim-info-btn" type="button" data-rim-info-action="add-member">＋ Добавить участника</button>`
-      : '';
-    const groupE2ELabel = conversation.e2e_mode === 'required'
-      ? 'Проверить защищённую связь участников'
-      : conversation.e2e_mode === 'pending'
-        ? 'Завершить настройку E2E'
-        : 'Включить E2E';
-    const e2eAction = conversation.type === 'group' && conversation.is_private === true
-      ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="enable-group-e2e" data-conversation-id="' + escapeHtml(conversation.id) + '">' + groupE2ELabel + '</button>'
-      : conversation.type === 'direct' && conversation.is_secret === true && conversation.e2e_mode === 'required'
-        ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="verify-e2e">Проверить защищённую связь</button>'
-        : '';
-    const e2eInfo = conversation.type === 'group' && conversation.e2e_mode === 'pending'
-      ? '<div class="rim-info-e2e-note"><b>Настройка E2E не завершена</b><br>Отправка открытого текста и вложений заблокирована до завершения защищённой настройки для участников группы.</div>'
-      : conversation.type === 'direct' && conversation.is_secret === true && conversation.e2e_mode !== 'required'
-        ? '<div class="rim-info-e2e-note"><b>⚠ Состояние секретной переписки не подтверждено</b><br>Обязательное E2E не подтверждено. Отправка сообщений остаётся заблокированной; Открытый текст не используется.</div>'
-        : conversation.e2e_mode === 'required'
-          ? '<div class="rim-info-e2e-note"><b>E2E-шифрование обязательно</b><br>Сообщения отправляются через Signal в зашифрованном виде и не сохраняются как обычный текст. Дополнительная проверка связи устройств не требуется для отправки первого сообщения и не заменяет сверку криптографического отпечатка собеседника.</div>'
-          : '';
-
+    }).join("") || '<div class="empty-state">\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0438 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B.</div>';
+    const groupAction = conversation.type === "group" ? `<button class="action-btn rim-info-btn" type="button" data-rim-info-action="add-member">\uFF0B \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0430</button>` : "";
+    const groupE2ELabel = conversation.e2e_mode === "required" ? "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u0443\u044E \u0441\u0432\u044F\u0437\u044C \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u043E\u0432" : conversation.e2e_mode === "pending" ? "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0443 E2E" : "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C E2E";
+    const e2eAction = conversation.type === "group" && conversation.is_private === true ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="enable-group-e2e" data-conversation-id="' + escapeHtml(conversation.id) + '">' + groupE2ELabel + "</button>" : conversation.type === "direct" && conversation.is_secret === true && conversation.e2e_mode === "required" ? '<button class="action-btn rim-info-btn rim-info-e2e" type="button" data-rim-info-action="verify-e2e">\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u0443\u044E \u0441\u0432\u044F\u0437\u044C</button>' : "";
+    const e2eInfo = conversation.type === "group" && conversation.e2e_mode === "pending" ? '<div class="rim-info-e2e-note"><b>\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430 E2E \u043D\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0430</b><br>\u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u043E\u0433\u043E \u0442\u0435\u043A\u0441\u0442\u0430 \u0438 \u0432\u043B\u043E\u0436\u0435\u043D\u0438\u0439 \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D\u0430 \u0434\u043E \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0438\u044F \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0439 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0434\u043B\u044F \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u043E\u0432 \u0433\u0440\u0443\u043F\u043F\u044B.</div>' : conversation.type === "direct" && conversation.is_secret === true && conversation.e2e_mode !== "required" ? '<div class="rim-info-e2e-note"><b>\u26A0 \u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u043E\u0439 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438 \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u043E</b><br>\u041E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u043E\u0435 E2E \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u043E. \u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439; \u041E\u0442\u043A\u0440\u044B\u0442\u044B\u0439 \u0442\u0435\u043A\u0441\u0442 \u043D\u0435 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442\u0441\u044F.</div>' : conversation.e2e_mode === "required" ? '<div class="rim-info-e2e-note"><b>E2E-\u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u043E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u043E</b><br>\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u0447\u0435\u0440\u0435\u0437 Signal \u0432 \u0437\u0430\u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u043C \u0432\u0438\u0434\u0435 \u0438 \u043D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u043A\u0430\u043A \u043E\u0431\u044B\u0447\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442. \u0414\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u0430\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u0441\u0432\u044F\u0437\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432 \u043D\u0435 \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0434\u043B\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438 \u043F\u0435\u0440\u0432\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0438 \u043D\u0435 \u0437\u0430\u043C\u0435\u043D\u044F\u0435\u0442 \u0441\u0432\u0435\u0440\u043A\u0443 \u043A\u0440\u0438\u043F\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u0447\u0435\u0441\u043A\u043E\u0433\u043E \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0430 \u0441\u043E\u0431\u0435\u0441\u0435\u0434\u043D\u0438\u043A\u0430.</div>' : "";
     this.showModal(`
   <div class="rim-info-card">
     <div class="rim-info-hero">
-      <div class="rim-info-hero-avatar">${conversation.type === 'group' ? '♧' : '⚜'}</div>
+      <div class="rim-info-hero-avatar">${conversation.type === "group" ? "\u2667" : "\u269C"}</div>
       <h2 class="rim-info-title">${title}</h2>
-      <div class="rim-info-sub">${kind} · ${(members || []).length} уч.</div>
+      <div class="rim-info-sub">${kind} \xB7 ${(members || []).length} \u0443\u0447.</div>
     </div>
     ${e2eInfo}
-    <div class="rim-info-section-label">Участники</div>
+    <div class="rim-info-section-label">\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0438</div>
     <div class="rim-info-members">${rows}</div>
     <div class="rim-info-actions">
-      <button class="action-btn rim-info-btn" type="button" data-rim-info-action="pinned">📌 Закреплённые</button>
-      <button class="action-btn rim-info-btn" type="button" data-rim-info-action="wallpaper">🖼 Обои чата</button>
+      <button class="action-btn rim-info-btn" type="button" data-rim-info-action="pinned">\u{1F4CC} \u0417\u0430\u043A\u0440\u0435\u043F\u043B\u0451\u043D\u043D\u044B\u0435</button>
+      <button class="action-btn rim-info-btn" type="button" data-rim-info-action="wallpaper">\u{1F5BC} \u041E\u0431\u043E\u0438 \u0447\u0430\u0442\u0430</button>
       ${e2eAction}
       ${groupAction}
-      <button class="primary-btn rim-info-btn" type="button" data-rim-info-action="close">Закрыть</button>
+      <button class="primary-btn rim-info-btn" type="button" data-rim-info-action="close">\u0417\u0430\u043A\u0440\u044B\u0442\u044C</button>
     </div>
   </div>
     `);
-    const modalCard = this.document?.getElementById?.('modalRoot')?.querySelector?.('.rim-info-card')
-      || this.document?.querySelector?.('#modalRoot .rim-info-card');
-    modalCard?.addEventListener?.('click', this.handleAction);
-
-    this.logger?.info?.('chatInfo.opened', { conversationId: conversation.id, members: (members || []).length });
+    const modalCard = this.document?.getElementById?.("modalRoot")?.querySelector?.(".rim-info-card") || this.document?.querySelector?.("#modalRoot .rim-info-card");
+    modalCard?.addEventListener?.("click", this.handleAction);
+    this.logger?.info?.("chatInfo.opened", { conversationId: conversation.id, members: (members || []).length });
     return Ok({ conversationId: conversation.id, memberCount: (members || []).length });
   }
-
   async addGroupMember() {
     const conversation = this.getActiveConversation?.();
-    if (!conversation?.id || conversation.type !== 'group') {
-      return Err(new Error('Добавление доступно только в группе.'));
+    if (!conversation?.id || conversation.type !== "group") {
+      return Err(new Error("\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u0432 \u0433\u0440\u0443\u043F\u043F\u0435."));
     }
     const user = this.getUser?.();
-    if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
-
-    const raw = this.window?.prompt?.('Username нового участника:');
+    if (!user?.id) return Err(new Error("\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0432\u0445\u043E\u0434 \u0432 \u0420\u0418\u041C."));
+    const raw = this.window?.prompt?.("Username \u043D\u043E\u0432\u043E\u0433\u043E \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0430:");
     if (raw === null) return Ok({ cancelled: true });
-    const username = String(raw || '').trim().replace(/^@/, '');
+    const username = String(raw || "").trim().replace(/^@/, "");
     if (!username) return Ok({ cancelled: true });
-
-    const { data: profile, error } = await this.client
-      .from('profiles')
-      .select('id')
-      .eq('username', username)
-      .maybeSingle();
-
+    const { data: profile, error } = await this.client.from("profiles").select("id").eq("username", username).maybeSingle();
     if (error || !profile) {
-      this.notify?.('Пользователь не найден.');
-      return Err(error || new Error('Пользователь не найден.'));
+      this.notify?.("\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D.");
+      return Err(error || new Error("\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D."));
     }
-
-    const { error: addError } = await this.client
-      .from('conversation_members')
-      .insert({
-        conversation_id: conversation.id,
-        user_id: profile.id
-      });
-
+    const { error: addError } = await this.client.from("conversation_members").insert({
+      conversation_id: conversation.id,
+      user_id: profile.id
+    });
     if (addError) {
-      this.notify?.('Не удалось добавить участника: ' + (addError.message || ''));
+      this.notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0430: " + (addError.message || ""));
       return Err(addError);
     }
-
-    this.notify?.('Участник добавлен.');
+    this.notify?.("\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D.");
     await this.open();
     return Ok({ userId: profile.id });
   }
 }
+export {
+  ChatInfoController
+};
