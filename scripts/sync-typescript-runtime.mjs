@@ -109,7 +109,8 @@ const modules = [
   ['src/domain/music-track.ts', 'src/domain/music-track.js'],
   ['src/domain/music-statistics.ts', 'src/domain/music-statistics.js'],
   ['src/domain/marketplace-product.ts', 'src/domain/marketplace-product.js'],
-  ['src/domain/username-marketplace.ts', 'src/domain/username-marketplace.js']
+  ['src/domain/username-marketplace.ts', 'src/domain/username-marketplace.js'],
+  ['src/domain/central-bank-policy.ts', 'src/domain/central-bank-policy.js']
 ];
 
 let failed = false;
