@@ -248,7 +248,8 @@ test('group directory repository fails closed on string private flags and case-i
       { id: 'g1', title: 'Private string flag', is_private: 'true' },
       { id: 'g2', title: 'Secret numeric flag', is_secret: 1 },
       { id: 'g3', title: 'E2E uppercase', e2e_mode: 'REQUIRED' },
-      { id: 'g4', title: 'Public', is_member: true }
+      { id: 'g4', title: 'Public', is_member: true, is_private: 'false' },
+      { id: 'g5', title: 'Unknown visibility', is_private: 'maybe' }
     ]
   });
   const result = await new GroupDirectoryRepository(client).getDirectory('u1');
