@@ -2,13 +2,20 @@
 
 ## TypeScript migration snapshot — 2026-12-28
 
-- The runtime synchronization manifest registers **117 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 117 generated JavaScript ESM compatibility entrypoints and 77 JavaScript-only modules. Runtime TypeScript ownership is **60.3% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- The runtime synchronization manifest registers **122 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 122 generated JavaScript ESM compatibility entrypoints and 72 JavaScript-only modules. Runtime TypeScript ownership is **62.9% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
 - The banking application service and RPC-only repository now have typed commands for bank administration, deposit/loan products, applications and contract operations. The central-bank policy domain, application service and RPC-only Supabase repository also have typed contracts for rate decisions, liquidity operations and server-authorized RCB operations. Username-handle and general marketplace services/repositories are now typed, with canonical minor-unit price validation and strict product-attribute keys. Channel securities domain, authenticated service and RPC repository now have explicit equity/bond, order and Realtime contracts. The financial Ledger and exchange RPC adapter now implements the existing FinancialRepository port with typed payloads and Result errors. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - The Zladen bot lifecycle service and public group-directory RPC repository/controller now have typed Edge Function, storage, pagination, DOM, modal and visibility contracts. Installation requests are coalesced per authenticated user, telemetry failures cannot replace operation results, group visibility filtering fails closed for malformed private/secret/E2E flags, and directory request-sequence cancellation remains intact.
 - Existing JavaScript import specifiers remain stable. Migrated `.js` entrypoints are generated compatibility artifacts; corresponding `.ts` files are authoritative.
 - The migration remains incremental. The 77 JavaScript-only modules are not considered migrated, and large UI/composition boundaries are not converted by adding declaration-only wrappers.
+
+## Typed group administration and imperial session lifecycle — 2026-12-28
+
+- `group-command-service.ts` and `group-settings-controller.ts` provide strict TypeScript contracts for group creation, membership, settings, invitations, ownership transfer, avatar storage and delegated modal interactions while preserving the existing Supabase RPC and browser-global compatibility boundaries.
+- Group leave and member removal now fail closed when no confirmation adapter exists. The admin session-revocation command follows the same rule; callers must explicitly opt into bypass through the existing option.
+- `imperial-session-controller.ts` now owns the imperial role and notification projection. It safely handles a missing browser window, invalidates stale reads, resets authorization and badge state when the active account changes, and prevents a failed role lookup for a newly selected account from retaining the previous account's superadmin projection.
+- No SQL migrations, RLS policies, financial ledger behavior or E2E cryptographic protocol changes are included.
 
 ## Typed chat and navigation application services — 2026-12-26
 
@@ -305,3 +312,28 @@ RIN trigger processing follows the same least-read principle: the Edge Function 
 - Account identity is captured before asynchronous lookup/RPC work and revalidated before conversation reload/navigation. Idempotency keys include the initiating account, so one account's pending operation does not block another account's equivalent action.
 - A successful RPC response without a non-empty conversation ID is an error, not a successful no-op. Existing Supabase RPC names and argument shapes are unchanged.
 - These types describe trusted adapters only; Supabase authorization and runtime validation remain authoritative.
+
+
+## TypeScript group command boundary
+
+- `src/application/group-command-service.ts` is the authoritative strict TypeScript source for group creation, public/invite joins, group settings, membership changes, role updates, avatar storage, invite lifecycle and ownership transfer.
+- The service retains the existing Supabase RPC names, argument keys, `avatars` storage bucket and JavaScript ESM import path. The generated runtime is maintained by `scripts/sync-typescript-runtime.mjs`.
+- Supabase response payloads are treated as untrusted: profile rows, group identifiers and settings records are narrowed before their fields are read or passed to UI navigation.
+- Mutations remain serialized per operation key. Post-commit modal, refresh and logging failures do not turn a committed server mutation into an apparent failure that could trigger duplicate retries.
+- A missing Supabase client produces a controlled Result failure inside the operation boundary. No database schema, RLS policy, group RPC contract, Signal/E2E protocol or storage policy is changed.
+
+
+## TypeScript Zladen owner-settings boundary
+
+- `src/application/zladen-settings-controller.ts` owns the owner-only settings page, profile form binding, avatar preview lifecycle and profile-save interaction.
+- It consumes the typed `ZladenBotService` profile API rather than duplicating the system-bot Edge Function contract.
+- Profile fields returned by the service are narrowed before being assigned to DOM inputs; avatar previews use revocable object URLs and the existing 3 MiB/JPEG-PNG-WebP client-side selection guard.
+- The controller retains the existing Tools page, DOM selectors, CSS classes and JavaScript ESM compatibility path. No server, SQL, RLS or bot command behavior changes.
+
+
+## Imperial session authorization projection
+
+- `src/application/imperial-session-controller.ts` owns the current-account admin/role and notification-badge projection.
+- Role and notification reads have independent request generations and validate the captured user ID again before applying results; disposal invalidates both request streams.
+- Switching accounts clears admin role, member number and notification count from controller state and synchronizes the cleared values to `IMPERIAL_FEATURES`. Logging failures cannot change authorization or badge state.
+- Supabase remains authoritative for role access; this controller does not grant permissions or modify RLS.

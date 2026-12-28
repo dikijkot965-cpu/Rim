@@ -1068,3 +1068,21 @@
 - Fixed stale disposer ownership: disposing an older same-name registration can no longer remove its replacement.
 - Normalized non-finite timeout values and added runtime/type-level regression coverage.
 - No database, RLS, auth payload, token, or E2E protocol changes.
+
+
+## Iteration 269 — Group command service TypeScript boundary
+
+- Migrated the group command application service to strict TypeScript with explicit Supabase, storage, user, conversation, callback and result contracts.
+- Preserved group creation, membership/role changes, settings, avatar upload/cleanup, invite lifecycle, public/invite joins and ownership transfer RPC contracts.
+- Narrowed malformed profile, group and settings payloads before use; malformed join identifiers now fall back to the requested group ID rather than being forwarded to navigation.
+- Added a controlled missing-Supabase-client failure and runtime regression coverage for malformed response data.
+- Registered the TypeScript source in the generated JavaScript ESM runtime manifest and added compile-time service API coverage.
+- No SQL, RLS, E2E cryptography, or deployed infrastructure changes.
+
+- Migrated the Zladen owner-settings controller to strict TypeScript with explicit service, browser DOM, owner-check and navigation contracts; retained the existing UI selectors and generated JavaScript ESM entrypoint.
+- Narrowed owner-profile fields before DOM assignment and retained avatar preview URL revocation and file validation.
+
+- Hardened the Imperial session projection against account-switch leakage: stale role/badge reads are discarded and the previous account's member number is cleared from the browser global.
+
+- Migrated the Imperial Cabinet modal shell to strict TypeScript, preserving its existing feature routes and normalizing notification badge values before rendering.
+- Destructive group/admin actions now fail closed when no confirmation UI is available; explicit `skipConfirm` remains the deliberate bypass for trusted call sites.

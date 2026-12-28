@@ -48,3 +48,16 @@ test('setUserRole validates role and calls RPC', async () => {
   assert.equal(calls[0].name, 'rim_admin_update_user_role');
   assert.equal(calls[0].args.p_role, 'moderator');
 });
+
+test('revokeSession fails closed when confirmation UI is unavailable', async () => {
+  let rpcCalls = 0;
+  const service = new AdminCommandService({
+    client: { rpc: async () => { rpcCalls += 1; return { error: null }; } },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true,
+    confirm: undefined
+  });
+  const result = await service.revokeSession('session-1');
+  assert.deepEqual(result, { ok: true, value: { cancelled: true } });
+  assert.equal(rpcCalls, 0);
+});

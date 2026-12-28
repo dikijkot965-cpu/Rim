@@ -1,8 +1,18 @@
-/**
- * Owns imperial role / session feature flags used across admin and UI gates.
- * Does not own the full admin panel DOM — only the authorization projection.
- */
-export class ImperialSessionController {
+function errorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") return error.message;
+  return String(error);
+}
+class ImperialSessionController {
+  client;
+  getUser;
+  window;
+  logger;
+  state = { admin: false, role: null, memberNumber: null, notificationCount: 0 };
+  disposed = false;
+  roleRequestSequence = 0;
+  notificationRequestSequence = 0;
+  activeUserId = null;
   constructor({
     client,
     getUser,
@@ -13,29 +23,19 @@ export class ImperialSessionController {
     this.getUser = getUser;
     this.window = windowRef;
     this.logger = logger;
-    this.state = {
-      admin: false,
-      role: null,
-      memberNumber: null,
-      notificationCount: 0
-    };
-    this.disposed = false;
   }
-
   get features() {
     return { ...this.state };
   }
-
   isAdmin() {
     return this.state.admin === true;
   }
-
   isImperator() {
     return this.isAdmin();
   }
-
   #syncGlobals() {
-    const target = this.window?.IMPERIAL_FEATURES || (this.window.IMPERIAL_FEATURES = {
+    if (!this.window) return;
+    const target = this.window.IMPERIAL_FEATURES || (this.window.IMPERIAL_FEATURES = {
       admin: false,
       memberNumber: null,
       unreadCount: 0,
@@ -46,59 +46,75 @@ export class ImperialSessionController {
       achievementRows: []
     });
     target.admin = this.state.admin;
-    if (this.state.memberNumber != null) target.memberNumber = this.state.memberNumber;
+    target.memberNumber = this.state.memberNumber;
     target.notificationCount = this.state.notificationCount;
   }
-
+  #activateUser(userId) {
+    if (this.activeUserId === userId) return;
+    this.activeUserId = userId;
+    this.state.admin = false;
+    this.state.role = null;
+    this.state.memberNumber = null;
+    this.state.notificationCount = 0;
+    this.#syncGlobals();
+  }
+  #isCurrentRequest(sequence, userId, kind) {
+    const currentSequence = kind === "role" ? this.roleRequestSequence : this.notificationRequestSequence;
+    return !this.disposed && sequence === currentSequence && this.activeUserId === userId && this.getUser?.()?.id === userId;
+  }
+  #warn(event, error) {
+    try {
+      this.logger?.warn?.(event, { message: errorMessage(error) });
+    } catch {
+    }
+  }
   async loadRole() {
     if (this.disposed) return this.state;
+    const sequence = ++this.roleRequestSequence;
     const user = this.getUser?.();
-    if (!user?.id) {
-      this.state.admin = false;
-      this.state.role = null;
-      this.#syncGlobals();
-      return this.state;
-    }
-
+    this.#activateUser(user?.id || null);
+    if (!user?.id) return this.state;
     try {
-      const { data, error } = await this.client
-        .from('app_user_roles')
-        .select('role')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      if (!this.client) throw new Error("Supabase client is unavailable.");
+      const { data, error } = await this.client.from("app_user_roles").select("role").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
-      const role = data?.role || null;
+      if (!this.#isCurrentRequest(sequence, user.id, "role")) return this.state;
+      const row = typeof data === "object" && data !== null ? data : null;
+      const role = typeof row?.role === "string" ? row.role : null;
       this.state.role = role;
-      this.state.admin = role === 'superadmin';
+      this.state.admin = role === "superadmin";
       this.#syncGlobals();
       return this.state;
     } catch (error) {
-      this.logger?.warn?.('imperial.role.load.failed', { message: error?.message });
+      if (this.#isCurrentRequest(sequence, user.id, "role")) this.#warn("imperial.role.load.failed", error);
       return this.state;
     }
   }
-
   async loadNotificationBadge() {
     if (this.disposed) return 0;
+    const sequence = ++this.notificationRequestSequence;
     const user = this.getUser?.();
+    this.#activateUser(user?.id || null);
     if (!user?.id) return 0;
     try {
-      const { count, error } = await this.client
-        .from('app_notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('is_read', false);
+      if (!this.client) throw new Error("Supabase client is unavailable.");
+      const { count, error } = await this.client.from("app_notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false);
       if (error) throw error;
-      this.state.notificationCount = Number(count) || 0;
+      if (!this.#isCurrentRequest(sequence, user.id, "notification")) return this.state.notificationCount;
+      this.state.notificationCount = Number.isFinite(Number(count)) ? Math.max(0, Number(count)) : 0;
       this.#syncGlobals();
       return this.state.notificationCount;
     } catch (error) {
-      this.logger?.warn?.('imperial.notifications.count.failed', { message: error?.message });
+      if (this.#isCurrentRequest(sequence, user.id, "notification")) this.#warn("imperial.notifications.count.failed", error);
       return this.state.notificationCount;
     }
   }
-
   dispose() {
     this.disposed = true;
+    this.roleRequestSequence += 1;
+    this.notificationRequestSequence += 1;
   }
 }
+export {
+  ImperialSessionController
+};
