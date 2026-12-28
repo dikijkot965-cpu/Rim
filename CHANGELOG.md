@@ -1068,3 +1068,13 @@
 - Fixed stale disposer ownership: disposing an older same-name registration can no longer remove its replacement.
 - Normalized non-finite timeout values and added runtime/type-level regression coverage.
 - No database, RLS, auth payload, token, or E2E protocol changes.
+
+
+## Iteration 269 — Group command service TypeScript boundary
+
+- Migrated the group command application service to strict TypeScript with explicit Supabase, storage, user, conversation, callback and result contracts.
+- Preserved group creation, membership/role changes, settings, avatar upload/cleanup, invite lifecycle, public/invite joins and ownership transfer RPC contracts.
+- Narrowed malformed profile, group and settings payloads before use; malformed join identifiers now fall back to the requested group ID rather than being forwarded to navigation.
+- Added a controlled missing-Supabase-client failure and runtime regression coverage for malformed response data.
+- Registered the TypeScript source in the generated JavaScript ESM runtime manifest and added compile-time service API coverage.
+- No SQL, RLS, E2E cryptography, or deployed infrastructure changes.
