@@ -101,6 +101,7 @@ export class NavigationPagesController {
     container.querySelectorAll<HTMLButtonElement>('button[data-rim-nav]').forEach(node => {
       node.addEventListener('click', () => {
         const action = node.getAttribute('data-rim-nav');
+        if (!action) return;
         const candidate = this.window?.[action];
         const fn = typeof candidate === 'function' ? candidate as (...args: unknown[]) => unknown : null;
         if (typeof fn === 'function') {
