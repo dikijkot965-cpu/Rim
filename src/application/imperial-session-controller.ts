@@ -64,7 +64,7 @@ export class ImperialSessionController {
       channelWallpaperUrl: null, personalWallpaperUrl: null, bulletinRows: [], achievementRows: []
     });
     target.admin = this.state.admin;
-    if (this.state.memberNumber != null) target.memberNumber = this.state.memberNumber;
+    target.memberNumber = this.state.memberNumber;
     target.notificationCount = this.state.notificationCount;
   }
   #activateUser(userId: string | null): void {
@@ -72,6 +72,7 @@ export class ImperialSessionController {
     this.activeUserId = userId;
     this.state.admin = false;
     this.state.role = null;
+    this.state.memberNumber = null;
     this.state.notificationCount = 0;
     this.#syncGlobals();
   }
