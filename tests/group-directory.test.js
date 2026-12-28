@@ -273,3 +273,10 @@ test('public group renderer omits invalid creation timestamps instead of renderi
   const html = renderPublicGroupDirectory([{ id: 'g-invalid-date', title: 'Публичная группа', created_at: 'not-a-calendar-date' }]);
   assert.doesNotMatch(html, /Invalid Date/);
 });
+
+test('group directory repository can be composed before Supabase client availability', async () => {
+  const repository = new GroupDirectoryRepository(undefined);
+  const result = await repository.getDirectory('u1');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /RPC client is unavailable/);
+});
