@@ -128,7 +128,7 @@ export class GroupDirectoryController {
 
   constructor({
     repository, groupCommands = null, getUser, notify = () => {},
-    documentRef = globalThis.document, windowRef = globalThis.window, logger = null
+    documentRef = globalThis.document, windowRef = globalThis.window as unknown as GroupDirectoryWindow, logger = null
   }: GroupDirectoryControllerDependencies = {} as GroupDirectoryControllerDependencies) {
     if (!repository) throw new TypeError('Group directory repository is required.');
     this.repository = repository;
