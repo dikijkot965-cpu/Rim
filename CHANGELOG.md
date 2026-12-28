@@ -1083,3 +1083,6 @@
 - Narrowed owner-profile fields before DOM assignment and retained avatar preview URL revocation and file validation.
 
 - Hardened the Imperial session projection against account-switch leakage: stale role/badge reads are discarded and the previous account's member number is cleared from the browser global.
+
+- Migrated the Imperial Cabinet modal shell to strict TypeScript, preserving its existing feature routes and normalizing notification badge values before rendering.
+- Destructive group/admin actions now fail closed when no confirmation UI is available; explicit `skipConfirm` remains the deliberate bypass for trusted call sites.
