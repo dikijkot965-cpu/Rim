@@ -118,7 +118,10 @@ const modules = [
   ['src/application/username-market-service.ts', 'src/application/username-market-service.js'],
   ['src/infrastructure/supabase/username-market-repository.ts', 'src/infrastructure/supabase/username-market-repository.js'],
   ['src/application/marketplace-service.ts', 'src/application/marketplace-service.js'],
-  ['src/infrastructure/supabase/marketplace-repository.ts', 'src/infrastructure/supabase/marketplace-repository.js']
+  ['src/infrastructure/supabase/marketplace-repository.ts', 'src/infrastructure/supabase/marketplace-repository.js'],
+  ['src/domain/channel-securities.ts', 'src/domain/channel-securities.js'],
+  ['src/application/channel-securities-service.ts', 'src/application/channel-securities-service.js'],
+  ['src/infrastructure/supabase/channel-securities-repository.ts', 'src/infrastructure/supabase/channel-securities-repository.js']
 ];
 
 let failed = false;
