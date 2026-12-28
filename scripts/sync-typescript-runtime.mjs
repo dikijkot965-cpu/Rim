@@ -130,7 +130,8 @@ const modules = [
   ['src/application/group-settings-controller.ts', 'src/application/group-settings-controller.js'],
   ['src/application/imperial-cabinet-controller.ts', 'src/application/imperial-cabinet-controller.js'],
   ['src/application/imperial-session-controller.ts', 'src/application/imperial-session-controller.js'],
-  ['src/application/zladen-settings-controller.ts', 'src/application/zladen-settings-controller.js']
+  ['src/application/zladen-settings-controller.ts', 'src/application/zladen-settings-controller.js'],
+  ['src/application/admin-command-service.ts', 'src/application/admin-command-service.js']
 ];
 
 let failed = false;
