@@ -5,7 +5,7 @@
 
 ## Context
 
-Group membership removal and leaving a group are destructive mutations. The TypeScript group command service accepts an injectable confirmation adapter and uses the browser confirmation API by default. In non-browser environments, embedded WebViews, or restricted contexts where that API is unavailable, the prior fallback treated the action as confirmed.
+Group membership removal, leaving a group, and administrator session revocation are destructive mutations. The TypeScript group command service accepts an injectable confirmation adapter and uses the browser confirmation API by default. In non-browser environments, embedded WebViews, or restricted contexts where that API is unavailable, the prior fallback treated the action as confirmed.
 
 ## Decision
 
