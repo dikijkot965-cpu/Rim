@@ -1081,3 +1081,5 @@
 
 - Migrated the Zladen owner-settings controller to strict TypeScript with explicit service, browser DOM, owner-check and navigation contracts; retained the existing UI selectors and generated JavaScript ESM entrypoint.
 - Narrowed owner-profile fields before DOM assignment and retained avatar preview URL revocation and file validation.
+
+- Hardened the Imperial session projection against account-switch leakage: stale role/badge reads are discarded and the previous account's member number is cleared from the browser global.
