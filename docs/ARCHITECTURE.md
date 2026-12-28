@@ -2,8 +2,8 @@
 
 ## TypeScript migration snapshot — 2026-12-28
 
-- The runtime synchronization manifest registers **122 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 122 generated JavaScript ESM compatibility entrypoints and 72 JavaScript-only modules. Runtime TypeScript ownership is **62.9% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- The runtime synchronization manifest registers **123 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 123 generated JavaScript ESM compatibility entrypoints and 71 JavaScript-only modules. Runtime TypeScript ownership is **63.4% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
 - The banking application service and RPC-only repository now have typed commands for bank administration, deposit/loan products, applications and contract operations. The central-bank policy domain, application service and RPC-only Supabase repository also have typed contracts for rate decisions, liquidity operations and server-authorized RCB operations. Username-handle and general marketplace services/repositories are now typed, with canonical minor-unit price validation and strict product-attribute keys. Channel securities domain, authenticated service and RPC repository now have explicit equity/bond, order and Realtime contracts. The financial Ledger and exchange RPC adapter now implements the existing FinancialRepository port with typed payloads and Result errors. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - The Zladen bot lifecycle service and public group-directory RPC repository/controller now have typed Edge Function, storage, pagination, DOM, modal and visibility contracts. Installation requests are coalesced per authenticated user, telemetry failures cannot replace operation results, group visibility filtering fails closed for malformed private/secret/E2E flags, and directory request-sequence cancellation remains intact.
@@ -16,6 +16,16 @@
 - Group leave and member removal now fail closed when no confirmation adapter exists. The admin session-revocation command follows the same rule; callers must explicitly opt into bypass through the existing option.
 - `imperial-session-controller.ts` now owns the imperial role and notification projection. It safely handles a missing browser window, invalidates stale reads, resets authorization and badge state when the active account changes, and prevents a failed role lookup for a newly selected account from retaining the previous account's superadmin projection.
 - No SQL migrations, RLS policies, financial ledger behavior or E2E cryptographic protocol changes are included.
+
+
+## Typed administrative command boundary — 2026-12-28
+
+- `src/application/admin-command-service.ts` owns the typed application boundary for platform settings, role updates, user listing/search, ad campaigns, notification campaigns, notices, analytics and session revocation.
+- The Supabase adapter surface, query builder operations, storage operations, authenticated user identity and command inputs are explicit TypeScript contracts; response identifiers are narrowed before use.
+- Missing Supabase client state returns a controlled Result failure rather than throwing from the admin command boundary.
+- Notification campaign image uploads are cleaned up when the campaign row cannot be persisted, avoiding orphaned advertising objects.
+- Existing RPC names, table names, storage bucket, JavaScript ESM import path and fail-closed session-revocation confirmation are preserved.
+- No SQL, RLS, ledger or deployed-resource changes.
 
 ## Typed chat and navigation application services — 2026-12-26
 
