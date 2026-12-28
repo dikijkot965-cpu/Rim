@@ -76,6 +76,6 @@ test('Zladen installs through the authenticated system-bot Edge Function after i
   assert.match(app, /const ensureZladenChat = async/);
   assert.match(app, /if \(legacy\.getUser\(\)\?\.id\) void ensureZladenChat\(\)/);
   assert.match(app, /event === 'SIGNED_IN'\) void ensureZladenChat\(\)/);
-  assert.match(service, /this\.invoke\('install'\)/);
-  assert.match(service, /functions\?\.invoke\?\.\('rim-zladen'/);
+  assert.match(service, /this\.invoke\(['"]install['"]\)/);
+  assert.match(service, /functions\?\.invoke\?\.\(['"]rim-zladen['"]/);
 });
