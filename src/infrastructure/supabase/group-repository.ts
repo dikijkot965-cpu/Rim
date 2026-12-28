@@ -76,16 +76,14 @@ export class GroupRepository {
     if (!conversationId) return Err(new Error('Group settings require a conversation id.'));
     if (!userId) return Err(new Error('Group settings require an authenticated user.'));
 
-    const groupQuery = this.client.from('conversations')
-      .select('id,title,description,is_private,created_by,avatar_path,type,e2e_mode,e2e_epoch,e2e_protocol')
-      .eq('id', conversationId) as GroupQuery<GroupSettingsRow>;
-    const membershipQuery = this.client.from('conversation_members')
-      .select('user_id,role,joined_at')
-      .eq('conversation_id', conversationId)
-      .eq('user_id', userId) as GroupQuery<GroupMemberRow>;
     const [groupResult, ownMembershipResult] = await Promise.all([
-      groupQuery.single(),
-      membershipQuery.maybeSingle()
+      (this.client.from('conversations')
+        .select('id,title,description,is_private,created_by,avatar_path,type,e2e_mode,e2e_epoch,e2e_protocol')
+        .eq('id', conversationId) as GroupQuery<GroupSettingsRow>).single(),
+      (this.client.from('conversation_members')
+        .select('user_id,role,joined_at')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', userId) as GroupQuery<GroupMemberRow>).maybeSingle()
     ]);
 
     if (groupResult.error) return Err(groupResult.error);
@@ -119,11 +117,10 @@ export class GroupRepository {
     });
     if (inviteResult.error) return Err(inviteResult.error);
 
-    const membersQuery = this.client.from('conversation_members')
+    const membersResult = await (this.client.from('conversation_members')
       .select('user_id,role,joined_at')
       .eq('conversation_id', conversationId)
-      .order('joined_at', { ascending: true }) as GroupQuery<GroupMemberRow[]>;
-    const membersResult = await membersQuery;
+      .order('joined_at', { ascending: true }) as GroupQuery<GroupMemberRow[]>);
     if (membersResult.error) return Err(membersResult.error);
 
     const members = Array.isArray(membersResult.data) ? membersResult.data : [];
@@ -136,10 +133,9 @@ export class GroupRepository {
 
     let profiles: GroupProfileRow[] = [];
     if (memberIds.length) {
-      const profilesQuery = this.client.from('profiles')
+      const profilesResult = await (this.client.from('profiles')
         .select('id,username,display_name')
-        .in('id', memberIds) as GroupQuery<GroupProfileRow[]>;
-      const profilesResult = await profilesQuery;
+        .in('id', memberIds) as GroupQuery<GroupProfileRow[]>);
       if (profilesResult.error) return Err(profilesResult.error);
       profiles = Array.isArray(profilesResult.data) ? profilesResult.data : [];
     }
