@@ -69,6 +69,7 @@ const modules = [
   ['src/application/session-lifecycle-service.ts', 'src/application/session-lifecycle-service.js'],
   ['src/application/auth-form-controller.ts', 'src/application/auth-form-controller.js'],
   ['src/application/auth-entrypoint.ts', 'src/application/auth-entrypoint.js'],
+  ['src/application/telegram-auth-service.ts', 'src/application/telegram-auth-service.js'],
   ['src/application/direct-chat-service.ts', 'src/application/direct-chat-service.js'],
   ['src/application/compose-chat-service.ts', 'src/application/compose-chat-service.js'],
   ['src/application/report-service.ts', 'src/application/report-service.js'],

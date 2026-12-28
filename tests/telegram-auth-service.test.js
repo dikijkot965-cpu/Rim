@@ -178,3 +178,28 @@ test('Telegram link callback sends the current RIM bearer token and does not rep
   assert.equal(requestOptions.headers.authorization, 'Bearer current-rim-access-token');
   assert.equal(JSON.parse(requestOptions.body).mode, 'link'); assert.equal(verifyOtpCalls, 0);
 });
+
+
+test('Telegram callback releases its processing lock when browser URL cleanup throws', async () => {
+  const win = makeWindow('https://rim.example/index.html?code=auth-code-123456&state=expected-state');
+  win.sessionStorage.setItem(TELEGRAM_AUTH_STORAGE_KEY, JSON.stringify({
+    state: 'expected-state',
+    nonce: 'nonce-value-which-is-long-enough',
+    verifier: 'v'.repeat(48),
+    redirectUri: 'https://rim.example/index.html',
+    createdAt: Date.now()
+  }));
+  win.history.replaceState = () => { throw new Error('history cleanup unavailable'); };
+  const service = new TelegramAuthService({
+    client: { auth: {} },
+    windowRef: win,
+    fetchRef: async () => { throw new Error('backend must not be called'); }
+  });
+
+  const result = await service.handleCallback();
+  assert.equal(result.handled, true);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /history cleanup unavailable/);
+  assert.equal(service.processing, false);
+  assert.equal(win.sessionStorage.getItem(TELEGRAM_AUTH_STORAGE_KEY), null);
+});
