@@ -16,6 +16,7 @@ Move the authoritative implementation to strict TypeScript, preserve the public 
 - Server-side and test execution no longer fail when no browser window is available.
 - Stale role responses cannot grant or revoke the currently active user's admin projection.
 - Stale notification responses cannot overwrite a newer account's badge count.
+- Account switches clear the prior account's member-number projection from the browser global, preventing cross-account carry-over.
 - Existing browser globals and role semantics remain compatible.
 - No database, RLS, or authorization policy is changed; Supabase remains authoritative.
 
