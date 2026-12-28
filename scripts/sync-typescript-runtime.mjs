@@ -124,7 +124,8 @@ const modules = [
   ['src/infrastructure/supabase/channel-securities-repository.ts', 'src/infrastructure/supabase/channel-securities-repository.js'],
   ['src/infrastructure/supabase/financial-ledger-repository.ts', 'src/infrastructure/supabase/financial-ledger-repository.js'],
   ['src/application/zladen-bot-service.ts', 'src/application/zladen-bot-service.js'],
-  ['src/infrastructure/supabase/group-directory-repository.ts', 'src/infrastructure/supabase/group-directory-repository.js']
+  ['src/infrastructure/supabase/group-directory-repository.ts', 'src/infrastructure/supabase/group-directory-repository.js'],
+  ['src/application/group-directory-controller.ts', 'src/application/group-directory-controller.js']
 ];
 
 let failed = false;
