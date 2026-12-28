@@ -117,7 +117,7 @@ test('ZladenBotService coalesces installs per user without sharing another user 
   assert.equal(count, 2);
 });
 
-test.skip('ZladenBotService logging failures never replace the original operation error', async () => {
+test('ZladenBotService logging failures never replace the original operation error', async () => {
   const service = new ZladenBotService({
     client: { functions: { invoke: async () => { throw new Error('edge unavailable'); } } },
     getUser: () => ({ id: 'u1' }),
