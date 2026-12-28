@@ -106,3 +106,57 @@ test('notification campaign upload is removed when campaign persistence fails', 
   assert.equal(removed.length, 1);
   assert.match(removed[0], /^admin-1\/notifications\//);
 });
+
+test('sendNotice rejects a malformed profile identifier before invoking the RPC', async () => {
+  let rpcCalls = 0;
+  const service = new AdminCommandService({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: { id: 42 }, error: null })
+        };
+      },
+      rpc: async () => { rpcCalls += 1; return { data: null, error: null }; }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+  const result = await service.sendNotice({ username: 'target-user', title: 'Notice', body: 'Text' });
+  assert.equal(result.ok, false);
+  assert.equal(rpcCalls, 0);
+});
+
+test('notification campaign cleans uploaded media when insert returns no row and no error', async () => {
+  const removed = [];
+  const service = new AdminCommandService({
+    client: {
+      storage: {
+        from() {
+          return {
+            upload: async () => ({ error: null }),
+            getPublicUrl: path => ({ data: { publicUrl: 'https://cdn.example/' + path } }),
+            remove: async paths => { removed.push(...paths); return { error: null }; }
+          };
+        }
+      },
+      from() {
+        return {
+          insert() { return this; },
+          select() { return this; },
+          single: async () => ({ data: null, error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'admin-1' }),
+    canManage: () => true
+  });
+  const result = await service.createNotificationCampaign({
+    title: 'Notice',
+    body: 'Maintenance',
+    imageFile: { name: 'notice.png', type: 'image/png', size: 128 }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(removed.length, 1);
+});
