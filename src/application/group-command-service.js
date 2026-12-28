@@ -96,7 +96,7 @@ export class GroupCommandService {
     return this.exclusive('group-create', async () => {
       let ids = [];
       if (names.length) {
-        const { data, error } = await this.client
+        const { data, error } = await this.#requireClient()
           .from('profiles')
           .select('id,username')
           .in('username', names);
@@ -394,7 +394,7 @@ export class GroupCommandService {
     if (!name) return Ok({ cancelled: true });
 
     return this.exclusive(`group-transfer:${conversationId}`, async () => {
-      const { data: profile, error: pe } = await this.client
+      const { data: profile, error: pe } = await this.#requireClient()
         .from('profiles')
         .select('id,username')
         .eq('username', name)
