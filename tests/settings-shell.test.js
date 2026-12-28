@@ -86,3 +86,15 @@ test('settings bind only to the modal instance created by the latest open call',
   assert.equal(second.language.listeners.change instanceof Function, true, 'latest settings modal receives language handler');
   assert.equal(second.action.listeners.click instanceof Function, true, 'latest settings modal receives action handler');
 });
+
+
+test('settings shell safely renders without a browser document', () => {
+  const pages = [];
+  const controller = new SettingsShellController({
+    documentRef: undefined,
+    windowRef: {},
+    showModal: html => pages.push(html)
+  });
+  assert.doesNotThrow(() => controller.open());
+  assert.equal(pages.length, 1);
+});
