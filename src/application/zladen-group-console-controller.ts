@@ -263,7 +263,7 @@ export class ZladenGroupConsoleController {
       const stats: ConsoleAnalytics = result.data || {};
       const number = (value: unknown): string => new Intl.NumberFormat('ru-RU').format(Number(value) || 0);
       const date = (value: unknown): string => {
-        const timestamp = Date.parse(value || '');
+        const timestamp = Date.parse(String(value ?? ''));
         return Number.isFinite(timestamp)
           ? new Date(timestamp).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
           : '—';
@@ -313,7 +313,7 @@ export class ZladenGroupConsoleController {
   }
 
   async #click(event: Event): Promise<void> {
-    const button = (event.target as Element | null)?.closest<HTMLElement>('[data-zc]');
+    const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-zc]');
     if (!button || !this.root?.contains?.(button)) return;
     if (button.dataset.zc === 'close') {
       this.window?.closeModal?.();
@@ -364,7 +364,7 @@ export class ZladenGroupConsoleController {
     if (form.dataset?.submitting === 'true') return;
 
     form.dataset.submitting = 'true';
-    const submitButtons = Array.from(form.querySelectorAll?.('button[type="submit"]') || []);
+    const submitButtons = Array.from(form.querySelectorAll<HTMLButtonElement>('button[type="submit"]') || []);
     const previousDisabledStates = submitButtons.map(button => button.disabled);
     for (const button of submitButtons) button.disabled = true;
     form.setAttribute?.('aria-busy', 'true');
