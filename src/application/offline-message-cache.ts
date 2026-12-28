@@ -17,7 +17,7 @@ type CacheKeyRecord = {
 type CacheMessageRecord = {
   userId: string;
   conversationId: string;
-  iv: Uint8Array;
+  iv: ArrayBuffer;
   ciphertext: ArrayBuffer;
   count: number;
   aadVersion: number;
@@ -151,7 +151,7 @@ export class OfflineMessageCache {
     }
   }
 
-  async read(userId: string | number | null | undefined, conversation: unknown): Promise<unknown[]> {
+  async read(userId: string | number | null | undefined, conversation: OfflineCacheConversation | null | undefined): Promise<unknown[]> {
     // A conversation ID alone is not sufficient authorization to read this
     // cache: the caller must prove that the current conversation is ordinary
     // (non-E2E). This prevents stale plaintext cache entries from being
@@ -174,7 +174,7 @@ export class OfflineMessageCache {
       // displayed as belonging to a different conversation.
       const additionalData = new TextEncoder().encode(JSON.stringify([user, conversationId]));
       const plain = await this.crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: record.iv, additionalData },
+        { name: 'AES-GCM', iv: new Uint8Array(record.iv), additionalData },
         key,
         record.ciphertext
       );
@@ -193,7 +193,7 @@ export class OfflineMessageCache {
 
   async write(
     userId: string | number | null | undefined,
-    conversation: unknown,
+    conversation: OfflineCacheConversation | null | undefined,
     messages: readonly unknown[]
   ): Promise<boolean> {
     if (userId === null || userId === undefined || String(userId).length === 0
@@ -208,6 +208,7 @@ export class OfflineMessageCache {
       db = await openDatabase(this.indexedDB);
       const key = await this.getKey(db, user);
       const iv = this.crypto.getRandomValues(new Uint8Array(12));
+      const ivBuffer = iv.buffer.slice(iv.byteOffset, iv.byteOffset + iv.byteLength) as ArrayBuffer;
       const encoded = new TextEncoder().encode(JSON.stringify(rows));
       const additionalData = new TextEncoder().encode(JSON.stringify([user, conversationId]));
       const ciphertext = await this.crypto.subtle.encrypt(
@@ -220,7 +221,7 @@ export class OfflineMessageCache {
       tx.objectStore(MESSAGE_STORE).put({
         userId: user,
         conversationId,
-        iv,
+        iv: ivBuffer,
         ciphertext,
         count: rows.length,
         aadVersion: CACHE_AAD_VERSION,
