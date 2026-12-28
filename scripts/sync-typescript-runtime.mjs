@@ -110,7 +110,9 @@ const modules = [
   ['src/domain/music-statistics.ts', 'src/domain/music-statistics.js'],
   ['src/domain/marketplace-product.ts', 'src/domain/marketplace-product.js'],
   ['src/domain/username-marketplace.ts', 'src/domain/username-marketplace.js'],
-  ['src/domain/central-bank-policy.ts', 'src/domain/central-bank-policy.js']
+  ['src/domain/central-bank-policy.ts', 'src/domain/central-bank-policy.js'],
+  ['src/application/central-bank-policy-service.ts', 'src/application/central-bank-policy-service.js'],
+  ['src/infrastructure/supabase/central-bank-policy-repository.ts', 'src/infrastructure/supabase/central-bank-policy-repository.js']
 ];
 
 let failed = false;
