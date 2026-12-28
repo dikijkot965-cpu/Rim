@@ -1,3 +1,8 @@
+## TypeScript migration continuation — 2026-12-29
+
+- Migrated the read-only profile enrichment repository and manager-scoped group settings projection to strict TypeScript contracts. Query ports now describe Supabase thenables explicitly; returned profile, membership, and group projection shapes are typed.
+- Preserved the existing table projections, RPC authorization boundary, manager-only roster/invite loading, and JavaScript runtime compatibility files. Added profile repository regression coverage and compile-time contract checks.
+
 ## Unreleased
 
 - TypeScript: migrate Zladen bot lifecycle and public group-directory RPC adapters. Coalesce installation per authenticated user, isolate telemetry failures, and fail closed on malformed private/secret/E2E visibility flags.
