@@ -135,3 +135,25 @@ test('logging out clears the previous notification badge', async () => {
   assert.equal(controller.features.notificationCount, 0);
   assert.equal(windowRef.IMPERIAL_FEATURES.notificationCount, 0);
 });
+
+
+test('account switch clears the previous member number from imperial globals', async () => {
+  let currentUser = { id: 'u1' };
+  const windowRef = {};
+  const controller = new ImperialSessionController({
+    client: { from() { return {
+      select() { return this; },
+      eq() { return this; },
+      maybeSingle: async () => ({ data: { role: 'member' }, error: null })
+    }; } },
+    getUser: () => currentUser,
+    windowRef
+  });
+  await controller.loadRole();
+  windowRef.IMPERIAL_FEATURES.memberNumber = 'MEMBER-001';
+  currentUser = { id: 'u2' };
+  await controller.loadRole();
+  assert.equal(controller.features.memberNumber, null);
+  assert.equal(windowRef.IMPERIAL_FEATURES.memberNumber, null);
+  controller.dispose();
+});
