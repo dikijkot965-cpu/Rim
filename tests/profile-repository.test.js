@@ -10,7 +10,7 @@ function createClient({ rows = [], single = null, failure = null } = {}) {
       const state = { table, filters: [] };
       const query = {
         select(columns) { state.columns = columns; return this; },
-        in(column, values) { state.filters.push([column, values]); return Promise.resolve({ data: rows, error: failure }); },
+        in(column, values) { state.filters.push([column, values]); calls.push(state); return Promise.resolve({ data: rows, error: failure }); },
         eq(column, value) { state.filters.push([column, value]); return this; },
         maybeSingle() { calls.push(state); return Promise.resolve({ data: single, error: failure }); }
       };
