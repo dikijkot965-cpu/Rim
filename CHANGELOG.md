@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Security: require an explicit ordinary-conversation record before reading the encrypted offline message cache. ID-only reads are rejected so a stale cache entry cannot be displayed after a conversation changes to secret/E2E mode. Added regression tests proving rejected reads do not access IndexedDB.
+- Security: require an explicit ordinary-conversation record before reading the encrypted offline message cache. ID-only reads are rejected so a stale cache entry cannot be displayed after a conversation changes to secret/E2E mode. AES-GCM records now authenticate account and conversation identifiers, preventing ciphertext substitution across conversations; legacy unbound records are treated as cache misses. A late IndexedDB open success after an `onblocked` rejection is closed. Added regression coverage for all three cases.
 
 ## Unreleased — TypeScript financial accounts and holds
 
