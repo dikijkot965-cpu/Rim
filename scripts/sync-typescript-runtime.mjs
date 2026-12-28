@@ -142,7 +142,10 @@ const modules = [
   // Read-only profile/group projections and chat-info presentation controller.
   ['src/infrastructure/supabase/profile-repository.ts', 'src/infrastructure/supabase/profile-repository.js'],
   ['src/infrastructure/supabase/group-repository.ts', 'src/infrastructure/supabase/group-repository.js'],
-  ['src/application/chat-info-controller.ts', 'src/application/chat-info-controller.js']
+  ['src/application/chat-info-controller.ts', 'src/application/chat-info-controller.js'],
+  // Scoped MCP management service and settings UI controller.
+  ['src/application/mcp-connection-service.ts', 'src/application/mcp-connection-service.js'],
+  ['src/application/mcp-connection-controller.ts', 'src/application/mcp-connection-controller.js']
 ];
 
 let failed = false;
