@@ -26,13 +26,8 @@ void calculateEquityMarketValue({ priceMinorUnits: '2500', outstandingUnits: 100
 void assertChannelSecurityTradable(security, { channelActive: true, issuerVerified: true, marketActive: true });
 
 const rpc: ChannelSecuritiesRpcClient = {
-  rpc: async (_name, _args) => ({ data: [], error: null }),
-  channel: (_name) => ({
-    on: (_event, _filter, _callback) => ({ on: (_e, _f, _cb) => ({ on: () => { throw new Error(); }, subscribe: () => undefined }), subscribe: () => undefined }),
-    subscribe: () => undefined
-  }),
-  removeChannel: (_channel) => undefined
-};
+  rpc: async (_name, _args) => ({ data: [], error: null })
+}
 const repository = new ChannelSecuritiesRepository(rpc);
 const service = new ChannelSecuritiesService({ repository, getUser: () => ({ id: 'user-1' }) });
 const issuance: SecurityIssueInstrumentInput = {
