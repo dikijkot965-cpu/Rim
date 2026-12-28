@@ -55,7 +55,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function securityFlagIsTrue(value: unknown): boolean {
-  return value === true || value === 1 || (typeof value === 'string' && value.trim().toLowerCase() === 'true');
+  if (value == null || value === false || value === 0) return false;
+  if (typeof value === 'string') {
+    return !['', 'false', '0', 'f', 'no', 'off'].includes(value.trim().toLowerCase());
+  }
+  return true;
 }
 
 /**
