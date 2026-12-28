@@ -60,7 +60,7 @@ function escapeHtml(value: unknown): string {
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;'
-  })[ch] || ch);
+  })[ch]);
 }
 
 function errorMessage(error: DatabaseError, fallback: string): string {
@@ -137,7 +137,7 @@ export class ChatInfoController {
         /* fall through */
       }
     }
-    return conversation.title
+    return conversation?.title
       || (conversation.type === 'direct' ? 'Личная переписка' : 'Групповая беседа')
       || 'Чат';
   }
@@ -151,10 +151,9 @@ export class ChatInfoController {
       }
     }
     if (!userIds.length) return {};
-    const query = this.client.from('profiles')
+    const { data, error } = await (this.client.from('profiles')
       .select('id,username,display_name')
-      .in('id', userIds) as ChatInfoQuery<ChatInfoProfile[]>;
-    const { data, error } = await query;
+      .in('id', userIds) as ChatInfoQuery<ChatInfoProfile[]>);
     if (error) return {};
     const map: Record<string, ChatInfoProfile> = {};
     for (const row of data || []) {
@@ -167,23 +166,21 @@ export class ChatInfoController {
     const conversation = this.getActiveConversation?.();
     if (!conversation?.id) return Err(new Error('Нет активного чата.'));
 
-    const membersQuery = this.client.from('conversation_members')
+    const { data: members, error } = await (this.client.from('conversation_members')
       .select('user_id')
-      .eq('conversation_id', conversation.id) as ChatInfoQuery<ChatInfoMember[]>;
-    const { data: members, error } = await membersQuery;
+      .eq('conversation_id', conversation.id) as ChatInfoQuery<ChatInfoMember[]>);
 
     if (error) {
-      this.notify?.(errorMessage(error, 'Не удалось загрузить участников'));
+      this.notify?.(error.message || 'Не удалось загрузить участников');
       return Err(error);
     }
 
-    const memberRows = members || [];
-    const profiles = await this.#loadProfiles(memberRows.map(member => member.user_id));
+    const profiles = await this.#loadProfiles((members || []).map(member => member.user_id));
     // Opening a secret chat never waits for a peer-side accept/decline action.
     // Membership is established at creation; the Signal device exchange is independent.
     const title = escapeHtml(this.#title(conversation));
     const kind = conversation.type === 'group' ? 'Групповая беседа' : 'Личная переписка';
-    const rows = memberRows.map(member => {
+    const rows = (members || []).map(member => {
       const profile = profiles[member.user_id] || {};
       const name = escapeHtml(profile.display_name || profile.username || 'Участник');
       const username = escapeHtml(profile.username || '—');
@@ -224,7 +221,7 @@ export class ChatInfoController {
     <div class="rim-info-hero">
       <div class="rim-info-hero-avatar">${conversation.type === 'group' ? '♧' : '⚜'}</div>
       <h2 class="rim-info-title">${title}</h2>
-      <div class="rim-info-sub">${kind} · ${memberRows.length} уч.</div>
+      <div class="rim-info-sub">${kind} · ${(members || []).length} уч.</div>
     </div>
     ${e2eInfo}
     <div class="rim-info-section-label">Участники</div>
@@ -242,8 +239,8 @@ export class ChatInfoController {
       || this.document?.querySelector?.('#modalRoot .rim-info-card');
     modalCard?.addEventListener?.('click', this.handleAction);
 
-    this.logger?.info?.('chatInfo.opened', { conversationId: conversation.id, members: memberRows.length });
-    return Ok({ conversationId: conversation.id, memberCount: memberRows.length });
+    this.logger?.info?.('chatInfo.opened', { conversationId: conversation.id, members: (members || []).length });
+    return Ok({ conversationId: conversation.id, memberCount: (members || []).length });
   }
 
   async addGroupMember(): Promise<Result<{ cancelled: true } | { userId: string }>> {
@@ -255,29 +252,29 @@ export class ChatInfoController {
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
 
     const raw = this.window?.prompt?.('Username нового участника:');
-    if (raw === null || raw === undefined) return Ok({ cancelled: true });
+    if (raw === null) return Ok({ cancelled: true });
     const username = String(raw || '').trim().replace(/^@/, '');
     if (!username) return Ok({ cancelled: true });
 
-    const profileQuery = this.client.from('profiles')
+    const { data: profile, error } = await (this.client.from('profiles')
       .select('id')
       .eq('username', username)
-      .maybeSingle() as Promise<DatabaseResponse<{ readonly id: string }>>;
-    const { data: profile, error } = await profileQuery;
+      .maybeSingle() as Promise<DatabaseResponse<{ readonly id: string }>>);
 
     if (error || !profile) {
       this.notify?.('Пользователь не найден.');
       return Err(error || new Error('Пользователь не найден.'));
     }
 
-    const insertResult = await this.client.from('conversation_members')
+    const { error: addError } = await this.client.from('conversation_members')
       .insert({
         conversation_id: conversation.id,
         user_id: profile.id
       });
-    if (insertResult.error) {
-      this.notify?.('Не удалось добавить участника: ' + (insertResult.error.message || ''));
-      return Err(insertResult.error);
+
+    if (addError) {
+      this.notify?.('Не удалось добавить участника: ' + (addError.message || ''));
+      return Err(addError);
     }
 
     this.notify?.('Участник добавлен.');
