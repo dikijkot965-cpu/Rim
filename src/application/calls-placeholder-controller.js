@@ -1,7 +1,6 @@
-/**
- * Calls UI placeholder — no media server yet. Owns the page shell only.
- */
-export class CallsPlaceholderController {
+class CallsPlaceholderController {
+  window;
+  openPage;
   constructor({
     openPage = null,
     windowRef = globalThis.window
@@ -9,17 +8,19 @@ export class CallsPlaceholderController {
     this.window = windowRef;
     this.openPage = openPage || ((title, html) => this.window?.fullPage?.(title, html));
   }
-
   open() {
     this.openPage(
-      'Звонки и видеозвонки',
+      "\u0417\u0432\u043E\u043D\u043A\u0438 \u0438 \u0432\u0438\u0434\u0435\u043E\u0437\u0432\u043E\u043D\u043A\u0438",
       `<div class="card">
-        <h3>Связь нового поколения</h3>
-        <p class="muted">Голосовые и видеозвонки уже предусмотрены в интерфейсе РИМа. Подключение медиасервера, сигнализации вызова и разрешений устройства ещё предстоит выполнить.</p>
-        <div class="rim-call-card"><span class="call-icon">☎</span><div class="grow"><b>Голосовой звонок</b><div class="feature-small">Функция находится в разработке</div></div><span class="badge">Скоро</span></div>
-        <div class="rim-call-card"><span class="call-icon">▣</span><div class="grow"><b>Видеозвонок</b><div class="feature-small">Функция находится в разработке</div></div><span class="badge">Скоро</span></div>
-        <p class="feature-small">Мы готовим защищённое соединение и удобный интерфейс вызовов. Кнопки пока не начинают реальный звонок.</p>
+        <h3>\u0421\u0432\u044F\u0437\u044C \u043D\u043E\u0432\u043E\u0433\u043E \u043F\u043E\u043A\u043E\u043B\u0435\u043D\u0438\u044F</h3>
+        <p class="muted">\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0435 \u0438 \u0432\u0438\u0434\u0435\u043E\u0437\u0432\u043E\u043D\u043A\u0438 \u0443\u0436\u0435 \u043F\u0440\u0435\u0434\u0443\u0441\u043C\u043E\u0442\u0440\u0435\u043D\u044B \u0432 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0435 \u0420\u0418\u041C\u0430. \u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u043C\u0435\u0434\u0438\u0430\u0441\u0435\u0440\u0432\u0435\u0440\u0430, \u0441\u0438\u0433\u043D\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u0438 \u0432\u044B\u0437\u043E\u0432\u0430 \u0438 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0439 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0435\u0449\u0451 \u043F\u0440\u0435\u0434\u0441\u0442\u043E\u0438\u0442 \u0432\u044B\u043F\u043E\u043B\u043D\u0438\u0442\u044C.</p>
+        <div class="rim-call-card"><span class="call-icon">\u260E</span><div class="grow"><b>\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0439 \u0437\u0432\u043E\u043D\u043E\u043A</b><div class="feature-small">\u0424\u0443\u043D\u043A\u0446\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0441\u044F \u0432 \u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u043A\u0435</div></div><span class="badge">\u0421\u043A\u043E\u0440\u043E</span></div>
+        <div class="rim-call-card"><span class="call-icon">\u25A3</span><div class="grow"><b>\u0412\u0438\u0434\u0435\u043E\u0437\u0432\u043E\u043D\u043E\u043A</b><div class="feature-small">\u0424\u0443\u043D\u043A\u0446\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0441\u044F \u0432 \u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u043A\u0435</div></div><span class="badge">\u0421\u043A\u043E\u0440\u043E</span></div>
+        <p class="feature-small">\u041C\u044B \u0433\u043E\u0442\u043E\u0432\u0438\u043C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0438 \u0443\u0434\u043E\u0431\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u0432\u044B\u0437\u043E\u0432\u043E\u0432. \u041A\u043D\u043E\u043F\u043A\u0438 \u043F\u043E\u043A\u0430 \u043D\u0435 \u043D\u0430\u0447\u0438\u043D\u0430\u044E\u0442 \u0440\u0435\u0430\u043B\u044C\u043D\u044B\u0439 \u0437\u0432\u043E\u043D\u043E\u043A.</p>
       </div>`
     );
   }
 }
+export {
+  CallsPlaceholderController
+};
