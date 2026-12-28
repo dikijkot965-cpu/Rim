@@ -45,3 +45,53 @@ test('imperial features use the injected user port instead of window state', () 
   assert.match(source, /return this\.getUser\?\.\(\) \|\| null/);
   assert.doesNotMatch(source, /this\.window\?\.currentUser/);
 });
+
+test('imperial globals binding safely no-ops without a browser window', () => {
+  const controller = new ImperialFeaturesController({ windowRef: null });
+  assert.equal(controller.bindGlobals(), false);
+});
+
+test('imperial bulletin moderation rejects unsupported statuses before database mutation', async () => {
+  let writes = 0;
+  let message = '';
+  const controller = new ImperialFeaturesController({
+    client: { from() { writes += 1; return {}; } },
+    isImperator: () => true,
+    notify: value => { message = value; },
+    windowRef: null
+  });
+  await controller.moderateBulletin('post-1', 'pending');
+  assert.equal(writes, 0);
+  assert.match(message, /Некорректные параметры модерации/);
+});
+
+test('imperial bulletin board narrows malformed rows and escapes untrusted content', async () => {
+  let html = '';
+  const controller = new ImperialFeaturesController({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          order() { return this; },
+          limit: async () => ({
+            data: [
+              { id: 'post-1', title: '<img src=x>', body: '<script>bad()</script>', status: 'pending', author_id: 'u1', created_at: 'invalid-date' },
+              null,
+              'not-a-row'
+            ],
+            error: null
+          })
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    showModal: value => { html = value; },
+    windowRef: null
+  });
+  await controller.openBulletinBoard();
+  assert.match(html, /&lt;img src=x&gt;/);
+  assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<img src=x>/);
+  assert.doesNotMatch(html, /<script>bad/);
+  assert.match(html, /— · На модерации/);
+});
