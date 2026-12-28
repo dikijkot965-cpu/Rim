@@ -1095,3 +1095,10 @@
 - Resolved the authenticated user and Supabase client into a validated admin context; malformed campaign IDs and profile IDs are rejected before dependent writes or RPC calls.
 - Added regression coverage for malformed campaign identifiers, missing client and failed-closed session revocation.
 - No database, RLS, ledger or deployed-resource changes.
+
+
+## Imperial cabinet features TypeScript boundary
+
+- Migrated the imperial bulletin, notifications, achievements and member-card controller to strict TypeScript with explicit Supabase query, user, browser and modal contracts.
+- Added safe non-browser global binding, malformed row narrowing, invalid-date fallback and allowlisted bulletin moderation transitions.
+- Preserved existing tables, UI selectors, delegated modal actions and JavaScript ESM compatibility.
