@@ -93,7 +93,7 @@ export class ShellModalController {
       }
       queueMicrotask(() => {
         try {
-          (returnToSettings as () => void)();
+          returnToSettings();
         } catch (error) {
           console.warn('[RIM settings] return navigation failed', error);
         }
