@@ -3,6 +3,7 @@ import { compareConversationsByActivity } from '../../domain/conversation.js';
 
 type Row = Record<string, any>;
 type QueryResponse<T = Row[]> = { data: T | null; error: any; count?: number | null };
+/** Supabase query builders are thenables; they are not native Promise instances. */
 type Query<T = Row[]> = PromiseLike<QueryResponse<T>> & {
   select(columns: string, options?: Row): Query<T>;
   eq(column: string, value: unknown): Query<T>;
