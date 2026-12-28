@@ -23,7 +23,7 @@ export interface MCPConnectionControllerService {
 }
 interface MCPElement {
   readonly dataset?: DOMStringMap;
-  readonly textContent?: string | null;
+  textContent?: string | null;
   innerHTML: string;
   hidden?: boolean;
   disabled?: boolean;
