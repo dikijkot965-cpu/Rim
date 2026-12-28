@@ -50,7 +50,7 @@ test('bond coupons use exact day-count arithmetic and half-even rounding',()=>{
   }),/period/i);
 });
 
-test.skip('bond maturity rejects calendar rollover dates',()=>{
+test('bond maturity rejects calendar rollover dates',()=>{
   const input={
     type:'bond',channelId:'c1',issuerUserId:'u1',code:'RIMBD02',name:'Channel Bond',
     totalUnits:'100',quoteCurrencyCode:'LUNA',initialPriceMinorUnits:'1000',
