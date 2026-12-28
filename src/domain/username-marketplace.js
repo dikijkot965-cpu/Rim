@@ -13,7 +13,6 @@ const positivePrice = value => {
   return amount;
 };
 
-/** A listing transfers a handle assignment only, never account credentials or ownership. */
 export function createUsernameListing(input = {}) {
   const checked = validateUsername(input.username);
   if (!checked.ok) throw new TypeError(checked.error);
