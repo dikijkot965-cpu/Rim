@@ -132,7 +132,9 @@ const modules = [
   ['src/application/imperial-session-controller.ts', 'src/application/imperial-session-controller.js'],
   ['src/application/zladen-settings-controller.ts', 'src/application/zladen-settings-controller.js'],
   ['src/application/admin-command-service.ts', 'src/application/admin-command-service.js'],
-  ['src/application/imperial-features-controller.ts', 'src/application/imperial-features-controller.js']
+  ['src/application/imperial-features-controller.ts', 'src/application/imperial-features-controller.js'],
+  ['src/application/calls-placeholder-controller.ts', 'src/application/calls-placeholder-controller.js'],
+  ['src/application/shell-modal-controller.ts', 'src/application/shell-modal-controller.js']
 ];
 
 let failed = false;
