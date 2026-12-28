@@ -35,7 +35,7 @@ export interface AuthenticatedPolicyUser {
 
 export interface CentralBankPolicyServiceDependencies {
   readonly repository: CentralBankPolicyRepositoryPort;
-  readonly getUser: () => Promise<AuthenticatedPolicyUser | null | undefined>;
+  readonly getUser: () => AuthenticatedPolicyUser | null | undefined | PromiseLike<AuthenticatedPolicyUser | null | undefined>;
 }
 
 export type PolicyOperationResult<T> =
