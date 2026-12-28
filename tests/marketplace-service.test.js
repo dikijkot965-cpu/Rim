@@ -7,7 +7,7 @@ const makeService=(overrides={})=>{const calls=[];const repository=new Proxy({},
 
 test('marketplace service requires authentication',async()=>{const {service}=makeService({getUser:()=>null});const result=await service.listProducts();assert.equal(result.ok,false);assert.match(result.error.message,/Authentication/);});
 test('product drafts validate category, integer minor units, images and attributes',async()=>{const {service,calls}=makeService();const result=await service.createProduct({category:'books',name:'A useful book',description:'A sufficiently detailed product description',currencyCode:'RUB-RIM',priceMinorUnits:'1250',stockQuantity:4,images:['https://cdn.example.test/book.png'],attributes:{pages:240}});assert.equal(result.ok,true);assert.equal(calls[0][0],'createProduct');assert.equal(calls[0][1].priceMinorUnits,'1250');assert.equal(calls[0][1].attributes.pages,'240');});
-test.skip('product prices require canonical decimal minor-unit strings and attributes reject prototype keys',async()=>{
+test('product prices require canonical decimal minor-unit strings and attributes reject prototype keys',async()=>{
  const {service,calls}=makeService();
  const base={category:'books',name:'A useful book',description:'A sufficiently detailed product description',currencyCode:'RUB-RIM',stockQuantity:4,images:['https://cdn.example.test/book.png']};
  for(const priceMinorUnits of ['0x10','+100',' 100 ','01','10.5',Number.MAX_SAFE_INTEGER+1]){
