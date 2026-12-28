@@ -93,3 +93,37 @@ test('ZladenBotService accepts only object results from successful envelopes', a
   assert.equal(result.ok, true);
   assert.deepEqual(result.value, { username: 'zladen_bot' });
 });
+
+
+test('ZladenBotService coalesces installs per user without sharing another user session result', async () => {
+  let userId = 'u1';
+  let count = 0;
+  const client = {
+    functions: {
+      invoke: async () => {
+        count++;
+        await new Promise(resolve => setTimeout(resolve, 5));
+        return { data: { ok: true, result: { installed: true } }, error: null };
+      }
+    }
+  };
+  const service = new ZladenBotService({ client, getUser: () => ({ id: userId }) });
+  const firstUserInstall = service.install();
+  userId = 'u2';
+  const secondUserInstall = service.install();
+  const secondUserDuplicate = service.install();
+  const results = await Promise.all([firstUserInstall, secondUserInstall, secondUserDuplicate]);
+  assert.equal(results.every(result => result.ok), true);
+  assert.equal(count, 2);
+});
+
+test('ZladenBotService logging failures never replace the original operation error', async () => {
+  const service = new ZladenBotService({
+    client: { functions: { invoke: async () => { throw new Error('edge unavailable'); } } },
+    getUser: () => ({ id: 'u1' }),
+    logger: { warn() { throw new Error('logger unavailable'); } }
+  });
+  const result = await service.install();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /edge unavailable/);
+});
