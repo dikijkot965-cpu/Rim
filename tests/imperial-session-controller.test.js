@@ -124,7 +124,6 @@ test('logging out clears the previous notification badge', async () => {
     getUser: () => currentUser,
     windowRef
   });
-  const originalFrom = controller.client.from;
   controller.client.from = () => ({
     select() { return this; },
     eq() { return this; },
