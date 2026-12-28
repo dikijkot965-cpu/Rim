@@ -7,7 +7,18 @@ export interface ZladenJoinTriggerCommandInput { readonly name: string; readonly
 export interface ZladenConsoleUser { readonly id?: string | number | null; }
 export interface ZladenConsoleGroup { readonly id?: string | number; readonly type?: string; readonly title?: string | null; readonly created_by?: string | number | null; readonly e2e_mode?: string | null; readonly is_secret?: boolean; readonly [key: string]: any; }
 export interface ZladenConsoleWindow { showModal?(html: string): void; closeModal?(): void; rimGroupAddZladen?(conversationId: string | number): Promise<{ readonly ok?: boolean } | null | undefined>; openConversation?(conversationId: string | number): Promise<unknown> | unknown; loadMessages?(): Promise<unknown> | unknown; }
-export interface ZladenConsoleOptions { readonly client?: any; readonly getUser?: () => ZladenConsoleUser | null | undefined; readonly zladenService?: { getPublicProfile?: () => Promise<{ readonly ok?: boolean; readonly value?: { readonly username?: string | null } | null }> } | null; readonly notify?: (message: string) => void; readonly documentRef?: Pick<Document, 'querySelector'>; readonly windowRef?: ZladenConsoleWindow; readonly logger?: { warn?: (event: string, details?: Record<string, unknown>) => void } | null; }
+export interface ZladenConsoleQueryResult<T = Record<string, any>> { readonly data: T | null; readonly error: { readonly message?: string } | null; }
+export interface ZladenConsoleQueryBuilder {
+  select(columns: string): ZladenConsoleQueryBuilder;
+  eq(column: string, value: unknown): ZladenConsoleQueryBuilder;
+  maybeSingle(): Promise<ZladenConsoleQueryResult>;
+  insert(values: Record<string, unknown>): ZladenConsoleQueryBuilder;
+}
+export interface ZladenConsoleClient {
+  from(table: string): ZladenConsoleQueryBuilder;
+  rpc(name: string, args: Record<string, unknown>): Promise<ZladenConsoleQueryResult<ConsoleAnalytics>>;
+}
+export interface ZladenConsoleOptions { readonly client?: ZladenConsoleClient; readonly getUser?: () => ZladenConsoleUser | null | undefined; readonly zladenService?: { getPublicProfile?: () => Promise<{ readonly ok?: boolean; readonly value?: { readonly username?: string | null } | null }> } | null; readonly notify?: (message: string) => void; readonly documentRef?: Pick<Document, 'querySelector'>; readonly windowRef?: ZladenConsoleWindow; readonly logger?: { warn?: (event: string, details?: Record<string, unknown>) => void } | null; }
 type ConsoleForm = HTMLFormElement & { dataset: DOMStringMap & { zcf?: string; submitting?: string } };
 type ConsoleAnalytics = Record<string, any>;
 function errorMessage(error: unknown): string {
@@ -90,7 +101,7 @@ export function buildZladenJoinTriggerCommand({ name, text }: ZladenJoinTriggerC
 }
 
 export class ZladenGroupConsoleController {
-  private readonly client: any;
+  private readonly client: ZladenConsoleClient;
   private readonly getUser: ZladenConsoleOptions['getUser'];
   private readonly zladenService: ZladenConsoleOptions['zladenService'];
   private readonly notify: NonNullable<ZladenConsoleOptions['notify']>;
@@ -105,7 +116,7 @@ export class ZladenGroupConsoleController {
   readonly onSubmit: (event: Event) => void;
 
   constructor({ client, getUser, zladenService = null, notify = () => {}, documentRef = globalThis.document, windowRef = globalThis.window as unknown as ZladenConsoleWindow, logger = null }: ZladenConsoleOptions = {}) {
-    this.client = client;
+    this.client = client as ZladenConsoleClient;
     this.getUser = getUser;
     this.zladenService = zladenService;
     this.notify = notify;
