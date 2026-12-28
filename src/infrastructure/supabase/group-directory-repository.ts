@@ -13,7 +13,7 @@ export interface GroupDirectoryAvatarRecord {
   readonly signedUrl?: string | null;
 }
 export interface GroupDirectoryAvatarBucket {
-  createSignedUrls(paths: readonly string[], expiresIn: number): PromiseLike<{
+  createSignedUrls(paths: string[], expiresIn: number): PromiseLike<{
     readonly data: readonly GroupDirectoryAvatarRecord[] | null;
     readonly error: unknown;
   }>;
