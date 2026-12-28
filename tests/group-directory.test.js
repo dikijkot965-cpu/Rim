@@ -240,3 +240,30 @@ test('public group directory refuses actions after disposal and handles stale lo
   controller.dispose();
   assert.equal(await controller.handleClick({ target: { closest: () => ({ dataset: { rgdAction: 'open', groupId: 'g1' } }) } }), false);
 });
+
+
+test('group directory repository fails closed on string private flags and case-insensitive E2E modes', async () => {
+  const client = queryClient({
+    groups: [
+      { id: 'g1', title: 'Private string flag', is_private: 'true' },
+      { id: 'g2', title: 'Secret numeric flag', is_secret: 1 },
+      { id: 'g3', title: 'E2E uppercase', e2e_mode: 'REQUIRED' },
+      { id: 'g4', title: 'Public', is_member: true }
+    ]
+  });
+  const result = await new GroupDirectoryRepository(client).getDirectory('u1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.groups.map(group => group.id), ['g4']);
+  assert.deepEqual(result.value.joinedGroupIds, ['g4']);
+  const blankUser = await new GroupDirectoryRepository(queryClient()).getDirectory('   ');
+  assert.equal(blankUser.ok, false);
+});
+
+test('group directory remains available when optional avatar signing fails', async () => {
+  const client = queryClient({ groups: [{ id: 'g1', title: 'Public', avatar_path: 'g1.png' }] });
+  client.storage.from = () => ({ createSignedUrls: async () => { throw new Error('storage unavailable'); } });
+  const result = await new GroupDirectoryRepository(client).getDirectory('u1');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.groups.length, 1);
+  assert.equal(result.value.groups[0].avatar_url, undefined);
+});
