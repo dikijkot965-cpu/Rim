@@ -114,7 +114,11 @@ const modules = [
   ['src/application/central-bank-policy-service.ts', 'src/application/central-bank-policy-service.js'],
   ['src/infrastructure/supabase/central-bank-policy-repository.ts', 'src/infrastructure/supabase/central-bank-policy-repository.js'],
   ['src/application/banking-service.ts', 'src/application/banking-service.js'],
-  ['src/infrastructure/supabase/banking-repository.ts', 'src/infrastructure/supabase/banking-repository.js']
+  ['src/infrastructure/supabase/banking-repository.ts', 'src/infrastructure/supabase/banking-repository.js'],
+  ['src/application/username-market-service.ts', 'src/application/username-market-service.js'],
+  ['src/infrastructure/supabase/username-market-repository.ts', 'src/infrastructure/supabase/username-market-repository.js'],
+  ['src/application/marketplace-service.ts', 'src/application/marketplace-service.js'],
+  ['src/infrastructure/supabase/marketplace-repository.ts', 'src/infrastructure/supabase/marketplace-repository.js']
 ];
 
 let failed = false;
