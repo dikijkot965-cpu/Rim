@@ -19,7 +19,7 @@ export class AdminCommandService {
     this.canManage = canManage;
     this.notify = notify;
     this.document = documentRef;
-    this.confirm = confirm || (() => true);
+    this.confirm = confirm || (() => false);
     this.logger = logger;
     this.inFlight = new Set();
   }
