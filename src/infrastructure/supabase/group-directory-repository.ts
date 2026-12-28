@@ -71,7 +71,7 @@ export class GroupDirectoryRepository {
   private readonly client: GroupDirectoryRpcClient | undefined;
   readonly limit: number;
 
-  constructor(client: GroupDirectoryRpcClient | undefined, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT }: { readonly limit?: number } = {}) {
+  constructor(client: GroupDirectoryRpcClient | undefined = undefined, { limit = DEFAULT_GROUP_DIRECTORY_LIMIT }: { readonly limit?: number } = {}) {
     this.client = client;
     const parsed = Number(limit);
     this.limit = Number.isFinite(parsed)
