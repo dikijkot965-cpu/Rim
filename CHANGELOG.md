@@ -1078,3 +1078,6 @@
 - Added a controlled missing-Supabase-client failure and runtime regression coverage for malformed response data.
 - Registered the TypeScript source in the generated JavaScript ESM runtime manifest and added compile-time service API coverage.
 - No SQL, RLS, E2E cryptography, or deployed infrastructure changes.
+
+- Migrated the Zladen owner-settings controller to strict TypeScript with explicit service, browser DOM, owner-check and navigation contracts; retained the existing UI selectors and generated JavaScript ESM entrypoint.
+- Narrowed owner-profile fields before DOM assignment and retained avatar preview URL revocation and file validation.
