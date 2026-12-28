@@ -121,7 +121,8 @@ const modules = [
   ['src/infrastructure/supabase/marketplace-repository.ts', 'src/infrastructure/supabase/marketplace-repository.js'],
   ['src/domain/channel-securities.ts', 'src/domain/channel-securities.js'],
   ['src/application/channel-securities-service.ts', 'src/application/channel-securities-service.js'],
-  ['src/infrastructure/supabase/channel-securities-repository.ts', 'src/infrastructure/supabase/channel-securities-repository.js']
+  ['src/infrastructure/supabase/channel-securities-repository.ts', 'src/infrastructure/supabase/channel-securities-repository.js'],
+  ['src/infrastructure/supabase/financial-ledger-repository.ts', 'src/infrastructure/supabase/financial-ledger-repository.js']
 ];
 
 let failed = false;
