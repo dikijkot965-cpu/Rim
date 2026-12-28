@@ -127,7 +127,8 @@ const modules = [
   ['src/infrastructure/supabase/group-directory-repository.ts', 'src/infrastructure/supabase/group-directory-repository.js'],
   ['src/application/group-directory-controller.ts', 'src/application/group-directory-controller.js'],
   ['src/application/group-command-service.ts', 'src/application/group-command-service.js'],
-  ['src/application/group-settings-controller.ts', 'src/application/group-settings-controller.js']
+  ['src/application/group-settings-controller.ts', 'src/application/group-settings-controller.js'],
+  ['src/application/zladen-settings-controller.ts', 'src/application/zladen-settings-controller.js']
 ];
 
 let failed = false;
