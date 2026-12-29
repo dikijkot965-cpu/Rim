@@ -44,6 +44,8 @@ export function bindChannelsSurface({
 }: ChannelsSurfaceDependencies): ChannelsSurfaceControllers {
   const win = windowRef;
   const doc = documentRef;
+  const previousLoadChannels = win.loadChannels;
+  const previousOpenCreateChannel = win.rimOpenCreateChannel;
   const inputValue = (id: string) => (doc.getElementById(id) as HTMLInputElement | null)?.value;
   const e2eScopeRepository = container.get('e2eScopeRepository');
 
@@ -152,21 +154,33 @@ export function bindChannelsSurface({
     notify
   });
   container.value('channelCreate', channelCreate);
-  win.rimOpenCreateChannel = () => channelCreate.open();
+  const openCreateChannel = () => channelCreate.open();
+  win.rimOpenCreateChannel = openCreateChannel;
   const mountChannelCreate = () => channelCreate.mount();
   if (!mountChannelCreate()) {
     doc.addEventListener?.('DOMContentLoaded', mountChannelCreate, { once: true });
   }
   const loadChannelsBeforeCreateMount = win.loadChannels;
-  win.loadChannels = async () => {
+  const loadChannelsWithCreateMount = async () => {
     const result = await loadChannelsBeforeCreateMount?.();
     mountChannelCreate();
     return result;
   };
+  win.loadChannels = loadChannelsWithCreateMount;
   lifecycle?.add?.(() => {
     doc.removeEventListener?.('DOMContentLoaded', mountChannelCreate);
     channelCreate.dispose();
-    if (win.rimOpenCreateChannel) delete win.rimOpenCreateChannel;
+    // Restore only routes still owned by this composition instance. This
+    // avoids leaving a disposed controller reachable after app re-bootstrap
+    // and does not overwrite a route installed by a later owner.
+    if (win.loadChannels === loadChannelsWithCreateMount) {
+      if (previousLoadChannels === undefined) delete win.loadChannels;
+      else win.loadChannels = previousLoadChannels;
+    }
+    if (win.rimOpenCreateChannel === openCreateChannel) {
+      if (previousOpenCreateChannel === undefined) delete win.rimOpenCreateChannel;
+      else win.rimOpenCreateChannel = previousOpenCreateChannel;
+    }
   });
 
   const report = (result: any) => reportChannelCommand(result, { notify, logger });
