@@ -9,6 +9,8 @@ function createClient({
   polls = [],
   reactions = [],
   votes = [],
+  joinRequests = [],
+  adminActions = [],
   profiles = [],
   comments = [],
   failTable = null,
@@ -56,6 +58,8 @@ function createClient({
             channel_polls: polls,
             channel_reactions: reactions,
             channel_poll_votes: votes,
+            channel_join_requests: joinRequests,
+            channel_admin_action_log: adminActions,
             profiles,
             channel_post_comments: comments
           };
@@ -463,4 +467,46 @@ test('channel feed enrichment normalizes rejected PostgREST promises', async () 
   const result = await new ChannelFeedRepository(client).getEnrichment({ pollIds: ['poll1'] });
   assert.equal(result.ok, false);
   assert.match(String(result.error?.message), /vote transport unavailable/);
+});
+
+
+test('channel admin read models enrich join requests, roster and audit actors', async () => {
+  const client = createClient({
+    joinRequests: [{ id: 'jr1', user_id: 'u1', status: 'pending' }],
+    membership: [{ user_id: 'u1', role: 'admin', joined_at: '2026-01-01' }],
+    adminActions: [{ id: 'a1', actor_id: 'u1', action: 'pin_post' }],
+    profiles: [{ id: 'u1', username: 'admin-user' }]
+  });
+  const repository = new ChannelFeedRepository(client);
+  const requests = await repository.getJoinRequests('ch1');
+  const roster = await repository.getAdminRoster('ch1');
+  const audit = await repository.getAdminActionLog('ch1');
+  assert.equal(requests.ok, true);
+  assert.equal(requests.value[0].profile.username, 'admin-user');
+  assert.equal(roster.ok, true);
+  assert.equal(roster.value[0].profile.username, 'admin-user');
+  assert.equal(audit.ok, true);
+  assert.equal(audit.value[0].profile.username, 'admin-user');
+});
+
+test('channel admin read models normalize query-builder and profile failures', async () => {
+  const builderFailure = await new ChannelFeedRepository(createClient({ throwTable: 'channel_join_requests' }))
+    .getJoinRequests('ch1');
+  assert.equal(builderFailure.ok, false);
+  assert.match(String(builderFailure.error?.message), /channel_join_requests rejected/);
+
+  const profileFailure = await new ChannelFeedRepository(createClient({
+    membership: [{ user_id: 'u1', role: 'admin' }],
+    failTable: 'profiles'
+  })).getAdminRoster('ch1');
+  assert.equal(profileFailure.ok, false);
+  assert.match(String(profileFailure.error?.message), /profiles failed/);
+});
+
+test('channel admin read models skip profile queries for empty result sets', async () => {
+  const client = createClient({ joinRequests: [] });
+  const result = await new ChannelFeedRepository(client).getJoinRequests('ch1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, []);
+  assert.equal(client.calls.length, 1);
 });
