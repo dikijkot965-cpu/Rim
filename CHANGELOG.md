@@ -1,3 +1,10 @@
+## Channel post search and pagination TypeScript boundary — 2026-12-30
+
+- Extracted channel post search and older-post cursor reads into a typed TypeScript module with generated ESM runtime.
+- Preserved escaped search patterns, cursor validation, stable timestamp/ID ordering, bounded limits and existing signed-media hydration.
+- Normalized query and media-signing failures into Result errors.
+- Added regression coverage for metacharacter escaping, pagination order, invalid cursors, media URLs and query failures.
+
 ## Channel scheduled posts TypeScript boundary — 2026-12-30
 
 - Extracted scheduled channel post reads into a typed TypeScript module with generated ESM runtime.
