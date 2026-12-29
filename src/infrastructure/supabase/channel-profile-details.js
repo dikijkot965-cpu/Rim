@@ -10,7 +10,8 @@ function safeQuery(build) {
 }
 
 function countOrNull(result) {
-  if (result.error || result.count == null) return null;
+  if (result.error) return null;
+  if (result.count == null) return 0;
   const count = Number(result.count);
   return Number.isFinite(count) && count >= 0 ? count : null;
 }
