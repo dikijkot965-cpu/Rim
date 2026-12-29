@@ -9,6 +9,7 @@ const controller = fs.readFileSync(new URL('../src/application/channel-feed-cont
 test('channel daily analytics use a durable aggregate table and trusted insert triggers', () => {
   assert.ok(migration.includes('create table if not exists public.channel_daily_stats'));
   assert.ok(migration.includes('primary key (channel_id, stat_date)'));
+  assert.ok(migration.includes('channel_views_unique_user_day_idx'));
   for (const table of ['channel_views', 'channel_members', 'channel_posts', 'channel_reactions']) {
     assert.ok(migration.includes('after insert on public.' + table));
   }
