@@ -1,3 +1,5 @@
+import { Err, Ok } from '../../core/result.js';
+
 function safeQuery(build) {
   // Query construction itself can throw (for example when a schema cache or
   // client adapter is unavailable), and thenables can reject asynchronously.
