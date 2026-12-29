@@ -14,7 +14,7 @@ function escapeHtml(value) {
 function formatWhen(value) {
   if (!value) return 'без срока';
   try {
-    const date = new Date(value);
+    const date = new Date(value instanceof Date ? value.getTime() : value);
     if (!Number.isFinite(date.getTime())) return 'без срока';
     return 'до ' + date.toLocaleString('ru-RU');
   } catch {
