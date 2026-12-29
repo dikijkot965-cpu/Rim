@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { renderChannelSettingsShell } from '../src/application/channel-settings-controller.ts';
+import { renderChannelSettingsShell } from '../src/application/channel-settings-controller.js';
 
 const channel = { id: 'c1', owner_id: 'owner', title: 'News', is_public: true };
 
