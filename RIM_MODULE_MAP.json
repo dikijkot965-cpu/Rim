@@ -1848,6 +1848,7 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted channel post search and older-post cursor reads into a typed boundary. Preserves search escaping, cursor validation, stable timestamp/id ordering, result limits and signed-media hydration; query and signing failures return Result errors.",
-    "validation": "Pull request pending; GitHub Actions required before merge."
+    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "typecheck": "tests/types/channel-posts-search-read-model.typecheck.ts"
   }
 }
