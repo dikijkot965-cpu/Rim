@@ -1825,7 +1825,7 @@
     "merge_commit": "8805b7f09b49f051c5bc76a229bb0d85ef3a6a83"
   },
   "iteration_281": {
-    "status": "pull_request_open",
+    "status": "merged_main",
     "typescript_source": "src/infrastructure/supabase/channel-scheduled-posts.ts",
     "runtime": "src/infrastructure/supabase/channel-scheduled-posts.js",
     "integration": "src/infrastructure/supabase/channel-feed-repository.js",
@@ -1833,8 +1833,9 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted scheduled channel post reads into a typed query boundary. Preserves selected fields, pending-only filter, ascending scheduled_at ordering and the 1–200 limit clamp; normalizes synchronous query-builder exceptions and PostgREST errors.",
-    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "validation": "PR #249 merged into main. Pre-merge CI passed TypeScript compilation, generated JavaScript synchronization, runtime compatibility, 2,561 unit/regression tests, browser smoke tests, platform hardening, security regression and PostgreSQL financial-ledger integration. No database schema changes in this iteration.",
     "typecheck": "tests/types/channel-scheduled-posts.typecheck.ts",
-    "adr": "docs/adr/ADR-2026-12-30-channel-scheduled-posts-typescript.md"
+    "adr": "docs/adr/ADR-2026-12-30-channel-scheduled-posts-typescript.md",
+    "merge_commit": "c9fec872f5787b4de8f0ddfe367aa74f7f0ff3db"
   }
 }
