@@ -218,7 +218,7 @@ with events as (
   from events
   group by channel_id, stat_date
 )
-insert into public.channel_daily_stats(
+insert into public.channel_daily_stats as current_stats(
   channel_id, stat_date, views_count, subscribers_count, posts_count, reactions_count, updated_at
 )
 select channel_id, stat_date, views_count, subscribers_count, posts_count, reactions_count, now()
@@ -228,7 +228,7 @@ on conflict (channel_id, stat_date) do update set
   subscribers_count = excluded.subscribers_count,
   posts_count = excluded.posts_count,
   -- Preserve post-migration reaction events; legacy rows have no reliable event date.
-  reactions_count = public.channel_daily_stats.reactions_count,
+  reactions_count = current_stats.reactions_count,
   updated_at = now();
 
 comment on table public.channel_daily_stats is
