@@ -1,3 +1,9 @@
+## TypeScript migration continuation — feed and legacy composition — 2026-12-29
+
+- Migrated the feed publisher composition root and legacy bootstrap entrypoint surface to TypeScript-owned source.
+- Typed feed service/container/lifecycle ports and legacy controller dependencies/window wrapper registry.
+- Preserved feed publisher global restoration, legacy entrypoint names, auth startup sequencing, and background message-decoration/read-receipt scheduling. No database or security behavior changes.
+
 ## TypeScript migration continuation — recovery codes runtime — 2026-12-29
 
 - Moved the recovery-code service runtime to strict TypeScript-owned source and connected the public wrapper to typed session, auth, function and user contracts.
