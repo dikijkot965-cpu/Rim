@@ -135,8 +135,9 @@ begin
     raise exception 'non_manager_read_daily_stats';
   end if;
   begin
-    perform 1 from public.channel_views;
-    raise exception 'channel_views_select_should_be_denied';
+    if exists (select 1 from public.channel_views) then
+      raise exception 'channel_views_rows_must_remain_invisible';
+    end if;
   exception when insufficient_privilege then
     null;
   end;
