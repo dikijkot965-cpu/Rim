@@ -1,3 +1,9 @@
+## Chat runtime composition TypeScript ownership — 2026-12-29
+
+- Migrated the in-chat composition root to TypeScript with explicit dependency ports and a typed controller-graph return contract.
+- Preserved read-receipt, message-decoration, list-renderer, pinned-message, voice, typing and own-presence initialization order, global ownership flags and lifecycle disposal.
+- Current runtime inventory: 150/195 JavaScript modules have TypeScript-owned source (76.9%); 45 remain JavaScript-only.
+
 ## Channel settings controller TypeScript ownership — 2026-12-29
 
 - Migrated `ChannelSettingsController` to TypeScript with explicit channel, repository, ancillary-result and dependency contracts.
