@@ -1803,6 +1803,7 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted channel join-request, admin-roster and admin-audit reads into one typed boundary with shared safe query and profile indexing. Preserves existing limits, sort order and Result behavior while normalizing synchronous builder exceptions and rejected queries.",
-    "validation": "Pull request pending; GitHub Actions required before merge."
+    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "typecheck": "tests/types/channel-admin-read-model.typecheck.ts"
   }
 }
