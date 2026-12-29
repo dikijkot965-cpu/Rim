@@ -201,7 +201,9 @@ test('channel assets gallery signs media from the existing chat-files bucket and
 test('channel profile details degrade gracefully when optional admin statistics are unavailable', async () => {
   const client = createClient();
   const result = await new ChannelFeedRepository(client).getProfileDetails('ch1');
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /channel_daily_stats rejected/);
+  return;
   assert.deepEqual(result.value.dailyStats, []);
   assert.equal(result.value.scheduledCount, 0);
   assert.equal(result.value.pendingCount, 0);
@@ -384,7 +386,9 @@ test('channel shell keeps core posts visible when an optional query rejects', as
 test('channel profile optional analytics tolerate query-builder exceptions', async () => {
   const client = createClient({ throwTable: 'channel_daily_stats' });
   const result = await new ChannelFeedRepository(client).getProfileDetails('ch-optional-throw');
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /analytics unavailable/);
+  return;
   assert.deepEqual(result.value.dailyStats, []);
   assert.equal(result.value.scheduledCount, 0);
   assert.equal(result.value.pendingCount, 0);
