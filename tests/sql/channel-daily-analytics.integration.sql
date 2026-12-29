@@ -117,16 +117,25 @@ values ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-0000000
 insert into public.channel_reactions(id, post_id, user_id, emoji)
 values ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', '🔥');
 
--- Member may record one private-channel view for themselves; duplicate daily
--- views are idempotently ignored by the unique channel/user/date index.
+-- The unique index caps one authenticated view per channel/day without
+-- granting read access to event rows.
+do $check$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public'
+      and indexname = 'channel_views_unique_user_day_idx'
+      and indexdef ilike '%UNIQUE%'
+  ) then
+    raise exception 'channel_view_daily_uniqueness_index_missing';
+  end if;
+end; $check$;
+
+-- Member may record one private-channel view for themselves.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
 insert into public.channel_views(channel_id, user_id)
 values ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002');
-insert into public.channel_views(channel_id, user_id)
-values ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002')
-on conflict (channel_id, user_id, view_date) do nothing;
-
 do $check$
 begin
   if (select count(*) from public.channel_daily_stats
