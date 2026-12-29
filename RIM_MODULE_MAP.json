@@ -1769,7 +1769,7 @@
       "tests/channel-feed-repository.test.js"
     ],
     "adr": "docs/adr/ADR-2026-12-30-channel-profile-analytics-resilience.md",
-    "compatibility": "Optional channel analytics query construction and execution failures are isolated from the core profile read. Successful empty counts remain zero; failed counts are null. Core membership and post timeline reads remain strict.",
+    "compatibility": "Optional channel analytics query construction and execution failures are normalized. Failed daily aggregate reads return an explicit Result error and the UI displays an unavailable state rather than zero metrics. Successful empty counts remain zero; failed count reads are null. Core membership and post timeline reads remain strict.",
     "validation": "Pull request #245; CI validation pending.",
     "typecheck": "tests/types/channel-profile-details.typecheck.ts"
   }
