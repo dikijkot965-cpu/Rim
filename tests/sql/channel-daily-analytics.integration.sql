@@ -183,7 +183,7 @@ begin
 end; $check$;
 
 -- Replaying the migration must preserve reaction events accumulated after rollout.
-\\ir ../../supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql
+\ir ../../supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
 set role authenticated;
 do $check$
