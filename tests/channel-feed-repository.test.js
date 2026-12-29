@@ -510,3 +510,35 @@ test('channel admin read models skip profile queries for empty result sets', asy
   assert.deepEqual(result.value, []);
   assert.equal(client.calls.length, 1);
 });
+
+
+test('channel comments read model normalizes synchronous query-builder exceptions', async () => {
+  const result = await new ChannelFeedRepository(createClient({ throwTable: 'channel_post_comments' }))
+    .getComments('post-1');
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /channel_post_comments rejected/);
+});
+
+test('channel comments read model normalizes rejected profile queries', async () => {
+  const client = createClient({ comments: [{ id: 'c1', author_id: 'u1' }] });
+  const originalFrom = client.from.bind(client);
+  client.from = table => {
+    const query = originalFrom(table);
+    if (table === 'profiles') {
+      query.then = (resolve, reject) => Promise.reject(new Error('comment profile lookup failed')).then(resolve, reject);
+    }
+    return query;
+  };
+  const result = await new ChannelFeedRepository(client).getComments('post-1');
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /comment profile lookup failed/);
+});
+
+test('channel comments read model skips profile queries for empty comment sets', async () => {
+  const client = createClient({ comments: [] });
+  const result = await new ChannelFeedRepository(client).getComments('post-1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.comments, []);
+  assert.deepEqual(Object.keys(result.value.profileById), []);
+  assert.equal(client.calls.length, 1);
+});
