@@ -152,7 +152,8 @@ const modules = [
   ['src/compatibility/legacy-bridge.ts', 'src/compatibility/legacy-bridge.js'],
   ['src/security/e2e/e2e-lab-marker.ts', 'src/security/e2e/e2e-lab-marker.js'],
   ['src/application/composer-chrome-controller.ts', 'src/application/composer-chrome-controller.js'],
-  ['src/application/channel-directory-controller-runtime.ts', 'src/application/channel-directory-controller-runtime.js']
+  ['src/application/channel-directory-controller-runtime.ts', 'src/application/channel-directory-controller-runtime.js'],
+  ['src/composition/chat-audience.ts', 'src/composition/chat-audience.js']
 ];
 
 let failed = false;

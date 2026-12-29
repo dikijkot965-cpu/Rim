@@ -1,37 +1,28 @@
-/**
- * Composition root fragment: chat info + pinned messages.
- * Binds the single ChatInfoController and PinnedMessagesController instances
- * to the public browser entrypoints through explicit injected state ports.
- */
-import { ChatInfoController } from '../application/chat-info-controller.js';
-import { PinnedMessagesController } from '../application/pinned-messages-controller.js';
-
-/**
- * @param {object} deps
- * @param {object} deps.client
- * @param {() => object|null} deps.getUser
- * @param {(msg: string) => void} deps.notify
- * @param {object} deps.logger
- * @param {object} deps.container
- * @param {object} deps.lifecycle
- * @param {Window} [deps.windowRef]
- */
-export function bindChatAudience({
+import { ChatInfoController } from "../application/chat-info-controller.js";
+import { PinnedMessagesController } from "../application/pinned-messages-controller.js";
+function resultErrorMessage(error) {
+  if (error && typeof error === "object" && "message" in error) {
+    const message = error.message;
+    return message ? String(message) : null;
+  }
+  return null;
+}
+function bindChatAudience({
   client,
   getUser,
-  notify,
+  notify = () => {
+  },
   getActiveConversation = () => null,
   getConversationList = () => null,
   getProfiles = null,
   conversationTitle = null,
   showModal = null,
-  logger,
-  container,
-  lifecycle,
+  logger = null,
+  container = null,
+  lifecycle = null,
   windowRef = globalThis.window
-} = {}) {
+}) {
   const win = windowRef;
-
   const chatInfo = new ChatInfoController({
     client,
     getUser,
@@ -41,64 +32,76 @@ export function bindChatAudience({
     conversationTitle,
     showModal,
     notify,
-    logger
+    logger,
+    windowRef: win
   });
-  container?.value?.('chatInfo', chatInfo);
+  container?.value?.("chatInfo", chatInfo);
   lifecycle?.add?.(() => chatInfo.dispose?.());
   win.openChatInfo = async () => {
     const result = await chatInfo.open();
-    if (!result.ok && result.error?.message) notify?.(result.error.message);
+    if (!result.ok) {
+      const message = resultErrorMessage(result.error);
+      if (message) notify?.(message);
+    }
     return result;
   };
   win.addGroupMember = async () => {
     const result = await chatInfo.addGroupMember();
-    if (!result.ok && result.error?.message) notify?.(result.error.message);
+    if (!result.ok) {
+      const message = resultErrorMessage(result.error);
+      if (message) notify?.(message);
+    }
     return result;
   };
-
   const pinnedMessages = new PinnedMessagesController({
     client,
     getUser,
     getActiveConversation: () => win.activeConversation || null,
     notify,
-    featureError: (msg, err) => {
-      if (typeof win.featureError === 'function') win.featureError(msg, err);
-      else notify?.(msg);
+    featureError: (message, error) => {
+      if (typeof win.featureError === "function") win.featureError(message, error);
+      else notify?.(message);
     },
-    logger
+    logger,
+    windowRef: win
   });
-  container?.value?.('pinnedMessages', pinnedMessages);
+  container?.value?.("pinnedMessages", pinnedMessages);
   win.__RIM_PINNED_MESSAGES_OWNED = true;
   win.openPinnedMessages = async () => {
     const result = await pinnedMessages.open();
-    if (!result.ok && result.error?.message) notify?.(result.error.message);
+    if (!result.ok) {
+      const message = resultErrorMessage(result.error);
+      if (message) notify?.(message);
+    }
     return result;
   };
-  win.pinMessage = async messageId => {
+  win.pinMessage = async (messageId) => {
     const user = getUser?.();
     const conversation = win.activeConversation || null;
     if (!user?.id || !conversation?.id || !messageId) {
-      notify?.('Не удалось закрепить сообщение: чат или пользователь не определён.');
+      notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435: \u0447\u0430\u0442 \u0438\u043B\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C \u043D\u0435 \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0451\u043D.");
       return { ok: false };
     }
-    const { error } = await client.from('message_pins').upsert({
-      user_id: user.id,
-      conversation_id: conversation.id,
-      message_id: messageId
-    }, { onConflict: 'user_id,message_id' });
+    const { error } = await client.from("message_pins").upsert({
+      user_id: String(user.id),
+      conversation_id: String(conversation.id),
+      message_id: String(messageId)
+    }, { onConflict: "user_id,message_id" });
     if (error) {
-      logger?.warn?.('message.pin.failed', { message: error.message });
-      notify?.('Не удалось закрепить сообщение.');
+      logger?.warn?.("message.pin.failed", { message: error.message });
+      notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435.");
       return { ok: false, error };
     }
-    notify?.('Сообщение добавлено в закреплённые.');
+    notify?.("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0432 \u0437\u0430\u043A\u0440\u0435\u043F\u043B\u0451\u043D\u043D\u044B\u0435.");
     return { ok: true };
   };
   lifecycle?.add?.(() => {
     win.__RIM_PINNED_MESSAGES_OWNED = false;
     pinnedMessages.dispose?.();
   });
-
-  logger?.info?.('composition.chatAudience.bound', {});
+  logger?.info?.("composition.chatAudience.bound", {});
   return { chatInfo, pinnedMessages };
 }
+export {
+  bindChatAudience
+};
