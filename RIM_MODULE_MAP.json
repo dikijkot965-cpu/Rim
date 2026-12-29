@@ -271,7 +271,8 @@
       "tests/youtube-music-catalog.test.js",
       "tests/zladen-e2e-scope-guard.test.js",
       "tests/zladen-instruction-migration.test.js",
-      "tests/channel-feed-repository.test.js"
+      "tests/channel-feed-repository.test.js",
+      "tests/channel-analytics-migration-contract.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
@@ -1770,7 +1771,7 @@
       "tests/channel-feed-repository.test.js"
     ],
     "adr": "docs/adr/ADR-2026-12-30-channel-profile-analytics-resilience.md",
-    "compatibility": "Optional channel analytics query construction and execution failures are normalized. Failed daily aggregate reads return an explicit Result error and the UI displays an unavailable state rather than zero metrics. Successful empty counts remain zero; failed count reads are null. Core membership and post timeline reads remain strict.",
+    "compatibility": "Optional channel analytics query construction and execution failures are normalized. Failed daily aggregate reads return an explicit Result error and the UI displays an unavailable state rather than zero metrics. Successful empty counts remain zero; failed count reads are null. Core membership and post timeline reads remain strict. View events are unique per authenticated user/channel/day to limit trivial counter inflation.",
     "validation": "Pending GitHub Actions; SQL remains local-only and is not applied to production.",
     "typecheck": "tests/types/channel-profile-details.typecheck.ts",
     "database_migration": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql"
