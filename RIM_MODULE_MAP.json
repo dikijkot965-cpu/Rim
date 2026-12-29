@@ -1810,7 +1810,7 @@
     "merge_commit": "2af896fe86c647e5379852aa3837b3f5db45b6aa"
   },
   "iteration_280": {
-    "status": "pull_request_open",
+    "status": "merged_main",
     "typescript_source": "src/infrastructure/supabase/channel-comments-read-model.ts",
     "runtime": "src/infrastructure/supabase/channel-comments-read-model.js",
     "integration": "src/infrastructure/supabase/channel-feed-repository.js",
@@ -1818,8 +1818,9 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted channel post comment and author-profile reads into a typed boundary, preserving ascending comment order and configured limit. Synchronous builder failures and rejected profile lookups now return Result errors; empty comment sets skip profile queries.",
-    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "validation": "PR #248 merged into main. Pre-merge CI passed TypeScript compilation, generated JavaScript synchronization, runtime compatibility, 2,559 unit/regression tests, browser smoke tests, platform hardening, security regression and PostgreSQL financial-ledger integration. No database schema changes in this iteration.",
     "typecheck": "tests/types/channel-comments-read-model.typecheck.ts",
-    "adr": "docs/adr/ADR-2026-12-30-channel-comments-read-model-typescript.md"
+    "adr": "docs/adr/ADR-2026-12-30-channel-comments-read-model-typescript.md",
+    "merge_commit": "8805b7f09b49f051c5bc76a229bb0d85ef3a6a83"
   }
 }
