@@ -22,11 +22,11 @@ test('feed surface registers its publisher and restores only the global it still
   cleanups[0]();
   assert.equal(windowRef.__RIM_FEED_PUBLISHER, previous);
 
-  const second = bindFeedSurface({ client: {}, windowRef });
+  const secondCleanups = [];
+  const second = bindFeedSurface({ client: {}, windowRef, lifecycle: { add: cleanup => secondCleanups.push(cleanup) } });
   const externalOwner = { name: 'external' };
   windowRef.__RIM_FEED_PUBLISHER = externalOwner;
-  const secondCleanup = [];
-  // A new lifecycle registration must not overwrite an external replacement.
+  secondCleanups[0]();
+  assert.equal(windowRef.__RIM_FEED_PUBLISHER, externalOwner);
   assert.ok(second.publisher);
-  void secondCleanup;
 });
