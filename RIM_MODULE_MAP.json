@@ -1819,6 +1819,7 @@
     ],
     "compatibility": "Extracted channel post comment and author-profile reads into a typed boundary, preserving ascending comment order and configured limit. Synchronous builder failures and rejected profile lookups now return Result errors; empty comment sets skip profile queries.",
     "validation": "Pull request pending; GitHub Actions required before merge.",
-    "typecheck": "tests/types/channel-comments-read-model.typecheck.ts"
+    "typecheck": "tests/types/channel-comments-read-model.typecheck.ts",
+    "adr": "docs/adr/ADR-2026-12-30-channel-comments-read-model-typescript.md"
   }
 }
