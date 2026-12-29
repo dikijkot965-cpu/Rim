@@ -286,37 +286,3 @@ export {
   bindChannelsSurface
 };
 
-##[error]Process completed with exit code 1.
-Post job cleanup.
-[command]/usr/bin/git version
-git version 2.56.1
-Temporarily overriding HOME='/home/runner/work/_temp/7bef1afe-85d9-433f-9d01-5b8c4a6bcdeb' before making global git config changes
-Adding repository directory to the temporary git global config as a safe directory
-[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Rim/Rim
-Removing SSH command configuration
-[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-Removing HTTP extra header
-[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-Removing includeIf entries pointing to credentials config files
-[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-includeif.gitdir:/home/runner/work/Rim/Rim/.git.path
-includeif.gitdir:/home/runner/work/Rim/Rim/.git/worktrees/*.path
-includeif.gitdir:/github/workspace/.git.path
-includeif.gitdir:/github/workspace/.git/worktrees/*.path
-[command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Rim/Rim/.git.path
-/home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rim/Rim/.git.path /home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Rim/Rim/.git/worktrees/*.path
-/home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rim/Rim/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
-/github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
-/github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
-[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-Removing credentials config '/home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config'
-Cleaning up orphan processes
