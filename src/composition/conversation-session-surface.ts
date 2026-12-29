@@ -10,7 +10,7 @@ export interface ConversationSessionWindow extends Window {
   getProfiles?: (ids: Array<string | number>) => Promise<Record<string, unknown>>;
   __RIM_FAVORITES_ROW_OWNED?: boolean;
   __RIM_CONVERSATION_SHELL_OWNED?: boolean;
-  rimApplyConversationShell?: (conversation: unknown, options?: unknown) => unknown;
+  rimApplyConversationShell?: (conversation: any, options?: any) => any;
   currentChannel?: unknown;
 }
 export interface ConversationSessionContainer {
@@ -22,8 +22,9 @@ export interface ConversationSessionLifecycle { add?(cleanup: () => unknown): un
 export interface ConversationSessionEvents {
   on?(event: string, handler: (payload?: any) => unknown): (() => unknown) | void;
 }
-export interface ConversationSessionLogger extends AuthStateLogger {
+export interface ConversationSessionLogger {
   info?(event: string, context?: Record<string, unknown>): void;
+  warn?(event: string, context?: Record<string, unknown>): void;
 }
 export interface ConversationSessionSurfaceDependencies {
   repository: ConversationListControllerOptions['repository'] & ConversationStateControllerOptions['repository'];
@@ -109,7 +110,7 @@ export function bindConversationSessionSurface({
       }
     } catch { /* ignore */ }
   } else if (container?.has?.('profileRepository')) {
-    try { profileRepository = container.get('profileRepository'); } catch { /* ignore */ }
+    try { profileRepository = container.get('profileRepository') as ProfileRepository; } catch { /* ignore */ }
   }
   win.getProfiles = async (ids) => {
     if (!profileRepository) return {};
@@ -137,7 +138,7 @@ export function bindConversationSessionSurface({
   container?.value?.('conversationState', conversationState);
   const unsubscribeE2EPreviewEvents = ['received', 'sent'].map(eventName =>
     events?.on?.(eventName, message => conversationState.noteE2EMessage(message))
-  ).filter(Boolean);
+  ).filter((unsubscribe): unsubscribe is () => unknown => typeof unsubscribe === 'function');
   lifecycle?.add?.(() => unsubscribeE2EPreviewEvents.forEach(unsubscribe => unsubscribe?.()));
   // Startup list load waits for this projection before painting, so the first
   // visible order already reflects last-message activity.
