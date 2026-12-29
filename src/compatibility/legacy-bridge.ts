@@ -15,6 +15,19 @@ const REQUIRED_STATE_PORTS = Object.freeze([
 export interface LegacyDatabaseClient {
   from(table: string): unknown;
 }
+export interface LegacyBridgeContext {
+  readonly db?: { readonly from?: unknown } | null;
+  readonly getUser?: unknown;
+  readonly getActiveConversation?: unknown;
+  readonly setActiveConversation?: unknown;
+  readonly getConversations?: unknown;
+  readonly setConversations?: unknown;
+  readonly getMessages?: unknown;
+  readonly setMessages?: unknown;
+  readonly getReplyTarget?: unknown;
+  readonly setReplyTarget?: unknown;
+  readonly notify?: unknown;
+}
 export interface LegacyBridge {
   readonly db: LegacyDatabaseClient;
   readonly getUser: () => unknown;
@@ -29,27 +42,28 @@ export interface LegacyBridge {
   readonly notify: (message: string) => void;
 }
 
-export function createLegacyBridge(context: unknown): LegacyBridge {
-  if (!context || typeof context !== 'object' || !('db' in context) || !(context as { db?: unknown }).db || typeof ((context as { db: { from?: unknown } }).db).from !== 'function') {
+export function createLegacyBridge(context: LegacyBridgeContext | null | undefined): LegacyBridge {
+  if (!context?.db || typeof context.db.from !== 'function') {
     throw new TypeError('Legacy bridge missing: Supabase client');
   }
-  const record = context as Record<string, unknown>;
+
   for (const key of REQUIRED_STATE_PORTS) {
-    if (typeof record[key] !== 'function') {
+    if (typeof context[key] !== 'function') {
       throw new TypeError(`Legacy bridge missing: ${key}`);
     }
   }
+
   return Object.freeze({
-    db: record.db as LegacyDatabaseClient,
-    getUser: record.getUser as () => unknown,
-    getConversations: record.getConversations as () => unknown,
-    setConversations: record.setConversations as (value: unknown) => void,
-    getActiveConversation: record.getActiveConversation as () => unknown,
-    setActiveConversation: record.setActiveConversation as (value: unknown) => void,
-    setReplyTarget: record.setReplyTarget as (value: unknown) => void,
-    getReplyTarget: record.getReplyTarget as () => unknown,
-    getMessages: record.getMessages as () => unknown,
-    setMessages: record.setMessages as (value: unknown) => void,
-    notify: record.notify as (message: string) => void
+    db: context.db as LegacyDatabaseClient,
+    getUser: context.getUser as () => unknown,
+    getConversations: context.getConversations as () => unknown,
+    setConversations: context.setConversations as (value: unknown) => void,
+    getActiveConversation: context.getActiveConversation as () => unknown,
+    setActiveConversation: context.setActiveConversation as (value: unknown) => void,
+    setReplyTarget: context.setReplyTarget as (value: unknown) => void,
+    getReplyTarget: context.getReplyTarget as () => unknown,
+    getMessages: context.getMessages as () => unknown,
+    setMessages: context.setMessages as (value: unknown) => void,
+    notify: context.notify as (message: string) => void
   });
 }

@@ -1,10 +1,12 @@
 import { ChannelRepository, type ChannelRepositoryClient } from '../../src/infrastructure/supabase/channel-repository.ts';
 import { ChannelSettingsRepository, type ChannelSettingsClient } from '../../src/infrastructure/supabase/channel-settings-repository.ts';
-import { createLegacyBridge, type LegacyBridge } from '../../src/compatibility/legacy-bridge.ts';
+import { createLegacyBridge, type LegacyBridge, type LegacyBridgeContext } from '../../src/compatibility/legacy-bridge.ts';
 import { parseE2ELabMarker, type E2ELabMarker } from '../../src/security/e2e/e2e-lab-marker.ts';
+
 declare const channelClient: ChannelRepositoryClient;
 declare const settingsClient: ChannelSettingsClient;
-declare const legacyContext: unknown;
+declare const legacyContext: LegacyBridgeContext;
+
 const channels = new ChannelRepository(channelClient);
 const settings = new ChannelSettingsRepository(settingsClient);
 const bridge: LegacyBridge = createLegacyBridge(legacyContext);
