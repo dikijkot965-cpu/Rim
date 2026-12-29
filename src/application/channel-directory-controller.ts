@@ -2,7 +2,7 @@ import {
   ChannelDirectoryController as RuntimeChannelDirectoryController,
   normalizeChannelScope,
   renderChannelDirectoryRows
-} from './channel-directory-controller-runtime.js';
+} from './channel-directory-controller-runtime.ts';
 import type {
   ChannelDirectoryControllerOptions,
   ChannelDirectoryRecord,
