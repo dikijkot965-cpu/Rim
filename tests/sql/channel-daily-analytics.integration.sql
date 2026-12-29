@@ -169,6 +169,18 @@ begin
 end; $check$;
 
 reset role;
+insert into public.channel_views(channel_id, user_id)
+values ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002')
+on conflict (channel_id, user_id, view_date) do nothing;
+do $check$
+begin
+  if (select count(*) from public.channel_views
+      where channel_id = '10000000-0000-4000-8000-000000000001'
+        and user_id = '00000000-0000-4000-8000-000000000002'
+        and view_date = (now() at time zone 'UTC')::date) <> 1 then
+    raise exception 'channel_view_daily_uniqueness_failed';
+  end if;
+end; $check$;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
 set role authenticated;
 do $check$
