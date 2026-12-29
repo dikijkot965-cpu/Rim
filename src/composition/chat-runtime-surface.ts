@@ -15,9 +15,9 @@ export interface ChatRuntimeSurfaceDependencies {
   e2eScopeRepository?: VoiceMessageControllerOptions['e2eScopeRepository'];
   e2eRuntime?: VoiceMessageControllerOptions['e2eRuntime'];
   e2eEncryptedMediaStorageEnabled?: boolean;
-  getUser?: () => { id: string | number } | null | undefined;
-  getActiveConversation?: () => { id: string | number; type: string; is_private?: boolean } | null | undefined;
-  getMessages?: () => any[];
+  getUser: () => { id: string | number } | null;
+  getActiveConversation: () => { id: string | number; type: string; is_private?: boolean } | null;
+  getMessages: () => any[];
   notify?: (message: string) => void;
   logger?: ChatRuntimeLogger | null;
   container?: ChatRuntimeContainer | null;
@@ -66,7 +66,6 @@ export function bindChatRuntimeSurface({
     client,
     getUser,
     getMessages,
-    getActiveConversation,
     logger
   });
   container?.value?.('messageDecorations', messageDecorations);
@@ -80,7 +79,7 @@ export function bindChatRuntimeSurface({
         const userId = getUser?.()?.id;
         let outbox = null;
         try {
-          if (container?.has?.('messageOutbox')) outbox = container.get('messageOutbox');
+          if (container?.has?.('messageOutbox')) outbox = container.get?.('messageOutbox');
         } catch { /* ignore */ }
         outbox = outbox || win.__rimMessageOutbox || null;
         if (!outbox || !convId) return [];
