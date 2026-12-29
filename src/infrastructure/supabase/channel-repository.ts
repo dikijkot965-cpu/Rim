@@ -64,7 +64,7 @@ export class ChannelRepository {
       avatarMap = new Map((signed || []).filter((item): item is { path: string; signedUrl: string } => Boolean(item.path && item.signedUrl)).map(item => [item.path, item.signedUrl] as [string, string]));
     }
     return Ok({
-      channels: channelRows.map(channel => { const avatarUrl = avatarMap.get(channel.avatar_path); return avatarUrl ? { ...channel, avatar_url: avatarUrl } : channel; }),
+      channels: channelRows.map(channel => { const avatarUrl = avatarMap.get(channel.avatar_path as string); return avatarUrl ? { ...channel, avatar_url: avatarUrl } : channel; }),
       subscribedChannelIds: [...new Set((memberships.data || [])
         .map(row => row?.channel_id)
         .filter(id => id != null && id !== '')
