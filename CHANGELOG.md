@@ -1,3 +1,10 @@
+## Channel scheduled posts TypeScript boundary — 2026-12-30
+
+- Extracted scheduled channel post reads into a typed TypeScript module with generated ESM runtime.
+- Preserved the scheduled-only filter, ascending schedule order, selected fields and bounded 1–200 result limit.
+- Normalized synchronous query-builder exceptions and PostgREST errors into Result failures.
+- Added regression and compile-time contract tests.
+
 ## Channel comments TypeScript boundary — 2026-12-30
 
 - Extracted channel post-comment and author-profile reads into a typed TypeScript module with generated ESM runtime.
