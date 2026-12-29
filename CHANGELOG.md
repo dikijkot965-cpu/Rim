@@ -1,3 +1,9 @@
+## Conversation session composition TypeScript ownership — 2026-12-29
+
+- Migrated the conversation-session composition root to TypeScript and defined explicit contracts for its Supabase client, controller dependencies, global window hooks, event bus, container, lifecycle and logger ports.
+- Preserved controller construction order, list hydration, E2E preview subscriptions, auth-state synchronization, global ownership restoration and disposal order.
+- Added the composition source to the central generated-runtime manifest; no database, RLS or E2E cryptography changes.
+
 ## Channel settings renderer decomposition and TypeScript ownership — 2026-12-29
 
 - Split channel settings presentation from the controller: shell, member roster, moderation, group options and invite rendering now live in a dedicated renderer module.
