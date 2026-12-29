@@ -11,6 +11,7 @@ function createClient({
   votes = [],
   joinRequests = [],
   adminActions = [],
+  scheduledPosts = [],
   profiles = [],
   comments = [],
   failTable = null,
@@ -60,6 +61,7 @@ function createClient({
             channel_poll_votes: votes,
             channel_join_requests: joinRequests,
             channel_admin_action_log: adminActions,
+            channel_scheduled_posts: scheduledPosts,
             profiles,
             channel_post_comments: comments
           };
@@ -541,4 +543,29 @@ test('channel comments read model skips profile queries for empty comment sets',
   assert.deepEqual(result.value.comments, []);
   assert.deepEqual(Object.keys(result.value.profileById), []);
   assert.equal(client.calls.length, 1);
+});
+
+
+test('channel scheduled posts read model preserves pending order and clamps limits', async () => {
+  const client = createClient({
+    scheduledPosts: [{ id: 'sp1', status: 'scheduled' }, { id: 'sp2', status: 'scheduled' }]
+  });
+  const result = await new ChannelFeedRepository(client).getScheduledPosts('ch1', { limit: 500 });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.length, 2);
+  const call = client.calls.find(item => item.table === 'channel_scheduled_posts');
+  assert.deepEqual(call.orders, [['scheduled_at', { ascending: true }]]);
+  assert.equal(call.limit, 200);
+});
+
+test('channel scheduled posts read model normalizes query construction and execution failures', async () => {
+  const builderFailure = await new ChannelFeedRepository(createClient({ throwTable: 'channel_scheduled_posts' }))
+    .getScheduledPosts('ch1');
+  assert.equal(builderFailure.ok, false);
+  assert.match(String(builderFailure.error?.message), /channel_scheduled_posts rejected/);
+
+  const queryFailure = await new ChannelFeedRepository(createClient({ failTable: 'channel_scheduled_posts' }))
+    .getScheduledPosts('ch1');
+  assert.equal(queryFailure.ok, false);
+  assert.match(String(queryFailure.error?.message), /channel_scheduled_posts failed/);
 });
