@@ -1,3 +1,15 @@
+## TypeScript migration continuation — composer chrome — 2026-12-29
+
+- Migrated the composer chrome controller to strict TypeScript-owned source, with narrow browser document/window ports and typed event, logger, notification and send-message contracts.
+- Hardened lifecycle calls when document/window globals are unavailable and made DOM hook installation retryable for controls mounted after bootstrap while preventing duplicate attach-button listeners.
+- Added no-DOM lifecycle, retry/idempotency and compile-time contract coverage. Existing ESM bridge names and message/attachment ownership are preserved; no persistence or upload behavior changed.
+
+## TypeScript migration continuation — channel read boundaries — 2026-12-29
+
+- Migrated the read-only channel directory and channel settings Supabase repositories to strict TypeScript query/result contracts. Preserved bounded reads, optional avatar signing, manager-role checks, opt-in invite loading, moderation RPC ownership and JavaScript ESM runtime paths.
+- Migrated the strict classic-bootstrap legacy bridge to a typed, fail-fast state-port boundary and the E2E lab marker parser to an explicit scope union.
+- Added compile-time boundary coverage and E2E marker parser regression tests. No SQL, RLS, membership mutation or Signal Protocol behavior changed.
+
 ## TypeScript migration continuation — MCP management — 2026-12-29
 
 - Migrated the scoped MCP connection service and settings controller to strict TypeScript ports. Preserved least-privilege scope validation, account-switch response quarantine, one-time token handling, modal-generation guards, and automatic revocation of undisclosed late tokens.

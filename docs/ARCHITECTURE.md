@@ -1,14 +1,21 @@
 # RIM 2.1 — architecture and operating model
 
-## TypeScript migration snapshot — 2026-12-28
+## TypeScript migration continuation — channel read boundaries — 2026-12-29
 
-- The runtime synchronization manifest registers **130 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
-- The current `src/` inventory contains 194 JavaScript runtime files: 130 generated JavaScript ESM compatibility entrypoints and 68 JavaScript-only modules. Runtime TypeScript ownership is **67.0% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
+- Channel directory and channel settings read adapters now have TypeScript-owned query/result contracts. Authorization remains in existing RLS/RPC boundaries; invite retrieval remains opt-in and avatar signing best-effort.
+- The active classic-bootstrap bridge validates unknown input before exposing its frozen required-port adapter. The E2E lab marker parser returns a closed scope union or null.
+- Existing JavaScript ESM entrypoints are generated compatibility artifacts. No SQL, RLS, membership mutation, E2E cryptography or message payload behavior changed.
+
+
+## TypeScript migration snapshot — 2026-12-29
+
+- The runtime synchronization manifest registers **139 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
+- The current `src/` inventory contains 194 JavaScript runtime files: 139 generated JavaScript ESM compatibility entrypoints and 55 JavaScript-only modules. Runtime TypeScript ownership is **71.6% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
 - The banking application service and RPC-only repository now have typed commands for bank administration, deposit/loan products, applications and contract operations. The central-bank policy domain, application service and RPC-only Supabase repository also have typed contracts for rate decisions, liquidity operations and server-authorized RCB operations. Username-handle and general marketplace services/repositories are now typed, with canonical minor-unit price validation and strict product-attribute keys. Channel securities domain, authenticated service and RPC repository now have explicit equity/bond, order and Realtime contracts. The financial Ledger and exchange RPC adapter now implements the existing FinancialRepository port with typed payloads and Result errors. The music domain has TypeScript-owned track validation and listening statistics modules. The marketplace domain now has typed product validation and username-handle listing contracts; product prices use the shared canonical integer-minor-unit parser.
 - `ChannelCommandService` fails closed when browser confirmation is unavailable. Leave, invite revocation and destructive moderation cannot proceed merely because the confirmation adapter is missing.
 - The Zladen bot lifecycle service and public group-directory RPC repository/controller now have typed Edge Function, storage, pagination, DOM, modal and visibility contracts. Installation requests are coalesced per authenticated user, telemetry failures cannot replace operation results, group visibility filtering fails closed for malformed private/secret/E2E flags, and directory request-sequence cancellation remains intact.
 - Existing JavaScript import specifiers remain stable. Migrated `.js` entrypoints are generated compatibility artifacts; corresponding `.ts` files are authoritative.
-- The migration remains incremental. The 77 JavaScript-only modules are not considered migrated, and large UI/composition boundaries are not converted by adding declaration-only wrappers.
+- The migration remains incremental. The 55 JavaScript-only modules are not considered migrated, and large UI/composition boundaries are not converted by adding declaration-only wrappers.
 
 ## Typed group administration and imperial session lifecycle — 2026-12-28
 
@@ -403,3 +410,12 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 
 - Settings shell and modal-scoped theme, language, privacy, security and integration actions are now TypeScript-owned.
 - Runtime migration inventory: 130/194 modules (67.0% by module count).
+
+
+## Composer chrome TypeScript ownership
+
+- The composer chrome controller is TypeScript-owned; the JavaScript ESM file is generated from the typed source and retains the established global bridge names.
+- Browser document/window access is represented by narrow structural ports, while send, notification, logger, focus, resize and delegated attachment behavior remain behind explicit contracts.
+- Lifecycle entrypoints tolerate execution before the DOM/window exists. DOM hook installation can be retried after dynamically mounted controls appear and uses per-element binding markers to avoid duplicate listeners.
+- No message persistence, attachment upload, voice capture or cryptographic behavior is moved into this controller.
+- Current runtime inventory: 140/194 JavaScript modules have TypeScript-owned source (72.2%); 54 remain JavaScript-only.
