@@ -1,3 +1,9 @@
+## Channel settings renderer decomposition and TypeScript ownership — 2026-12-29
+
+- Split channel settings presentation from the controller: shell, member roster, moderation, group options and invite rendering now live in a dedicated renderer module.
+- Added explicit TypeScript contracts for channel/member/role/moderation/group/invite data and permissions; generated the JavaScript ESM compatibility module from the TypeScript source.
+- Preserved the controller's existing named exports through re-exports, keeping legacy imports stable. Added regression coverage for HTML escaping, owner protection, role rendering and expired/revoked invites.
+
 ## TypeScript migration continuation — feed and legacy composition — 2026-12-29
 
 - Migrated the feed publisher composition root and legacy bootstrap entrypoint surface to TypeScript-owned source.
