@@ -1780,7 +1780,7 @@
     "merge_commit": "8ed1ae12c4915d826279f2b4a086a52cd593d4e4"
   },
   "iteration_278": {
-    "status": "pull_request_open",
+    "status": "merged_main",
     "typescript_source": "src/infrastructure/supabase/channel-feed-enrichment.ts",
     "runtime": "src/infrastructure/supabase/channel-feed-enrichment.js",
     "integration": "src/infrastructure/supabase/channel-feed-repository.js",
@@ -1788,8 +1788,9 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted enrichment reads for reactions, poll votes and author profiles behind a typed query contract. Synchronous builder failures and rejected PostgREST calls are normalized to Result failures; empty identifier lists skip queries and duplicate IDs are deduplicated.",
-    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "validation": "PR #246 merged into main. Pre-merge CI passed TypeScript compilation, generated JavaScript synchronization, runtime compatibility, 2,553 unit/regression tests, browser smoke tests, platform hardening and PostgreSQL financial-ledger integration. No database schema changes in this iteration.",
     "typecheck": "tests/types/channel-feed-enrichment.typecheck.ts",
-    "adr": "docs/adr/ADR-2026-12-30-channel-feed-enrichment-typescript.md"
+    "adr": "docs/adr/ADR-2026-12-30-channel-feed-enrichment-typescript.md",
+    "merge_commit": "662c82f209c64eac8f16e0dc275511f19c0e9e7d"
   }
 }
