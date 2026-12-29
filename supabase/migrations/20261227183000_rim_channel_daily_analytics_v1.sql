@@ -28,6 +28,9 @@ alter table public.channel_views
 
 create index if not exists channel_views_channel_date_idx
   on public.channel_views(channel_id, view_date desc);
+-- Count at most one view per authenticated user/channel/day to limit trivial inflation.
+create unique index if not exists channel_views_unique_user_day_idx
+  on public.channel_views(channel_id, user_id, view_date);
 
 alter table public.channel_views enable row level security;
 drop policy if exists channel_views_insert_self on public.channel_views;
