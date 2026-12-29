@@ -154,3 +154,23 @@ test('composer lifecycle hooks are safe before the document and window exist', (
   assert.doesNotThrow(() => controller.openAttachSheet());
   assert.doesNotThrow(() => controller.resizeComposer());
 });
+
+test('composer hook installation can be retried after controls mount', () => {
+  const elements = {};
+  const listeners = [];
+  const doc = {
+    getElementById: id => elements[id] || null,
+    querySelector: () => null
+  };
+  const controller = new ComposerChromeController({ documentRef: doc, windowRef: {} });
+  controller.installDomHooks();
+  const attach = {
+    dataset: {},
+    addEventListener(type, handler) { listeners.push({ type, handler }); }
+  };
+  elements.rimAttachBtn = attach;
+  controller.installDomHooks();
+  controller.installDomHooks();
+  assert.equal(listeners.filter(item => item.type === 'click').length, 1);
+  assert.equal(attach.dataset.rimAttachClickBound, '1');
+});

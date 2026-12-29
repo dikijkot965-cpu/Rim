@@ -1,3 +1,9 @@
+## TypeScript migration continuation — composer chrome — 2026-12-29
+
+- Migrated the composer chrome controller to strict TypeScript-owned source, with narrow browser document/window ports and typed event, logger, notification and send-message contracts.
+- Hardened lifecycle calls when document/window globals are unavailable and made DOM hook installation retryable for controls mounted after bootstrap while preventing duplicate attach-button listeners.
+- Added no-DOM lifecycle, retry/idempotency and compile-time contract coverage. Existing ESM bridge names and message/attachment ownership are preserved; no persistence or upload behavior changed.
+
 ## TypeScript migration continuation — channel read boundaries — 2026-12-29
 
 - Migrated the read-only channel directory and channel settings Supabase repositories to strict TypeScript query/result contracts. Preserved bounded reads, optional avatar signing, manager-role checks, opt-in invite loading, moderation RPC ownership and JavaScript ESM runtime paths.

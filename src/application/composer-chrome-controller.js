@@ -132,11 +132,14 @@ class ComposerChromeController {
     win.rimOpenAttachSheet = () => this.openAttachSheet();
   }
   installDomHooks() {
-    if (this._bound) return;
     const doc = this.document;
     if (!doc) return;
     this._bound = true;
-    doc.getElementById?.("rimAttachBtn")?.addEventListener?.("click", () => this.openAttachSheet());
+    const attachButton = doc.getElementById?.("rimAttachBtn");
+    if (attachButton && !attachButton.dataset?.rimAttachClickBound) {
+      if (attachButton.dataset) attachButton.dataset.rimAttachClickBound = "1";
+      attachButton.addEventListener?.("click", () => this.openAttachSheet());
+    }
     const voiceButton = doc.getElementById?.("rimVoiceBtn");
     if (voiceButton && !voiceButton.dataset?.rimVoiceClickBound) {
       if (voiceButton.dataset) voiceButton.dataset.rimVoiceClickBound = "1";

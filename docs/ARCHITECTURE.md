@@ -410,3 +410,12 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 
 - Settings shell and modal-scoped theme, language, privacy, security and integration actions are now TypeScript-owned.
 - Runtime migration inventory: 130/194 modules (67.0% by module count).
+
+
+## Composer chrome TypeScript ownership
+
+- The composer chrome controller is TypeScript-owned; the JavaScript ESM file is generated from the typed source and retains the established global bridge names.
+- Browser document/window access is represented by narrow structural ports, while send, notification, logger, focus, resize and delegated attachment behavior remain behind explicit contracts.
+- Lifecycle entrypoints tolerate execution before the DOM/window exists. DOM hook installation can be retried after dynamically mounted controls appear and uses per-element binding markers to avoid duplicate listeners.
+- No message persistence, attachment upload, voice capture or cryptographic behavior is moved into this controller.
+- Current runtime inventory: 140/194 JavaScript modules have TypeScript-owned source (72.2%); 54 remain JavaScript-only.
