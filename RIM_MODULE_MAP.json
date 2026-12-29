@@ -1834,6 +1834,7 @@
     ],
     "compatibility": "Extracted scheduled channel post reads into a typed query boundary. Preserves selected fields, pending-only filter, ascending scheduled_at ordering and the 1–200 limit clamp; normalizes synchronous query-builder exceptions and PostgREST errors.",
     "validation": "Pull request pending; GitHub Actions required before merge.",
-    "typecheck": "tests/types/channel-scheduled-posts.typecheck.ts"
+    "typecheck": "tests/types/channel-scheduled-posts.typecheck.ts",
+    "adr": "docs/adr/ADR-2026-12-30-channel-scheduled-posts-typescript.md"
   }
 }
