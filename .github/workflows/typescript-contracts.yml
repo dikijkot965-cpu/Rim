@@ -92,6 +92,8 @@ on:
       - "src/composition/conversation-open-surface.js"
       - "src/composition/conversation-session-surface.js"
       - "src/composition/chat-runtime-surface.js"
+      - "src/composition/channels-surface.js"
+      - "tests/channels-surface.test.js"
       - "tests/chat-runtime-surface.test.js"
       - "tests/conversation-session-surface.test.js"
       - "src/application/conversation-shell-controller.ts"
