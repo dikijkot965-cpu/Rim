@@ -1,4 +1,4 @@
-import { RecoveryCodesService as RuntimeRecoveryCodesService } from './recovery-codes-service-runtime.js';
+import { RecoveryCodesService as RuntimeRecoveryCodesService } from './recovery-codes-service-runtime.ts';
 import type { RecoveryCodesServiceOptions, RecoveryUser } from './recovery-codes-service-contracts.ts';
 
 export type {

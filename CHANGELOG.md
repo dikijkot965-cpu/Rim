@@ -1,3 +1,9 @@
+## TypeScript migration continuation — recovery codes runtime — 2026-12-29
+
+- Moved the recovery-code service runtime to strict TypeScript-owned source and connected the public wrapper to typed session, auth, function and user contracts.
+- Retired the handwritten runtime declaration file and added the generated JavaScript ESM entrypoint to the central sync manifest.
+- Preserved session account-switch checks, server-only recovery credential handling, phrase validation, one-time code format checks, seed-only flows and Supabase Auth exchanges. No SQL, Edge Function or cryptographic algorithm changes.
+
 ## TypeScript migration continuation — report service runtime — 2026-12-29
 
 - Moved the report service implementation from JavaScript plus a handwritten declaration file to strict TypeScript-owned source using the existing report contracts.
