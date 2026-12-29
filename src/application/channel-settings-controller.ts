@@ -235,7 +235,7 @@ export class ChannelSettingsController {
         output.innerHTML = '<p class="rim-cs-hint">Telegram-источники пока не подключены.</p>';
         return;
       }
-      output.innerHTML = bridges.map(item => {
+      output.innerHTML = bridges.map((item: any) => {
         const title = escapeHtml(item.telegram_title || item.telegram_username || String(item.telegram_chat_id));
         const source = escapeHtml(item.telegram_username ? '@' + item.telegram_username : String(item.telegram_chat_id));
         const status = item.is_active ? 'Активен' : 'Приостановлен';
