@@ -7,6 +7,9 @@ import { ChannelCreateController } from '../application/channel-create-controlle
 import { createChannelPlaintextGate } from '../application/channel-plaintext-policy.ts';
 
 export interface ChannelFeedControllerPort { open(id: string | number): Promise<unknown>; close(): void; loadComments(button: any, postId: string | number): Promise<unknown>; publishFromComposer(): Promise<unknown>; reactToPost(postId: string | number, emoji: string): Promise<unknown>; dispose(): void; }
+type ChannelModerationAction = Parameters<ChannelCommandService['moderate']>[2];
+type ChannelUnrestrictAction = Parameters<ChannelCommandService['unrestrict']>[2];
+type ChannelMemberRole = Parameters<ChannelCommandService['setMemberRoleByUsername']>[0]['role'];
 export interface ChannelsSurfaceContainer { get(key: string): any; value(key: string, value: unknown): unknown; }
 export interface ChannelsSurfaceLifecycle { add?(cleanup: () => unknown): unknown; }
 export interface ChannelsSurfaceLogger { info?(event: string, context?: Record<string, unknown>): void; warn?(event: string, context?: Record<string, unknown>): void; }
@@ -177,12 +180,12 @@ export function bindChannelsSurface({
     if (result?.ok && !result.value?.cancelled) notify?.('Вы отписались');
     return result;
   };
-  win.rimModerateChannel = async (channelId: string | number, userId: string | number, action: string) => {
+  win.rimModerateChannel = async (channelId: string | number, userId: string | number, action: ChannelModerationAction) => {
     const result = report(await channelCommands.moderate(String(channelId), String(userId), action));
     if (result?.ok && !result.value?.cancelled) notify?.('Действие выполнено');
     return result;
   };
-  win.rimChannelUnrestrict = async (channelId: string | number, userId: string | number, action: string) => {
+  win.rimChannelUnrestrict = async (channelId: string | number, userId: string | number, action: ChannelUnrestrictAction) => {
     return report(await channelCommands.unrestrict(String(channelId), String(userId), action));
   };
 
@@ -266,7 +269,7 @@ export function bindChannelsSurface({
   win.rimSetChannelMemberRoleByName = async () => {
     const result = report(await channelCommands.setMemberRoleByUsername({
       username: inputValue('rimChannelRoleUsername'),
-      role: inputValue('rimChannelRoleSelect')
+      role: inputValue('rimChannelRoleSelect') as ChannelMemberRole
     }));
     if (result?.ok) notify?.('Роль участника изменена.');
     return result;
