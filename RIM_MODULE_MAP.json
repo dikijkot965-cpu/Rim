@@ -157,7 +157,8 @@
       "src/infrastructure/supabase/message-repository.js",
       "src/infrastructure/supabase/profile-repository.js",
       "src/infrastructure/supabase/username-market-repository.js",
-      "src/infrastructure/supabase/channel-profile-details.js"
+      "src/infrastructure/supabase/channel-profile-details.js",
+      "src/infrastructure/supabase/channel-feed-enrichment.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -1777,5 +1778,16 @@
     "database_migration": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
     "sql_integration": "tests/sql/channel-daily-analytics.integration.sql",
     "merge_commit": "8ed1ae12c4915d826279f2b4a086a52cd593d4e4"
+  },
+  "iteration_278": {
+    "status": "pull_request_open",
+    "typescript_source": "src/infrastructure/supabase/channel-feed-enrichment.ts",
+    "runtime": "src/infrastructure/supabase/channel-feed-enrichment.js",
+    "integration": "src/infrastructure/supabase/channel-feed-repository.js",
+    "tests": [
+      "tests/channel-feed-repository.test.js"
+    ],
+    "compatibility": "Extracted enrichment reads for reactions, poll votes and author profiles behind a typed query contract. Synchronous builder failures and rejected PostgREST calls are normalized to Result failures; empty identifier lists skip queries and duplicate IDs are deduplicated.",
+    "validation": "Pull request pending; GitHub Actions required before merge."
   }
 }
