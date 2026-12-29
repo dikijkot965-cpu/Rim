@@ -285,4 +285,3 @@ function bindChannelsSurface({
 export {
   bindChannelsSurface
 };
-
