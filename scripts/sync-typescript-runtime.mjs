@@ -152,6 +152,7 @@ const modules = [
   ['src/infrastructure/supabase/channel-repository.ts', 'src/infrastructure/supabase/channel-repository.js'],
   ['src/infrastructure/supabase/channel-settings-repository.ts', 'src/infrastructure/supabase/channel-settings-repository.js'],
   ['src/infrastructure/supabase/channel-profile-details.ts', 'src/infrastructure/supabase/channel-profile-details.js'],
+  ['src/infrastructure/supabase/channel-feed-enrichment.ts', 'src/infrastructure/supabase/channel-feed-enrichment.js'],
   ['src/compatibility/legacy-bridge.ts', 'src/compatibility/legacy-bridge.js'],
   ['src/security/e2e/e2e-lab-marker.ts', 'src/security/e2e/e2e-lab-marker.js'],
   ['src/application/composer-chrome-controller.ts', 'src/application/composer-chrome-controller.js'],

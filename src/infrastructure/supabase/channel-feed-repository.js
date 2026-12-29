@@ -1,5 +1,6 @@
 import { Err, Ok } from '../../core/result.js';
 import { readChannelProfileDetails } from './channel-profile-details.js';
+import { readChannelFeedEnrichment } from './channel-feed-enrichment.js';
 
 const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
@@ -366,36 +367,8 @@ export class ChannelFeedRepository {
     return Ok(posts);
   }
 
-  async getEnrichment({ postIds = [], pollIds = [], authorIds = [] } = {}) {
-    const uniquePostIds = unique(postIds);
-    const uniquePollIds = unique(pollIds);
-    const uniqueAuthorIds = unique(authorIds);
-
-    const [reactionsResult, votesResult, profilesResult] = await Promise.all([
-      uniquePostIds.length
-        ? this.client.from('channel_reactions').select('post_id,user_id,emoji').in('post_id', uniquePostIds)
-        : Promise.resolve({ data: [], error: null }),
-      uniquePollIds.length
-        ? this.client.from('channel_poll_votes').select('poll_id,user_id,option_index').in('poll_id', uniquePollIds)
-        : Promise.resolve({ data: [], error: null }),
-      uniqueAuthorIds.length
-        ? this.client.from('profiles').select('id,username,display_name,avatar_url').in('id', uniqueAuthorIds)
-        : Promise.resolve({ data: [], error: null })
-    ]);
-
-    if (reactionsResult.error) return Err(reactionsResult.error);
-    if (votesResult.error) return Err(votesResult.error);
-    if (profilesResult.error) return Err(profilesResult.error);
-
-    const profileById = Object.fromEntries(
-      (profilesResult.data || []).map(profile => [String(profile.id), profile])
-    );
-
-    return Ok({
-      reactions: Array.isArray(reactionsResult.data) ? reactionsResult.data : [],
-      votes: Array.isArray(votesResult.data) ? votesResult.data : [],
-      profileById
-    });
+  async getEnrichment(ids = {}) {
+    return readChannelFeedEnrichment(this.client, ids);
   }
 
   async getComments(postId) {

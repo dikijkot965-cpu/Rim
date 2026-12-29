@@ -404,3 +404,63 @@ test('channel profile analytics surface rejected query promises instead of zero 
   assert.equal(result.ok, false);
   assert.match(String(result.error?.message), /analytics unavailable/);
 });
+
+
+test('channel feed enrichment normalizes ids and skips empty lookups', async () => {
+  const client = createClient({
+    reactions: [{ post_id: 'p1', user_id: 'u1', emoji: '👍' }],
+    votes: [{ poll_id: 'poll1', user_id: 'u1', option_index: 0 }],
+    profiles: [{ id: 'o1', username: 'owner' }]
+  });
+  const result = await new ChannelFeedRepository(client).getEnrichment({
+    postIds: ['p1', 'p1', ''],
+    pollIds: ['poll1', 'poll1'],
+    authorIds: ['o1', 'o1']
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.reactions.length, 1);
+  assert.equal(result.value.votes.length, 1);
+  assert.equal(result.value.profileById.o1.username, 'owner');
+  assert.deepEqual(client.calls.find(call => call.table === 'channel_reactions').inFilters, [['post_id', ['p1']]]);
+  assert.deepEqual(client.calls.find(call => call.table === 'channel_poll_votes').inFilters, [['poll_id', ['poll1']]]);
+});
+
+test('channel feed enrichment normalizes synchronous query-builder exceptions', async () => {
+  const client = createClient({ throwTable: 'channel_reactions' });
+  const result = await new ChannelFeedRepository(client).getEnrichment({ postIds: ['p1'] });
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /channel_reactions rejected/);
+});
+
+test('channel feed enrichment preserves PostgREST errors as Result failures', async () => {
+  const client = createClient({ failTable: 'channel_poll_votes' });
+  const result = await new ChannelFeedRepository(client).getEnrichment({ pollIds: ['poll1'] });
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /channel_poll_votes failed/);
+});
+
+
+test('channel feed enrichment skips all empty identifier queries', async () => {
+  const client = createClient();
+  const result = await new ChannelFeedRepository(client).getEnrichment();
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.reactions, []);
+  assert.deepEqual(result.value.votes, []);
+  assert.deepEqual(Object.keys(result.value.profileById), []);
+  assert.equal(client.calls.length, 0);
+});
+
+test('channel feed enrichment normalizes rejected PostgREST promises', async () => {
+  const client = createClient();
+  const originalFrom = client.from.bind(client);
+  client.from = table => {
+    const query = originalFrom(table);
+    if (table === 'channel_poll_votes') {
+      query.then = (resolve, reject) => Promise.reject(new Error('vote transport unavailable')).then(resolve, reject);
+    }
+    return query;
+  };
+  const result = await new ChannelFeedRepository(client).getEnrichment({ pollIds: ['poll1'] });
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /vote transport unavailable/);
+});
