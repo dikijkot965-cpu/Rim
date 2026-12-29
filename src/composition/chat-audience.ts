@@ -19,7 +19,7 @@ export interface ChatAudienceClient extends ChatInfoClient, PinnedClient {
   from(table: string): ChatAudienceQuery;
 }
 export interface ChatAudienceUser {
-  readonly id: string | number;
+  readonly id: string;
 }
 export interface ChatAudienceConversation extends ChatInfoConversation {
   readonly id: string;
@@ -55,9 +55,9 @@ export interface ChatAudienceWindow {
 }
 export interface BindChatAudienceOptions {
   readonly client: ChatAudienceClient;
-  readonly getUser?: () => ChatAudienceUser | null | undefined;
+  readonly getUser?: () => ChatAudienceUser | null;
   readonly notify?: (message: string) => void;
-  readonly getActiveConversation?: () => ChatAudienceConversation | null | undefined;
+  readonly getActiveConversation?: () => ChatAudienceConversation | null;
   readonly getConversationList?: () => unknown;
   readonly getProfiles?: ChatInfoControllerDependencies['getProfiles'];
   readonly conversationTitle?: ChatInfoControllerDependencies['conversationTitle'];
@@ -95,16 +95,10 @@ export function bindChatAudience({
   windowRef = globalThis.window as unknown as ChatAudienceWindow
 }: BindChatAudienceOptions): ChatAudienceBinding {
   const win = windowRef;
-  const getChatInfoUser = () => {
-    const user = getUser?.();
-    return user?.id === undefined || user.id === null ? null : { id: String(user.id) };
-  };
-
-  const getChatInfoConversation = () => getActiveConversation?.() || null;
   const chatInfo = new ChatInfoController({
     client,
-    getUser: getChatInfoUser,
-    getActiveConversation: getChatInfoConversation,
+    getUser,
+    getActiveConversation,
     getConversationList,
     getProfiles,
     conversationTitle,
