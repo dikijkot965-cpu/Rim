@@ -5,6 +5,7 @@ import type {
   ReportResult,
   ReportServiceOptions,
   ReportType,
+  ReportWindow,
   StructuredReportInput
 } from './report-service-contracts.ts';
 
@@ -34,7 +35,7 @@ export class ReportService {
   declare private readonly closeModal: (() => void) | null;
   declare private readonly document?: Document | null;
   declare private readonly showModal: (html: string) => void;
-  declare private readonly window?: ReportServiceOptions['windowRef'];
+  declare private readonly window?: ReportWindow | null;
   declare private readonly logger?: ReportServiceOptions['logger'];
   declare private boundModalRoot: HTMLElement | null;
   declare private handleModalAction: (event: Event) => void;
@@ -52,7 +53,7 @@ export class ReportService {
     this.client = client;
     this.getUser = getUser;
     this.notify = notify;
-    this.window = windowRef as ReportServiceOptions['windowRef'];
+    this.window = windowRef as unknown as ReportWindow | null | undefined;
     this.closeModal = closeModal || (() => this.window?.closeModal?.());
     this.document = documentRef;
     this.showModal = showModal || ((html: string) => this.window?.showModal?.(html));
