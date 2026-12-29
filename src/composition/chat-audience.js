@@ -23,15 +23,10 @@ function bindChatAudience({
   windowRef = globalThis.window
 }) {
   const win = windowRef;
-  const getChatInfoUser = () => {
-    const user = getUser?.();
-    return user?.id === void 0 || user.id === null ? null : { id: String(user.id) };
-  };
-  const getChatInfoConversation = () => getActiveConversation?.() || null;
   const chatInfo = new ChatInfoController({
     client,
-    getUser: getChatInfoUser,
-    getActiveConversation: getChatInfoConversation,
+    getUser,
+    getActiveConversation,
     getConversationList,
     getProfiles,
     conversationTitle,
