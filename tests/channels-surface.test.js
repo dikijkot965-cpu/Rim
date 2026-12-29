@@ -10,4 +10,8 @@ test('channels composition preserves controller graph, fail-closed gate and lega
   assert.match(source, /rimOpenChannelInviteCreator/);
   assert.match(source, /rimJoinChannelByInvite/);
   assert.match(source, /channelSettings\.dispose\(\)/);
+  assert.match(source, /const loadChannelsWithCreateMount = async/);
+  assert.match(source, /win\.loadChannels === loadChannelsWithCreateMount/);
+  assert.match(source, /win\.loadChannels = previousLoadChannels/);
+  assert.match(source, /win\.rimOpenCreateChannel === openCreateChannel/);
 });
