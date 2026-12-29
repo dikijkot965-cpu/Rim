@@ -156,7 +156,8 @@
       "src/infrastructure/supabase/marketplace-repository.js",
       "src/infrastructure/supabase/message-repository.js",
       "src/infrastructure/supabase/profile-repository.js",
-      "src/infrastructure/supabase/username-market-repository.js"
+      "src/infrastructure/supabase/username-market-repository.js",
+      "src/infrastructure/supabase/channel-profile-details.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -269,7 +270,8 @@
       "tests/username-marketplace-domain.test.js",
       "tests/youtube-music-catalog.test.js",
       "tests/zladen-e2e-scope-guard.test.js",
-      "tests/zladen-instruction-migration.test.js"
+      "tests/zladen-instruction-migration.test.js",
+      "tests/channel-profile-details.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
@@ -1757,5 +1759,17 @@
     "compatibility": "Preserve existing JavaScript ESM exports, normal-side balance semantics, BigInt minor units, active/unexpired hold reservation, overdraft boundaries and one-way hold transitions. No SQL, RLS, ledger RPC, account persistence or authorization behavior changes.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
     "merge_commit": "9694dfc1af6fa41dd2830d834b96d4ca21daf197"
+  },
+  "iteration_277": {
+    "status": "pull_request_open",
+    "typescript_source": "src/infrastructure/supabase/channel-profile-details.ts",
+    "runtime": "src/infrastructure/supabase/channel-profile-details.js",
+    "integration": "src/infrastructure/supabase/channel-feed-repository.js",
+    "tests": [
+      "tests/channel-feed-repository.test.js"
+    ],
+    "adr": "docs/adr/ADR-2026-12-30-channel-profile-analytics-resilience.md",
+    "compatibility": "Optional channel analytics query construction and execution failures are isolated from the core profile read. Successful empty counts remain zero; failed counts are null. Core membership and post timeline reads remain strict.",
+    "validation": "Pull request #245; CI validation pending."
   }
 }
