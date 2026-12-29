@@ -12,6 +12,21 @@ export interface ChannelsSurfaceDependencies { client: any; getUser: () => any; 
 export interface ChannelsSurfaceControllers { channelDirectory: ChannelDirectoryController; channelFeed: ChannelFeedController; channelSettings: ChannelSettingsController; channelCommands: ChannelCommandService; channelCreate: ChannelCreateController; }
 
 function reportChannelCommand(result: any, { notify, logger }: { notify?: (message: string) => void; logger?: ChannelsSurfaceLogger | null } = {}): any {
+  if (!result) return result;
+  if (result.ok) {
+    if (result.value?.cancelled) return result;
+    return result;
+  }
+  const message = result.error?.message || result.error || 'Операция канала не выполнена.';
+  notify?.(String(message));
+  logger?.warn?.('channel.command.failed', { message: String(message) });
+  return result;
+}
+
+/**
+ * @param {object} deps
+ */
+
 export function bindChannelsSurface({
   client,
   getUser,
