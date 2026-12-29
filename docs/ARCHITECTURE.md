@@ -473,3 +473,10 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 - Migrated the conversation-session composition root to TypeScript with explicit repository, client, window, container, lifecycle, event bus and logger boundaries.
 - Typed the returned controller graph and auth subscription boundary while preserving startup ordering, activity hydration, E2E preview events, global ownership flags and idempotent cleanup behavior.
 - Generated JavaScript remains the browser/Node ESM compatibility artifact. No query semantics, RLS, database schema or E2E cryptography changed.
+
+
+## Channel settings controller TypeScript ownership
+
+- Migrated the channel settings controller to TypeScript after separating pure HTML projection into `channel-settings-renderer.ts`. The controller now owns modal lifecycle, event delegation, permission checks, ancillary reads and Telegram bridge orchestration; renderer functions remain a distinct presentation boundary.
+- Added typed channel, repository, ancillary-result and dependency contracts while preserving existing named renderer exports and legacy browser commands.
+- The generated JavaScript runtime remains the compatibility artifact. No Telegram Edge Function, database, RLS or E2E cryptography behavior changed.
