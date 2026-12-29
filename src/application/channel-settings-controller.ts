@@ -45,6 +45,18 @@ function escapeHtml(value: unknown): string {
 }
 /** Owns channel-settings open/read/render. Mutations stay on legacy window commands. */
 export class ChannelSettingsController {
+  declare repository: ChannelSettingsRepository;
+  declare getUser: ChannelSettingsControllerOptions['getUser'];
+  declare getChannel: ChannelSettingsControllerOptions['getChannel'];
+  declare document: Document;
+  declare window: any;
+  declare logger: ChannelSettingsControllerOptions['logger'];
+  declare showModal: (html: string) => void;
+  declare notify: (message: string) => void;
+  declare requestSequence: number;
+  declare clickHandler: (event: any) => void;
+  declare changeHandler: (event: any) => void;
+  declare inputHandler: (event: any) => void;
   declare boundRoot: any;
 
   constructor({
@@ -349,7 +361,7 @@ export class ChannelSettingsController {
     if (!root) return;
     const query = String(root.querySelector?.('#rimChannelMemberSearch')?.value || '').trim().toLocaleLowerCase('ru-RU');
     const role = root.querySelector?.('#rimChannelMemberRoleFilter')?.value || 'all';
-    const rows = Array.from(root.querySelectorAll?.('.rim-cs-member-row') || []);
+    const rows = Array.from(root.querySelectorAll?.('.rim-cs-member-row') || []) as any[];
     let visible = 0;
     for (const row of rows) {
       const matchesText = !query || String(row.dataset?.search || '').includes(query);
@@ -365,7 +377,7 @@ export class ChannelSettingsController {
   }
 
   #onChange(event: any): void {
-    const input = event.target;
+    const input = event.target as HTMLInputElement | null;
     if (!input) return;
     if (input.id === 'rimChannelMemberRoleFilter') { this.#filterMembers(); return; }
     if (input.id !== 'rimChannelAvatarFile' || !this.boundRoot?.contains?.(input)) return;
@@ -466,7 +478,7 @@ export class ChannelSettingsController {
       const current = this.getChannel?.();
       if (!root || String(current?.id) !== String(channel.id)) return ancillary.value;
 
-      const groupSelect = root.querySelector?.('#rimChGroup');
+      const groupSelect = root.querySelector?.('#rimChGroup') as HTMLSelectElement | null;
       if (groupSelect) {
         groupSelect.innerHTML = renderGroupOptions(
           ancillary.value.groups,
@@ -476,13 +488,13 @@ export class ChannelSettingsController {
         groupSelect.disabled = false;
       }
 
-      const memberOut = root.querySelector?.('#rimChannelSettingsMembers');
+      const memberOut = root.querySelector?.('#rimChannelSettingsMembers') as HTMLElement | null;
       if (memberOut) memberOut.innerHTML = renderChannelMembers(ancillary.value.members, channel);
 
-      const inviteOut = root.querySelector?.('#rimChannelSettingsInvites');
+      const inviteOut = root.querySelector?.('#rimChannelSettingsInvites') as HTMLElement | null;
       if (inviteOut && canManageRoles) inviteOut.innerHTML = renderChannelInvites(ancillary.value.invites, channel.id, ancillary.value.invitesError);
 
-      const modOut = root.querySelector?.('#rimChannelSettingsModeration');
+      const modOut = root.querySelector?.('#rimChannelSettingsModeration') as HTMLElement | null;
       if (modOut) {
         modOut.innerHTML = renderChannelModeration(
           ancillary.value.moderation,
