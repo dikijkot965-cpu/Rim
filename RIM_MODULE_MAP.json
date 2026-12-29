@@ -1818,6 +1818,7 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted channel post comment and author-profile reads into a typed boundary, preserving ascending comment order and configured limit. Synchronous builder failures and rejected profile lookups now return Result errors; empty comment sets skip profile queries.",
-    "validation": "Pull request pending; GitHub Actions required before merge."
+    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "typecheck": "tests/types/channel-comments-read-model.typecheck.ts"
   }
 }
