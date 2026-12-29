@@ -13,7 +13,7 @@ Analytics tables and PostgREST schema-cache availability can vary between deploy
 
 Move the optional profile read model into `channel-profile-details.ts`, with a narrow structural client contract. Construct every optional query inside a guarded callback and normalize both synchronous construction errors and asynchronous query failures.
 
-Successful empty count responses preserve the existing zero default. Failed count reads return `null`, distinguishing unavailable statistics from a real zero. Failed daily-stat reads return an empty array, matching the existing UI fallback. The main channel shell, membership and post timeline remain strict and are not weakened.
+Successful empty count responses preserve the existing zero default. Failed count reads return `null`, distinguishing unavailable statistics from a real zero. Failed daily-stat reads return a typed Result failure; the channel UI displays an explicit unavailable state instead of rendering plausible zero metrics. The main channel shell, membership and post timeline remain strict and are not weakened.
 
 The generated `.js` ESM module remains the browser runtime compatibility surface and is registered in `scripts/sync-typescript-runtime.mjs`.
 
