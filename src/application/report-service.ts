@@ -1,4 +1,4 @@
-import { ReportService as RuntimeReportService } from './report-service-runtime.js';
+import { ReportService as RuntimeReportService } from './report-service-runtime.ts';
 import type { ReportPrefill, ReportResult, ReportServiceOptions, StructuredReportInput } from './report-service-contracts.ts';
 
 export type {

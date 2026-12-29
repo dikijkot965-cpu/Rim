@@ -153,7 +153,8 @@ const modules = [
   ['src/security/e2e/e2e-lab-marker.ts', 'src/security/e2e/e2e-lab-marker.js'],
   ['src/application/composer-chrome-controller.ts', 'src/application/composer-chrome-controller.js'],
   ['src/application/channel-directory-controller-runtime.ts', 'src/application/channel-directory-controller-runtime.js'],
-  ['src/composition/chat-audience.ts', 'src/composition/chat-audience.js']
+  ['src/composition/chat-audience.ts', 'src/composition/chat-audience.js'],
+  ['src/application/report-service-runtime.ts', 'src/application/report-service-runtime.js']
 ];
 
 let failed = false;
