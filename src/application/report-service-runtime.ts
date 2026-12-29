@@ -4,7 +4,6 @@ import type {
   ReportReason,
   ReportResult,
   ReportServiceOptions,
-  ReportType,
   ReportWindow,
   StructuredReportInput
 } from './report-service-contracts.ts';
@@ -196,7 +195,7 @@ export class ReportService {
       const why = String(reason ?? 'other').trim();
       if (!text) return Err(new Error('Добавьте подробности жалобы.'));
       if (text.length > 2000) return Err(new Error('Подробности жалобы не должны превышать 2000 символов.'));
-      if (!REPORT_TYPES.has(String(type))) return Err(new Error('Не удалось определить тип объекта жалобы.'));
+      if (!REPORT_TYPES.has(type)) return Err(new Error('Не удалось определить тип объекта жалобы.'));
       if (!REPORT_REASONS.has(why)) return Err(new Error('Выбери допустимую причину жалобы.'));
 
       const targetId: string | number | null = type === 'channel' ? channelId
@@ -211,7 +210,7 @@ export class ReportService {
         reporter_id: user.id,
         reason: why,
         details: text,
-        report_type: type as ReportType,
+        report_type: type,
         message_id: type === 'message' ? targetId : null,
         reported_conversation_id: conversationId || null,
         reported_channel_id: channelId || null,
