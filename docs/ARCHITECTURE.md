@@ -458,3 +458,11 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 - The feed publisher surface and remaining classic bootstrap entrypoint surface are TypeScript-owned.
 - Feed publisher global ownership restoration, container/lifecycle registration, legacy wrapper names and order, auth startup sequencing, and background message-decoration/read-receipt scheduling are preserved.
 - Current runtime inventory: 146/194 JavaScript modules have TypeScript-owned source (75.3%); 48 remain JavaScript-only.
+
+
+## Channel settings renderer boundary and TypeScript ownership
+
+- Extracted channel settings HTML projections (shell, member roster, moderation, group options and invite list) into a dedicated renderer module. The controller now owns event handling, repository reads, lifecycle and modal orchestration; rendering is a separate boundary.
+- The renderer has explicit channel, member, moderation, group, invite and permission contracts in TypeScript. The browser-compatible JavaScript module is generated from that source by the central runtime sync manifest.
+- Existing controller exports remain re-exported for compatibility. Owner protection, escaped user-controlled values, Telegram bridge visibility and fail-closed expired-invite presentation are covered by focused regression tests.
+- Current runtime inventory: 147/195 JavaScript modules have TypeScript-owned source (75.4%); 48 remain JavaScript-only.
