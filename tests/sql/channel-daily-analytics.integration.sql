@@ -1,8 +1,8 @@
 \set ON_ERROR_STOP on
 
 create extension if not exists pgcrypto;
-do $ begin create role anon nologin; exception when duplicate_object then null; end $;
-do $ begin create role authenticated nologin; exception when duplicate_object then null; end $;
+do $do$ begin create role anon nologin; exception when duplicate_object then null; end; $do$;
+do $do$ begin create role authenticated nologin; exception when duplicate_object then null; end; $do$;
 create schema auth;
 create schema private;
 create table auth.users (id uuid primary key);
