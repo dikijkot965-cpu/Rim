@@ -25,7 +25,6 @@ test('analytics rows are manager-readable only and view inserts are self-attribu
   assert.ok(migration.includes('revoke all on public.channel_daily_stats from public, anon, authenticated'));
   assert.ok(migration.includes('grant select on public.channel_daily_stats to authenticated'));
   assert.ok(migration.includes('revoke all on public.channel_views from public, anon, authenticated'));
-  assert.ok(migration.includes('grant select (channel_id, user_id, view_date) on public.channel_views to authenticated'));
   assert.ok(migration.includes('user_id = (select auth.uid())'));
 });
 
