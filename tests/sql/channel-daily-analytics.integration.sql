@@ -89,7 +89,7 @@ grant select on public.channels, public.channel_members to authenticated;
 
 -- The old reaction row was assigned a migration-time created_at default and
 -- must not be backfilled as though it happened on the migration date.
-do $$
+do $check$
 begin
   if exists (
     select 1 from public.channel_daily_stats
@@ -107,7 +107,7 @@ begin
   ) then
     raise exception 'channel_daily_backfill_failed';
   end if;
-end $$;
+end; $check$;
 
 -- Insert fresh events after trigger installation.
 insert into public.channel_members(channel_id, user_id, role)
@@ -127,7 +127,7 @@ insert into public.channel_views(channel_id, user_id)
 values ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002')
 on conflict (channel_id, user_id, view_date) do nothing;
 
-do $$
+do $check$
 begin
   if (select count(*) from public.channel_daily_stats
       where channel_id = '10000000-0000-4000-8000-000000000001'
@@ -141,14 +141,14 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end; $check$;
 
 insert into public.channel_views(channel_id, user_id)
 values ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002');
 
 -- A user outside the private channel cannot attribute a view to it.
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
-do $$
+do $check$
 begin
   begin
     insert into public.channel_views(channel_id, user_id)
@@ -157,7 +157,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $$;
+end; $check$;
 
 reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
@@ -176,7 +176,7 @@ begin
     raise exception 'channel_daily_trigger_counts_incorrect: %, %, %, %',
       stats.views_count, stats.subscribers_count, stats.posts_count, stats.reactions_count;
   end if;
-end $$;
+end; $check$;
 reset role;
 
 select 'channel daily analytics integration passed' as result;
