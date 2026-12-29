@@ -155,7 +155,9 @@ const modules = [
   ['src/application/channel-directory-controller-runtime.ts', 'src/application/channel-directory-controller-runtime.js'],
   ['src/composition/chat-audience.ts', 'src/composition/chat-audience.js'],
   ['src/application/report-service-runtime.ts', 'src/application/report-service-runtime.js'],
-  ['src/application/recovery-codes-service-runtime.ts', 'src/application/recovery-codes-service-runtime.js']
+  ['src/application/recovery-codes-service-runtime.ts', 'src/application/recovery-codes-service-runtime.js'],
+  ['src/composition/feed-surface.ts', 'src/composition/feed-surface.js'],
+  ['src/composition/legacy-entrypoint-surface.ts', 'src/composition/legacy-entrypoint-surface.js']
 ];
 
 let failed = false;

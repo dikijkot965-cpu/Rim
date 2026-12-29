@@ -451,3 +451,10 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 - Session account-switch fencing, server-only recovery credential handling, phrase validation, one-time code format checks, seed-only flows and Supabase Auth exchanges remain unchanged.
 - Cryptographic phrase algorithms, server-side HMAC/derivation, SQL migrations and Edge Function code are untouched.
 - Current runtime inventory: 144/194 JavaScript modules have TypeScript-owned source (74.2%); 50 remain JavaScript-only.
+
+
+## Feed and legacy bootstrap composition TypeScript ownership
+
+- The feed publisher surface and remaining classic bootstrap entrypoint surface are TypeScript-owned.
+- Feed publisher global ownership restoration, container/lifecycle registration, legacy wrapper names and order, auth startup sequencing, and background message-decoration/read-receipt scheduling are preserved.
+- Current runtime inventory: 146/194 JavaScript modules have TypeScript-owned source (75.3%); 48 remain JavaScript-only.
