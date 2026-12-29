@@ -1091,15 +1091,16 @@ export class ChannelFeedController {
           if (!this.window.__rimChannelViewTracked[stamp]) {
             this.window.__rimChannelViewTracked[stamp] = true;
             // Best-effort; ignore failures.
-            const viewWrite = this.repository.client?.from?.('channel_views')?.upsert?.({
+            const viewWrite = this.repository.client?.from?.('channel_views')?.insert?.({
               channel_id: channelId,
               user_id: user.id
-            }, {
-              onConflict: 'channel_id,user_id,view_date',
-              ignoreDuplicates: true
             });
             if (viewWrite && typeof viewWrite.then === 'function') {
-              void Promise.resolve(viewWrite).catch(viewError => {
+              void Promise.resolve(viewWrite).then(({ error: viewError }) => {
+                if (viewError && viewError.code !== '23505') {
+                  this.logger?.warn?.('channels.views.track.failed', { message: viewError.message || String(viewError) });
+                }
+              }).catch(viewError => {
                 this.logger?.warn?.('channels.views.track.failed', { message: viewError?.message || String(viewError) });
               });
             }
