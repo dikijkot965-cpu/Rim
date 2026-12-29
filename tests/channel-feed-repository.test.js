@@ -438,3 +438,29 @@ test('channel feed enrichment preserves PostgREST errors as Result failures', as
   assert.equal(result.ok, false);
   assert.match(String(result.error?.message), /channel_poll_votes failed/);
 });
+
+
+test('channel feed enrichment skips all empty identifier queries', async () => {
+  const client = createClient();
+  const result = await new ChannelFeedRepository(client).getEnrichment();
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.reactions, []);
+  assert.deepEqual(result.value.votes, []);
+  assert.deepEqual(result.value.profileById, {});
+  assert.equal(client.calls.length, 0);
+});
+
+test('channel feed enrichment normalizes rejected PostgREST promises', async () => {
+  const client = createClient();
+  const originalFrom = client.from.bind(client);
+  client.from = table => {
+    const query = originalFrom(table);
+    if (table === 'channel_poll_votes') {
+      query.then = (resolve, reject) => Promise.reject(new Error('vote transport unavailable')).then(resolve, reject);
+    }
+    return query;
+  };
+  const result = await new ChannelFeedRepository(client).getEnrichment({ pollIds: ['poll1'] });
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /vote transport unavailable/);
+});
