@@ -1,28 +1,24 @@
-/** Strict adapter for the remaining classic-bootstrap state boundary. */
 const REQUIRED_STATE_PORTS = Object.freeze([
-  'getUser',
-  'getActiveConversation',
-  'setActiveConversation',
-  'getConversations',
-  'setConversations',
-  'getMessages',
-  'setMessages',
-  'getReplyTarget',
-  'setReplyTarget',
-  'notify'
+  "getUser",
+  "getActiveConversation",
+  "setActiveConversation",
+  "getConversations",
+  "setConversations",
+  "getMessages",
+  "setMessages",
+  "getReplyTarget",
+  "setReplyTarget",
+  "notify"
 ]);
-
-export function createLegacyBridge(context) {
-  if (!context?.db || typeof context.db.from !== 'function') {
-    throw new TypeError('Legacy bridge missing: Supabase client');
+function createLegacyBridge(context) {
+  if (!context?.db || typeof context.db.from !== "function") {
+    throw new TypeError("Legacy bridge missing: Supabase client");
   }
-
   for (const key of REQUIRED_STATE_PORTS) {
-    if (typeof context[key] !== 'function') {
+    if (typeof context[key] !== "function") {
       throw new TypeError(`Legacy bridge missing: ${key}`);
     }
   }
-
   return Object.freeze({
     db: context.db,
     getUser: context.getUser,
@@ -37,3 +33,6 @@ export function createLegacyBridge(context) {
     notify: context.notify
   });
 }
+export {
+  createLegacyBridge
+};
