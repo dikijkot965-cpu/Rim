@@ -198,15 +198,15 @@ test('channel assets gallery signs media from the existing chat-files bucket and
   assert.equal(result.value.links[0].postId, 'p1');
 });
 
-test('channel profile details degrade gracefully when optional admin statistics are unavailable', async () => {
+test('channel profile details preserve empty defaults when analytics tables return no rows', async () => {
   const client = createClient();
   const result = await new ChannelFeedRepository(client).getProfileDetails('ch1');
-  assert.equal(result.ok, false);
-  assert.match(String(result.error?.message), /channel_daily_stats rejected/);
-  return;
+  assert.equal(result.ok, true);
   assert.deepEqual(result.value.dailyStats, []);
   assert.equal(result.value.scheduledCount, 0);
   assert.equal(result.value.pendingCount, 0);
+  assert.equal(result.value.inviteCount, 0);
+  assert.equal(result.value.restrictedCount, 0);
 });
 
 test('channel admin roster joins bounded member rows with profile data', async () => {
