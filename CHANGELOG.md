@@ -1,3 +1,10 @@
+## Channel comments TypeScript boundary — 2026-12-30
+
+- Extracted channel post-comment and author-profile reads into a typed TypeScript module with generated ESM runtime.
+- Preserved ascending comment ordering and the repository-configured comment limit.
+- Normalized synchronous query-builder exceptions and rejected profile lookups into Result errors; skipped profile queries when no comments are returned.
+- Added regression tests and a compile-time contract.
+
 ## Channel admin read models TypeScript boundary — 2026-12-30
 
 - Extracted channel join requests, admin roster and admin audit-log reads into a typed TypeScript module with generated ESM runtime.

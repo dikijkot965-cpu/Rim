@@ -2,6 +2,7 @@ import { Err, Ok } from '../../core/result.js';
 import { readChannelProfileDetails } from './channel-profile-details.js';
 import { readChannelFeedEnrichment } from './channel-feed-enrichment.js';
 import { readChannelAdminActionLog, readChannelAdminRoster, readChannelJoinRequests } from './channel-admin-read-model.js';
+import { readChannelComments } from './channel-comments-read-model.js';
 
 const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
@@ -332,30 +333,7 @@ export class ChannelFeedRepository {
   }
 
   async getComments(postId) {
-    if (!postId) return Err(new Error('Comments require a post id.'));
-
-    const commentsResult = await this.client
-      .from('channel_post_comments')
-      .select('id,post_id,author_id,body,reply_to_comment_id,created_at')
-      .eq('post_id', postId)
-      .order('created_at', { ascending: true })
-      .limit(this.commentLimit);
-
-    if (commentsResult.error) return Err(commentsResult.error);
-    const comments = Array.isArray(commentsResult.data) ? commentsResult.data : [];
-    const authorIds = comments.map(row => row.author_id);
-
-    const profilesResult = authorIds.length
-      ? await this.client.from('profiles').select('id,username,display_name,avatar_url').in('id', unique(authorIds))
-      : { data: [], error: null };
-
-    if (profilesResult.error) return Err(profilesResult.error);
-
-    const profileById = Object.fromEntries(
-      (profilesResult.data || []).map(profile => [String(profile.id), profile])
-    );
-
-    return Ok({ comments, profileById });
+    return readChannelComments(this.client, postId, this.commentLimit);
   }
 }
 
