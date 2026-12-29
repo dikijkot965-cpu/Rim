@@ -20,7 +20,8 @@ async function readChannelProfileDetails(client, channelId) {
     safeQuery(() => client.from("channel_invite_links").select("id", { count: "exact", head: true }).eq("channel_id", channelId).eq("revoked", false)),
     safeQuery(() => client.from("channel_member_moderation").select("user_id", { count: "exact", head: true }).eq("channel_id", channelId).eq("action", "ban"))
   ]);
-  const dailyStats = !daily.error && Array.isArray(daily.data) ? daily.data.filter((row) => !!row && typeof row === "object") : [];
+  if (daily.error) return Err(daily.error);
+  const dailyStats = Array.isArray(daily.data) ? daily.data.filter((row) => !!row && typeof row === "object") : [];
   return Ok({
     dailyStats,
     scheduledCount: countOrNull(scheduled),
