@@ -159,7 +159,8 @@
       "src/infrastructure/supabase/username-market-repository.js",
       "src/infrastructure/supabase/channel-profile-details.js",
       "src/infrastructure/supabase/channel-feed-enrichment.js",
-      "src/infrastructure/supabase/channel-admin-read-model.js"
+      "src/infrastructure/supabase/channel-admin-read-model.js",
+      "src/infrastructure/supabase/channel-comments-read-model.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -1807,5 +1808,16 @@
     "typecheck": "tests/types/channel-admin-read-model.typecheck.ts",
     "adr": "docs/adr/ADR-2026-12-30-channel-admin-read-model-typescript.md",
     "merge_commit": "2af896fe86c647e5379852aa3837b3f5db45b6aa"
+  },
+  "iteration_280": {
+    "status": "pull_request_open",
+    "typescript_source": "src/infrastructure/supabase/channel-comments-read-model.ts",
+    "runtime": "src/infrastructure/supabase/channel-comments-read-model.js",
+    "integration": "src/infrastructure/supabase/channel-feed-repository.js",
+    "tests": [
+      "tests/channel-feed-repository.test.js"
+    ],
+    "compatibility": "Extracted channel post comment and author-profile reads into a typed boundary, preserving ascending comment order and configured limit. Synchronous builder failures and rejected profile lookups now return Result errors; empty comment sets skip profile queries.",
+    "validation": "Pull request pending; GitHub Actions required before merge."
   }
 }
