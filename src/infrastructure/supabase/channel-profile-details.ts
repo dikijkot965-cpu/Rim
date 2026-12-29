@@ -68,7 +68,9 @@ export async function readChannelProfileDetails(
       .eq('channel_id', channelId).eq('action', 'ban'))
   ]);
 
-  const dailyStats = !daily.error && Array.isArray(daily.data)
+  // Do not turn a missing table or RLS failure into convincing zero analytics.
+  if (daily.error) return Err(daily.error);
+  const dailyStats = Array.isArray(daily.data)
     ? daily.data.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object')
     : [];
 
