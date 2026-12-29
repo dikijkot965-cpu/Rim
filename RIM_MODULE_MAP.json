@@ -156,7 +156,8 @@
       "src/infrastructure/supabase/marketplace-repository.js",
       "src/infrastructure/supabase/message-repository.js",
       "src/infrastructure/supabase/profile-repository.js",
-      "src/infrastructure/supabase/username-market-repository.js"
+      "src/infrastructure/supabase/username-market-repository.js",
+      "src/infrastructure/supabase/channel-profile-details.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -269,7 +270,9 @@
       "tests/username-marketplace-domain.test.js",
       "tests/youtube-music-catalog.test.js",
       "tests/zladen-e2e-scope-guard.test.js",
-      "tests/zladen-instruction-migration.test.js"
+      "tests/zladen-instruction-migration.test.js",
+      "tests/channel-feed-repository.test.js",
+      "tests/channel-analytics-migration-contract.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
@@ -308,7 +311,8 @@
       "supabase/migrations/20261227062842_rim_market_escrow_v1.sql",
       "supabase/migrations/20261227062847_rim_market_completion_v1.sql",
       "supabase/migrations/20261227062849_rim_market_shipment_tracking_v1.sql",
-      "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql"
+      "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql",
+      "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -412,14 +416,14 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 225,
-      "repository_sources": 226,
+      "repository_sources": 227,
       "exact_matches": 225,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 1,
+      "unregistered_local_versions": 2,
       "db_push_allowed": false,
       "latest_version": "20261227063022",
-      "pending_local_versions": 1
+      "pending_local_versions": 2
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1170,14 +1174,14 @@
   },
   "production_migration_ledger": {
     "applied": 225,
-    "repository_sources": 226,
+    "repository_sources": 227,
     "exact_matches": 225,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 1,
+    "unregistered_local_versions": 2,
     "db_push_allowed": false,
     "latest_version": "20261227063022",
-    "pending_local_versions": 1
+    "pending_local_versions": 2
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and the integrated Exchanges workspace. RIM Market v1 now has a dedicated Tools entry, moderated catalogue, internal-Ledger escrow checkout, seller inventory/dashboard, verified-purchase reviews, order lifecycle, disputes and seller-provided shipment tracking. External payments, carrier verification and multi-item carts remain future work. The RIM Market production schema is now applied; its public catalogue is empty until approved sellers publish real listings.",
@@ -1757,5 +1761,20 @@
     "compatibility": "Preserve existing JavaScript ESM exports, normal-side balance semantics, BigInt minor units, active/unexpired hold reservation, overdraft boundaries and one-way hold transitions. No SQL, RLS, ledger RPC, account persistence or authorization behavior changes.",
     "validation": "Pending GitHub Actions; no local test execution or deployment claimed.",
     "merge_commit": "9694dfc1af6fa41dd2830d834b96d4ca21daf197"
+  },
+  "iteration_277": {
+    "status": "validated_pending_merge",
+    "typescript_source": "src/infrastructure/supabase/channel-profile-details.ts",
+    "runtime": "src/infrastructure/supabase/channel-profile-details.js",
+    "integration": "src/infrastructure/supabase/channel-feed-repository.js",
+    "tests": [
+      "tests/channel-feed-repository.test.js"
+    ],
+    "adr": "docs/adr/ADR-2026-12-30-channel-profile-analytics-resilience.md",
+    "compatibility": "Optional channel analytics query construction and execution failures are normalized. Failed daily aggregate reads return an explicit Result error and the UI displays an unavailable state rather than zero metrics. Successful empty counts remain zero; failed count reads are null. Core membership and post timeline reads remain strict. View events are unique per authenticated user/channel/day to limit trivial counter inflation.",
+    "validation": "All required GitHub Actions passed on commit 138257991d5bd44aec593ffbee9a6f4cb5682445: TypeScript/runtime compatibility, 2,548 unit and regression tests, browser smoke tests, platform hardening, PostgreSQL financial ledger integration, and PostgreSQL 17 channel analytics RLS/trigger/replay integration. Migration remains pending for production.",
+    "typecheck": "tests/types/channel-profile-details.typecheck.ts",
+    "database_migration": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
+    "sql_integration": "tests/sql/channel-daily-analytics.integration.sql"
   }
 }

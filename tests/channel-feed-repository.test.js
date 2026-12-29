@@ -198,13 +198,15 @@ test('channel assets gallery signs media from the existing chat-files bucket and
   assert.equal(result.value.links[0].postId, 'p1');
 });
 
-test('channel profile details degrade gracefully when optional admin statistics are unavailable', async () => {
+test('channel profile details preserve empty defaults when analytics tables return no rows', async () => {
   const client = createClient();
   const result = await new ChannelFeedRepository(client).getProfileDetails('ch1');
   assert.equal(result.ok, true);
   assert.deepEqual(result.value.dailyStats, []);
   assert.equal(result.value.scheduledCount, 0);
   assert.equal(result.value.pendingCount, 0);
+  assert.equal(result.value.inviteCount, 0);
+  assert.equal(result.value.restrictedCount, 0);
 });
 
 test('channel admin roster joins bounded member rows with profile data', async () => {
@@ -378,4 +380,27 @@ test('channel shell keeps core posts visible when an optional query rejects', as
   assert.equal(result.value.posts[0].body, 'Основной текст');
   assert.deepEqual(result.value.polls, []);
   assert.ok(result.value.degraded.some(item => item.component === 'polls'));
+});
+
+
+test('channel profile analytics surface query-builder exceptions instead of zero metrics', async () => {
+  const client = createClient({ throwTable: 'channel_daily_stats' });
+  const result = await new ChannelFeedRepository(client).getProfileDetails('ch-optional-throw');
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /channel_daily_stats rejected/);
+});
+
+test('channel profile analytics surface rejected query promises instead of zero metrics', async () => {
+  const client = createClient();
+  const originalFrom = client.from;
+  client.from = table => {
+    const query = originalFrom(table);
+    if (table === 'channel_daily_stats') {
+      query.then = (resolve, reject) => Promise.reject(new Error('analytics unavailable')).then(resolve, reject);
+    }
+    return query;
+  };
+  const result = await new ChannelFeedRepository(client).getProfileDetails('ch-optional-reject');
+  assert.equal(result.ok, false);
+  assert.match(String(result.error?.message), /analytics unavailable/);
 });

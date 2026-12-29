@@ -725,7 +725,12 @@ export class ChannelFeedController {
         const height = Math.max(3, Math.round(views / maxViews * 100));
         return `<div class="rim-cf-stats-bar" title="${escapeHtml(label)} · ${views.toLocaleString('ru-RU')} просмотров"><i style="height:${height}%"></i><span>${escapeHtml(label)}</span></div>`;
       }).join('');
-      content = manager ? `<section class="rim-cf-admin-metrics rim-cf-stats-page"><div class="rim-cf-stats-heading"><div><span>АНАЛИТИКА КАНАЛА</span><h3>Статистика</h3><p>Сводные показатели по сохранённым дневным агрегатам за последние 30 дней.</p></div></div><div class="rim-cf-metric-grid">${this.#metric('Просмотры',sum(profileDetails.dailyStats,'views_count'))}${this.#metric('Новые подписки',sum(profileDetails.dailyStats,'subscribers_count'))}${this.#metric('Публикации',sum(profileDetails.dailyStats,'posts_count'))}${this.#metric('Реакции',sum(profileDetails.dailyStats,'reactions_count'))}</div><section class="rim-cf-stats-chart-card"><h4>Просмотры по дням</h4>${bars ? `<div class="rim-cf-stats-chart">${bars}</div>` : '<div class="rim-cf-empty">Ежедневные агрегаты ещё не накоплены.</div>'}</section><p class="rim-cf-stats-footnote">Показатели основаны на сохранённых дневных агрегатах. Если сбор статистики ещё не запускался, нулевые значения не означают отсутствие просмотров.</p></section>` : profileDetailsHtml;
+      const analyticsError = String(profileDetails.analyticsError || '').trim();
+      const metricsHtml = analyticsError
+        ? `<div class="rim-cf-empty"><b>Статистика временно недоступна</b><span>${escapeHtml(analyticsError)}</span></div>`
+        : `<div class="rim-cf-metric-grid">${this.#metric('Просмотры',sum(profileDetails.dailyStats,'views_count'))}${this.#metric('Новые подписки',sum(profileDetails.dailyStats,'subscribers_count'))}${this.#metric('Публикации',sum(profileDetails.dailyStats,'posts_count'))}${this.#metric('Реакции',sum(profileDetails.dailyStats,'reactions_count'))}</div>`;
+      const chartHtml = analyticsError ? '' : `<section class="rim-cf-stats-chart-card"><h4>Просмотры по дням</h4>${bars ? `<div class="rim-cf-stats-chart">${bars}</div>` : '<div class="rim-cf-empty">Ежедневные агрегаты ещё не накоплены.</div>'}</section><p class="rim-cf-stats-footnote">Показатели основаны на сохранённых дневных агрегатах. Если сбор статистики ещё не запускался, нулевые значения не означают отсутствие просмотров.</p>`;
+      content = manager ? `<section class="rim-cf-admin-metrics rim-cf-stats-page"><div class="rim-cf-stats-heading"><div><span>АНАЛИТИКА КАНАЛА</span><h3>Статистика</h3><p>Сводные показатели по сохранённым дневным агрегатам за последние 30 дней.</p></div></div>${metricsHtml}${chartHtml}</section>` : profileDetailsHtml;
     }
     else if (active === 'members' || active === 'admins') { const rows=(state.roster||[]).filter(row=>active==='members'||['owner','admin','moderator'].includes(String(row.role||'').toLowerCase())); content=manager?`<section class="rim-cf-info-card"><h3>${active==='admins'?'Админ-команда канала':'Подписчики канала'}</h3><p>${state.rosterLoading?'Загружаем список…':state.rosterError?'Не удалось загрузить список участников. Проверьте права доступа.':`${rows.length} записей загружено`}</p>${rows.map(row=>{const profile=row.profile||{};const name=escapeHtml(profile.display_name||profile.username||'Участник');const role=escapeHtml(row.role||'subscriber');const avatar=profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>';return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${avatar}</div><div class="rim-cf-member-copy"><b>${name}</b><small>${role} · ${formatWhen(row.joined_at)}</small></div>${String(row.user_id)!==String(channel.owner_id)&&String(row.user_id)!==String(userId)?`<button type="button" data-rim-cf-action="moderate-member" data-channel-id="${id}" data-user-id="${escapeHtml(row.user_id)}" data-moderation="kick">Удалить</button>`:''}</div>`}).join('')||'<div class="rim-cf-empty">Список пуст или недоступен.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'requests') { const rows=state.joinRequests||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Заявки на вступление</h3><span>${state.requestsLoading?'Загрузка…':rows.length}</span></div>${state.requestsError?'<div class="rim-cf-empty">Не удалось загрузить заявки. Проверьте права доступа.</div>':rows.map(row=>{const profile=row.profile||{};return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>'}</div><div class="rim-cf-member-copy"><b>${escapeHtml(profile.display_name||profile.username||'Участник')}</b><small>${escapeHtml(row.message||'Без комментария')} · ${formatWhen(row.created_at)}</small></div><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="approved">Принять</button><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="rejected">Отклонить</button></div>`}).join('')||'<div class="rim-cf-empty"><b>Новых заявок нет</b></div>'}</section>`:profileDetailsHtml; }
@@ -1057,8 +1062,17 @@ export class ChannelFeedController {
         const { reactions, votes, profileById } = enrichmentResult.value;
         let profileDetails = {};
         if (flags.manager && this.repository.getProfileDetails) {
-          try { const details = await this.repository.getProfileDetails(channel.id); if (details?.ok) profileDetails = details.value || {}; }
-          catch (detailsError) { this.logger?.warn?.('channels.profile.details.failed', { message: detailsError?.message }); }
+          try {
+            const details = await this.repository.getProfileDetails(channel.id);
+            if (details?.ok) profileDetails = details.value || {};
+            else if (details?.error) {
+              profileDetails = { analyticsError: details.error.message || 'Не удалось получить статистику канала.' };
+              this.logger?.warn?.('channels.profile.details.failed', { message: details.error.message || String(details.error) });
+            }
+          } catch (detailsError) {
+            profileDetails = { analyticsError: detailsError?.message || 'Не удалось получить статистику канала.' };
+            this.logger?.warn?.('channels.profile.details.failed', { message: detailsError?.message });
+          }
         }
         if (epoch !== this.requestEpoch || this.activeChannelId !== channelId || !full.isConnected) return shellResult.value;
         this.feedState = {
@@ -1077,10 +1091,19 @@ export class ChannelFeedController {
           if (!this.window.__rimChannelViewTracked[stamp]) {
             this.window.__rimChannelViewTracked[stamp] = true;
             // Best-effort; ignore failures.
-            void this.repository.client?.from?.('channel_views')?.insert?.({
+            const viewWrite = this.repository.client?.from?.('channel_views')?.insert?.({
               channel_id: channelId,
               user_id: user.id
             });
+            if (viewWrite && typeof viewWrite.then === 'function') {
+              void Promise.resolve(viewWrite).then(({ error: viewError }) => {
+                if (viewError && viewError.code !== '23505') {
+                  this.logger?.warn?.('channels.views.track.failed', { message: viewError.message || String(viewError) });
+                }
+              }).catch(viewError => {
+                this.logger?.warn?.('channels.views.track.failed', { message: viewError?.message || String(viewError) });
+              });
+            }
           }
         } catch {
           /* non-critical */

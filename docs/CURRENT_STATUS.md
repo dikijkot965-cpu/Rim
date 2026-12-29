@@ -8,6 +8,7 @@
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
 - First production security posture snapshot saved as `47c11a63-d097-410d-b48b-7992f1208934`: 9 checks, 6 pass, 3 warnings, 0 errors. All 212 public tables have RLS; no anon-executable SECURITY DEFINER functions or unpinned SECURITY DEFINER search paths were found.
 - `20261220003600_rim_telegram_channel_bridge_bidirectional.sql` is pending and has not been applied to production; it belongs to the Telegram bridge workstream.
+- `20261227183000_rim_channel_daily_analytics_v1.sql` is pending and has not been applied to production; it creates RLS-protected view events and daily aggregates for channel-owner analytics. Historical reactions are not backfilled because the new timestamp cannot reconstruct their original event date.
 - `20261220053400_rim_channel_comment_replies.sql` is applied to production; the reply column, same-post/cycle guard and partial index were verified.
 - `20261220091424_rim_zladen_instruction_reply_order.sql` is applied to production: exact «Злыдя инструкция» command, source-message threading and reply timestamp ordering are active.
 - `20261220091432_rim_conversation_activity_monotonic.sql` is applied to production: out-of-order queued/imported messages cannot move chat-list activity backwards; stale/null watermarks were backfilled.
@@ -62,7 +63,7 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 225 applied production migrations; 226 local SQL sources; 225 exact version matches; 1 pending migration; db push blocked.
+- Production migration ledger: 225 applied production migrations; 227 local SQL sources; 225 exact version matches; 2 pending migrations; db push blocked.
 - Production migration `20261220112534_rim_profile_realtime_publication` is applied and verified in `supabase_realtime`; only public `profiles` rows are published. The ledger and module map are reconciled.
 - Pending local migration: 1 (`20261220003600` bidirectional Telegram channel bridge), still awaiting isolated replay and production schema-equivalence checks.
 - Conversation-list startup no longer waits for preview hydration; the repository sorts by persisted activity and the client projection rejects stale timestamp regressions. Isolated PostgreSQL integration coverage now exercises the pending migration set; production remains unchanged until those checks and equivalence review complete.
