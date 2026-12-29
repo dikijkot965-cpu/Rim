@@ -1,3 +1,10 @@
+## Channel admin read models TypeScript boundary — 2026-12-30
+
+- Extracted channel join requests, admin roster and admin audit-log reads into a typed TypeScript module with generated ESM runtime.
+- Centralized bounded query limits, stable ordering, profile enrichment and safe handling of synchronous query-builder exceptions and rejected PostgREST operations.
+- Preserved Result-based error propagation and skipped profile lookups when there are no rows to enrich.
+- Added regression and compile-time contract tests.
+
 ## Channel feed enrichment TypeScript boundary — 2026-12-30
 
 - Extracted reaction, poll-vote and author-profile enrichment reads into a typed TypeScript module with a generated ESM runtime.
