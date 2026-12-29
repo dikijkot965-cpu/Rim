@@ -46,7 +46,7 @@ test('chat audience owns one pinned-message controller shared with chat runtime'
   assert.match(app, /const chatAudience = bindChatAudience/);
   assert.match(app, /const pinnedMessages = chatAudience\.pinnedMessages/);
   assert.match(app, /bindChatRuntimeSurface\s*\(\s*\{[\s\S]*?pinnedMessages,/);
-  assert.match(audience, /container\?\.value\?\.\('pinnedMessages', pinnedMessages\)/);
+  assert.match(audience, /container\?\.value\?\.\((['"])pinnedMessages\1, pinnedMessages\)/);
   assert.match(runtime, /pinnedMessages: sharedPinnedMessages = null/);
   assert.match(runtime, /const pinnedMessages = sharedPinnedMessages \|\| new PinnedMessagesController/);
   assert.doesNotMatch(runtime, /container\?\.value\?\.\('pinnedMessages', pinnedMessages\);\s*const previousOpenPinnedMessages/);
