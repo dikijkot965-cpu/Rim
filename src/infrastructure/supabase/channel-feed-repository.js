@@ -1,6 +1,7 @@
 import { Err, Ok } from '../../core/result.js';
 import { readChannelProfileDetails } from './channel-profile-details.js';
 import { readChannelFeedEnrichment } from './channel-feed-enrichment.js';
+import { readChannelAdminActionLog, readChannelAdminRoster, readChannelJoinRequests } from './channel-admin-read-model.js';
 
 const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
@@ -175,21 +176,8 @@ export class ChannelFeedRepository {
   }
 
 
-  async getJoinRequests(channelId, { limit = 100 } = {}) {
-    if (!channelId) return Err(new Error('Channel id is required.'));
-    const result = await this.client.from('channel_join_requests')
-      .select('id,channel_id,user_id,status,message,created_at')
-      .eq('channel_id', channelId).eq('status', 'pending')
-      .order('created_at', { ascending: true }).limit(clamp(limit, 1, 200, 100));
-    if (result.error) return Err(result.error);
-    const rows = Array.isArray(result.data) ? result.data : [];
-    const ids = unique(rows.map(row => row.user_id));
-    const profiles = ids.length
-      ? await this.client.from('profiles').select('id,username,display_name,avatar_url').in('id', ids)
-      : { data: [], error: null };
-    if (profiles.error) return Err(profiles.error);
-    const byId = new Map((profiles.data || []).map(row => [String(row.id), row]));
-    return Ok(rows.map(row => ({ ...row, profile: byId.get(String(row.user_id)) || {} })));
+  async getJoinRequests(channelId, options = {}) {
+    return readChannelJoinRequests(this.client, channelId, options);
   }
 
   async reviewJoinRequest(requestId, decision) {
@@ -234,40 +222,12 @@ export class ChannelFeedRepository {
     return result.data ? Ok({ id: result.data }) : Err(new Error('Отложенная публикация не найдена или уже обработана.'));
   }
 
-  async getAdminRoster(channelId, { limit = 100 } = {}) {
-    if (!channelId) return Err(new Error('Channel roster requires a channel id.'));
-    const membersResult = await this.client.from('channel_members')
-      .select('user_id,role,joined_at')
-      .eq('channel_id', channelId)
-      .order('joined_at', { ascending: false })
-      .limit(clamp(limit, 1, 200, 100));
-    if (membersResult.error) return Err(membersResult.error);
-    const members = Array.isArray(membersResult.data) ? membersResult.data : [];
-    const ids = unique(members.map(row => row.user_id));
-    const profilesResult = ids.length
-      ? await this.client.from('profiles').select('id,username,display_name,avatar_url').in('id', ids)
-      : { data: [], error: null };
-    if (profilesResult.error) return Err(profilesResult.error);
-    const profiles = new Map((profilesResult.data || []).map(row => [String(row.id), row]));
-    return Ok(members.map(row => ({ ...row, profile: profiles.get(String(row.user_id)) || {} })));
+  async getAdminRoster(channelId, options = {}) {
+    return readChannelAdminRoster(this.client, channelId, options);
   }
 
-  async getAdminActionLog(channelId, { limit = 50 } = {}) {
-    if (!channelId) return Err(new Error('Channel audit requires a channel id.'));
-    const result = await this.client.from('channel_admin_action_log')
-      .select('id,channel_id,actor_id,action,target_type,target_id,details,created_at')
-      .eq('channel_id', channelId)
-      .order('created_at', { ascending: false }).order('id', { ascending: false })
-      .limit(clamp(limit, 1, 100, 50));
-    if (result.error) return Err(result.error);
-    const rows = Array.isArray(result.data) ? result.data : [];
-    const ids = unique(rows.map(row => row.actor_id).filter(Boolean));
-    const profiles = ids.length
-      ? await this.client.from('profiles').select('id,username,display_name,avatar_url').in('id', ids)
-      : { data: [], error: null };
-    if (profiles.error) return Err(profiles.error);
-    const byId = new Map((profiles.data || []).map(profile => [String(profile.id), profile]));
-    return Ok(rows.map(row => ({ ...row, profile: byId.get(String(row.actor_id)) || {} })));
+  async getAdminActionLog(channelId, options = {}) {
+    return readChannelAdminActionLog(this.client, channelId, options);
   }
 
   async logAdminAction(channelId, actorId, action, targetType = '', targetId = '', details = {}) {
