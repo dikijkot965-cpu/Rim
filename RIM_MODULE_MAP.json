@@ -1763,7 +1763,7 @@
     "merge_commit": "9694dfc1af6fa41dd2830d834b96d4ca21daf197"
   },
   "iteration_277": {
-    "status": "pull_request_open",
+    "status": "validated_pending_merge",
     "typescript_source": "src/infrastructure/supabase/channel-profile-details.ts",
     "runtime": "src/infrastructure/supabase/channel-profile-details.js",
     "integration": "src/infrastructure/supabase/channel-feed-repository.js",
@@ -1772,7 +1772,7 @@
     ],
     "adr": "docs/adr/ADR-2026-12-30-channel-profile-analytics-resilience.md",
     "compatibility": "Optional channel analytics query construction and execution failures are normalized. Failed daily aggregate reads return an explicit Result error and the UI displays an unavailable state rather than zero metrics. Successful empty counts remain zero; failed count reads are null. Core membership and post timeline reads remain strict. View events are unique per authenticated user/channel/day to limit trivial counter inflation.",
-    "validation": "Pending GitHub Actions; SQL remains local-only and is not applied to production.",
+    "validation": "All required GitHub Actions passed on commit 138257991d5bd44aec593ffbee9a6f4cb5682445: TypeScript/runtime compatibility, 2,548 unit and regression tests, browser smoke tests, platform hardening, PostgreSQL financial ledger integration, and PostgreSQL 17 channel analytics RLS/trigger/replay integration. Migration remains pending for production.",
     "typecheck": "tests/types/channel-profile-details.typecheck.ts",
     "database_migration": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
     "sql_integration": "tests/sql/channel-daily-analytics.integration.sql"
