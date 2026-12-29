@@ -145,7 +145,12 @@ const modules = [
   ['src/application/chat-info-controller.ts', 'src/application/chat-info-controller.js'],
   // Scoped MCP management service and settings UI controller.
   ['src/application/mcp-connection-service.ts', 'src/application/mcp-connection-service.js'],
-  ['src/application/mcp-connection-controller.ts', 'src/application/mcp-connection-controller.js']
+  ['src/application/mcp-connection-controller.ts', 'src/application/mcp-connection-controller.js'],
+  // Read-only channel projections and strict compatibility/E2E marker boundaries.
+  ['src/infrastructure/supabase/channel-repository.ts', 'src/infrastructure/supabase/channel-repository.js'],
+  ['src/infrastructure/supabase/channel-settings-repository.ts', 'src/infrastructure/supabase/channel-settings-repository.js'],
+  ['src/compatibility/legacy-bridge.ts', 'src/compatibility/legacy-bridge.js'],
+  ['src/security/e2e/e2e-lab-marker.ts', 'src/security/e2e/e2e-lab-marker.js']
 ];
 
 let failed = false;
