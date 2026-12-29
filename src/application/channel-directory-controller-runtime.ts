@@ -228,7 +228,7 @@ export class ChannelDirectoryController {
       filters = doc.createElement('div');
       filters.id = 'rimChannelCategoryFilters';
       filters.className = 'rim-channel-category-filters';
-      filters.setAttribute('aria-label', 'Категории каналов');
+      filters.setAttribute?.('aria-label', 'Категории каналов');
       section.insertBefore(filters, list);
     }
     let select = doc.getElementById('rimChannelScope') as HTMLSelectElement | null;

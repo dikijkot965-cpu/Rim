@@ -169,7 +169,7 @@ class ChannelDirectoryController {
       filters = doc.createElement("div");
       filters.id = "rimChannelCategoryFilters";
       filters.className = "rim-channel-category-filters";
-      filters.setAttribute("aria-label", "\u041A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438 \u043A\u0430\u043D\u0430\u043B\u043E\u0432");
+      filters.setAttribute?.("aria-label", "\u041A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438 \u043A\u0430\u043D\u0430\u043B\u043E\u0432");
       section.insertBefore(filters, list);
     }
     let select = doc.getElementById("rimChannelScope");
