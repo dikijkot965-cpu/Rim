@@ -1,8 +1,15 @@
-import { CHANNEL_MEMBER_ROLES } from '../domain/channel.js';
-import { sanitizeChannelMediaUrl } from './channel-feed-input-policy.js';
-
 import { renderChannelSettingsShell, renderChannelMembers, renderChannelModeration, renderGroupOptions, renderChannelInvites } from './channel-settings-renderer.js';
 export { renderChannelSettingsShell, renderChannelMembers, renderChannelModeration, renderGroupOptions, renderChannelInvites } from './channel-settings-renderer.js';
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
 
 /** Owns channel-settings open/read/render. Mutations stay on legacy window commands. */
 export class ChannelSettingsController {
