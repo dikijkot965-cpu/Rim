@@ -135,7 +135,7 @@ begin
     raise exception 'non_manager_read_daily_stats';
   end if;
   begin
-    if exists (select 1 from public.channel_views) then
+    if exists (select channel_id, user_id, view_date from public.channel_views) then
       raise exception 'channel_views_rows_must_remain_invisible';
     end if;
   exception when insufficient_privilege then
