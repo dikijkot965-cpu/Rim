@@ -1,3 +1,9 @@
+## Channels composition TypeScript ownership — 2026-12-29
+
+- Migrated the channels composition root to TypeScript with typed dependency ports and return contracts for the directory, feed, settings, command and create controllers.
+- Preserved the shared plaintext gate, legacy browser-command bridge, invite creator validation and lifecycle cleanup.
+- Current runtime inventory: 151/195 JavaScript modules have TypeScript-owned source (77.4%); 44 remain JavaScript-only.
+
 ## Chat runtime composition TypeScript ownership — 2026-12-29
 
 - Migrated the in-chat composition root to TypeScript with explicit dependency ports and a typed controller-graph return contract.
