@@ -10,7 +10,9 @@ function safeQuery(build) {
 }
 function rows(value) {
   if (!Array.isArray(value)) return [];
-  return value.filter((row) => row !== null && typeof row === "object" && !Array.isArray(row));
+  return value.filter(
+    (row) => row !== null && typeof row === "object" && !Array.isArray(row)
+  );
 }
 async function readChannelFeedEnrichment(client, ids = {}) {
   const postIds = uniqueIds(ids.postIds);
@@ -24,7 +26,7 @@ async function readChannelFeedEnrichment(client, ids = {}) {
   if (reactions.error) return Err(reactions.error);
   if (votes.error) return Err(votes.error);
   if (profiles.error) return Err(profiles.error);
-  const profileById = Object.create(null);
+  const profileById = /* @__PURE__ */ Object.create(null);
   for (const profile of rows(profiles.data)) {
     const id = profile.id;
     if (typeof id === "string" || typeof id === "number") profileById[String(id)] = profile;
