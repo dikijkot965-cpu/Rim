@@ -1,4 +1,5 @@
 import { Err, Ok } from '../../core/result.js';
+import { readChannelProfileDetails } from './channel-profile-details.js';
 
 const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
@@ -169,23 +170,7 @@ export class ChannelFeedRepository {
   }
 
   async getProfileDetails(channelId) {
-    if (!channelId) return Err(new Error('Channel profile requires a channel id.'));
-    const safeCount = async query => {
-      try { const result = await query; return result?.error ? null : Number(result?.count || 0); }
-      catch { return null; }
-    };
-    const [dailyResult, scheduledCount, pendingCount, inviteCount, restrictedCount] = await Promise.all([
-      this.client.from('channel_daily_stats').select('stat_date,views_count,subscribers_count,posts_count,reactions_count')
-        .eq('channel_id', channelId).order('stat_date', { ascending: false }).limit(30),
-      safeCount(this.client.from('channel_scheduled_posts').select('id', { count: 'exact', head: true }).eq('channel_id', channelId).eq('status', 'scheduled')),
-      safeCount(this.client.from('channel_join_requests').select('id', { count: 'exact', head: true }).eq('channel_id', channelId).eq('status', 'pending')),
-      safeCount(this.client.from('channel_invite_links').select('id', { count: 'exact', head: true }).eq('channel_id', channelId).eq('revoked', false)),
-      safeCount(this.client.from('channel_member_moderation').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId).eq('action', 'ban'))
-    ]);
-    return Ok({
-      dailyStats: Array.isArray(dailyResult?.data) ? dailyResult.data : [],
-      scheduledCount, pendingCount, inviteCount, restrictedCount
-    });
+    return readChannelProfileDetails(this.client, channelId);
   }
 
 
