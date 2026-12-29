@@ -1804,6 +1804,7 @@
     ],
     "compatibility": "Extracted channel join-request, admin-roster and admin-audit reads into one typed boundary with shared safe query and profile indexing. Preserves existing limits, sort order and Result behavior while normalizing synchronous builder exceptions and rejected queries.",
     "validation": "Pull request pending; GitHub Actions required before merge.",
-    "typecheck": "tests/types/channel-admin-read-model.typecheck.ts"
+    "typecheck": "tests/types/channel-admin-read-model.typecheck.ts",
+    "adr": "docs/adr/ADR-2026-12-30-channel-admin-read-model-typescript.md"
   }
 }
