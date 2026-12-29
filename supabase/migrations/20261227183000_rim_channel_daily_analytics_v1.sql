@@ -227,7 +227,8 @@ on conflict (channel_id, stat_date) do update set
   views_count = excluded.views_count,
   subscribers_count = excluded.subscribers_count,
   posts_count = excluded.posts_count,
-  reactions_count = excluded.reactions_count,
+  -- Preserve post-migration reaction events; legacy rows have no reliable event date.
+  reactions_count = public.channel_daily_stats.reactions_count,
   updated_at = now();
 
 comment on table public.channel_daily_stats is
