@@ -139,14 +139,10 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-  begin
-    insert into public.channel_views(channel_id, user_id)
-    values ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002');
-    raise exception 'public_channel_view_policy_test_expected_member_can_view_public';
-  exception when unique_violation then
-    null;
-  end;
-end $$;
+end $;
+
+insert into public.channel_views(channel_id, user_id)
+values ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002');
 
 -- A user outside the private channel cannot attribute a view to it.
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', false);
