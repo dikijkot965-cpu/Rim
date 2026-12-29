@@ -40,7 +40,7 @@ test('channel settings navigation has Telegram-style horizontal tabs and an acce
   const { readFile } = await import('node:fs/promises');
   const [css, source] = await Promise.all([
     readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8'),
-    readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8')
+    readFile(new URL('../src/application/channel-settings-renderer.js', import.meta.url), 'utf8')
   ]);
   assert.match(source, /<nav class="rim-cs-tabs" role="tablist" aria-label="Разделы настроек канала">/);
   assert.match(source, /data-rim-cs-tab="general"/);
