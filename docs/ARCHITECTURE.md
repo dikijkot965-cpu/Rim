@@ -427,3 +427,11 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 - Directory records and repository results are narrowed at the boundary. DOM event targets, search/category/scope controls, navigation actions and logger context are typed explicitly.
 - Existing category/search/subscription filtering, safe avatar URL policy, delegated open/join actions, request-sequence stale-response fencing, and dispose cleanup are preserved.
 - Current runtime inventory: 141/194 JavaScript modules have TypeScript-owned source (72.7%); 53 remain JavaScript-only.
+
+
+## Chat audience composition TypeScript ownership
+
+- The chat audience composition root is TypeScript-owned and checks the shared Supabase query port against both ChatInfoController and PinnedMessagesController contracts.
+- Global window entrypoints, state-container registration, lifecycle callbacks, profile identity normalization and message-pin upsert payloads are explicitly typed.
+- Existing browser globals, modal ownership, message pin conflict target and controller lifecycle behavior remain unchanged. No SQL, RLS or E2E cryptography changed.
+- Current runtime inventory: 142/194 JavaScript modules have TypeScript-owned source (73.2%); 52 remain JavaScript-only.

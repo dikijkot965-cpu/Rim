@@ -1,4 +1,4 @@
-import { ChatInfoController, type ChatInfoClient, type ChatInfoConversation, type ChatInfoControllerDependencies, type ChatInfoProfile, type ChatInfoWindow } from '../application/chat-info-controller.js';
+import { ChatInfoController, type ChatInfoClient, type ChatInfoConversation, type ChatInfoControllerDependencies, type ChatInfoWindow } from '../application/chat-info-controller.js';
 import { PinnedMessagesController, type PinnedClient, type PinnedMessagesControllerOptions, type PinnedWindow } from '../application/pinned-messages-controller.js';
 
 interface ChatAudienceQueryResult {
