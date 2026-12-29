@@ -16,13 +16,13 @@ function escapeHtml(value: unknown): string {
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;'
-  })[character]);
+  } as Record<string, string>)[character]);
 }
 
 function formatWhen(value: string | number | Date | null | undefined): string {
   if (!value) return 'без срока';
   try {
-    const date = new Date(value);
+    const date = new Date(value instanceof Date ? value.getTime() : value);
     if (!Number.isFinite(date.getTime())) return 'без срока';
     return 'до ' + date.toLocaleString('ru-RU');
   } catch {
@@ -114,7 +114,7 @@ export function renderChannelMembers(members: ChannelSettingsMember[] | null | u
     const name = escapeHtml(rawName);
     const username = escapeHtml(rawUsername || '—');
     const isOwner = String(member.user_id) === String(channel.owner_id);
-    const roleValue = isOwner ? 'owner' : Object.values(CHANNEL_MEMBER_ROLES).includes(member.role) ? member.role : CHANNEL_MEMBER_ROLES.SUBSCRIBER;
+    const roleValue = isOwner ? 'owner' : Object.values(CHANNEL_MEMBER_ROLES).some(role => role === member.role) ? member.role : CHANNEL_MEMBER_ROLES.SUBSCRIBER;
     const roleLabel = isOwner ? 'Владелец' : roleValue === CHANNEL_MEMBER_ROLES.ADMIN ? 'Администратор' : roleValue === CHANNEL_MEMBER_ROLES.MODERATOR ? 'Модератор' : 'Подписчик';
     const role = escapeHtml(roleLabel);
     const searchText = escapeHtml(`${rawName} ${rawUsername} ${member.user_id || ''} ${roleLabel}`.toLocaleLowerCase('ru-RU'));
