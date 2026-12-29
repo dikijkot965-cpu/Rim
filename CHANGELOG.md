@@ -1,3 +1,9 @@
+## TypeScript migration continuation — chat audience composition — 2026-12-29
+
+- Migrated the chat audience composition root to TypeScript-owned source with explicit Supabase query, browser-window, logger, state-container and lifecycle ports.
+- Connected ChatInfoController and PinnedMessagesController through their existing contracts; normalized numeric user IDs only at the ChatInfo string-ID boundary.
+- Preserved existing global entrypoints, message-pin upsert conflict target, modal ownership and disposal behavior. No SQL, RLS or E2E changes.
+
 ## TypeScript migration continuation — channel directory controller runtime — 2026-12-29
 
 - Moved the channel directory DOM/runtime controller from JavaScript-only implementation to strict TypeScript-owned source, connecting the existing wrapper directly to typed runtime and repository contracts.
