@@ -122,7 +122,7 @@ export function bindChatAudience({
   };
   win.addGroupMember = async () => {
     const result = await chatInfo.addGroupMember();
-    if (!result.ok && result.error?.message) notify?.(result.error.message);
+    if (!result.ok) { const message = resultErrorMessage(result.error); if (message) notify?.(message); }
     return result;
   };
 
@@ -142,7 +142,7 @@ export function bindChatAudience({
   win.__RIM_PINNED_MESSAGES_OWNED = true;
   win.openPinnedMessages = async () => {
     const result = await pinnedMessages.open();
-    if (!result.ok && result.error?.message) notify?.(result.error.message);
+    if (!result.ok) { const message = resultErrorMessage(result.error); if (message) notify?.(message); }
     return result;
   };
   win.pinMessage = async (messageId: unknown) => {
