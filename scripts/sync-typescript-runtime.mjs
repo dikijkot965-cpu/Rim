@@ -158,7 +158,8 @@ const modules = [
   ['src/application/report-service-runtime.ts', 'src/application/report-service-runtime.js'],
   ['src/application/recovery-codes-service-runtime.ts', 'src/application/recovery-codes-service-runtime.js'],
   ['src/composition/feed-surface.ts', 'src/composition/feed-surface.js'],
-  ['src/composition/legacy-entrypoint-surface.ts', 'src/composition/legacy-entrypoint-surface.js']
+  ['src/composition/legacy-entrypoint-surface.ts', 'src/composition/legacy-entrypoint-surface.js'],
+  ['src/composition/conversation-session-surface.ts', 'src/composition/conversation-session-surface.js']
 ];
 
 let failed = false;
