@@ -54,8 +54,6 @@ create policy channel_views_insert_self on public.channel_views
   );
 revoke all on public.channel_views from public, anon, authenticated;
 grant insert on public.channel_views to authenticated;
--- ON CONFLICT needs column-level SELECT rights; RLS has no SELECT policy, so rows remain invisible.
-grant select (channel_id, user_id, view_date) on public.channel_views to authenticated;
 
 create table if not exists public.channel_daily_stats (
   channel_id uuid not null references public.channels(id) on delete cascade,
