@@ -15,7 +15,7 @@ Move the optional profile read model into `channel-profile-details.ts`, with a n
 
 Successful empty count responses preserve the existing zero default. Failed count reads return `null`, distinguishing unavailable statistics from a real zero. Failed daily-stat reads return a typed Result failure; the channel UI displays an explicit unavailable state instead of rendering plausible zero metrics. The main channel shell, membership and post timeline remain strict and are not weakened.
 
-The generated `.js` ESM module remains the browser runtime compatibility surface and is registered in `scripts/sync-typescript-runtime.mjs`.
+View events are constrained to one per authenticated user/channel/day to reduce trivial counter inflation. The generated `.js` ESM module remains the browser runtime compatibility surface and is registered in `scripts/sync-typescript-runtime.mjs`.
 
 ## Consequences
 
