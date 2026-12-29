@@ -27,6 +27,8 @@ function bindChannelsSurface({
 }) {
   const win = windowRef;
   const doc = documentRef;
+  const previousLoadChannels = win.loadChannels;
+  const previousOpenCreateChannel = win.rimOpenCreateChannel;
   const inputValue = (id) => doc.getElementById(id)?.value;
   const e2eScopeRepository = container.get("e2eScopeRepository");
   const canPerformPlaintextChannelOperation = createChannelPlaintextGate({
@@ -134,21 +136,30 @@ function bindChannelsSurface({
     notify
   });
   container.value("channelCreate", channelCreate);
-  win.rimOpenCreateChannel = () => channelCreate.open();
+  const openCreateChannel = () => channelCreate.open();
+  win.rimOpenCreateChannel = openCreateChannel;
   const mountChannelCreate = () => channelCreate.mount();
   if (!mountChannelCreate()) {
     doc.addEventListener?.("DOMContentLoaded", mountChannelCreate, { once: true });
   }
   const loadChannelsBeforeCreateMount = win.loadChannels;
-  win.loadChannels = async () => {
+  const loadChannelsWithCreateMount = async () => {
     const result = await loadChannelsBeforeCreateMount?.();
     mountChannelCreate();
     return result;
   };
+  win.loadChannels = loadChannelsWithCreateMount;
   lifecycle?.add?.(() => {
     doc.removeEventListener?.("DOMContentLoaded", mountChannelCreate);
     channelCreate.dispose();
-    if (win.rimOpenCreateChannel) delete win.rimOpenCreateChannel;
+    if (win.loadChannels === loadChannelsWithCreateMount) {
+      if (previousLoadChannels === void 0) delete win.loadChannels;
+      else win.loadChannels = previousLoadChannels;
+    }
+    if (win.rimOpenCreateChannel === openCreateChannel) {
+      if (previousOpenCreateChannel === void 0) delete win.rimOpenCreateChannel;
+      else win.rimOpenCreateChannel = previousOpenCreateChannel;
+    }
   });
   const report = (result) => reportChannelCommand(result, { notify, logger });
   win.rimJoinChannel = async (id) => {
@@ -279,7 +290,7 @@ export {
 Post job cleanup.
 [command]/usr/bin/git version
 git version 2.56.1
-Temporarily overriding HOME='/home/runner/work/_temp/499e7bd1-ec1c-4dcc-87c4-406f50510390' before making global git config changes
+Temporarily overriding HOME='/home/runner/work/_temp/7bef1afe-85d9-433f-9d01-5b8c4a6bcdeb' before making global git config changes
 Adding repository directory to the temporary git global config as a safe directory
 [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Rim/Rim
 Removing SSH command configuration
@@ -295,17 +306,17 @@ includeif.gitdir:/home/runner/work/Rim/Rim/.git/worktrees/*.path
 includeif.gitdir:/github/workspace/.git.path
 includeif.gitdir:/github/workspace/.git/worktrees/*.path
 [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Rim/Rim/.git.path
-/home/runner/work/_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rim/Rim/.git.path /home/runner/work/_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
+/home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
+[command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rim/Rim/.git.path /home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
 [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Rim/Rim/.git/worktrees/*.path
-/home/runner/work/_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rim/Rim/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
+/home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
+[command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Rim/Rim/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
 [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
-/github/runner_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
+/github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
+[command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
 [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
-/github/runner_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
-[command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config
+/github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
+[command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config
 [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-Removing credentials config '/home/runner/work/_temp/git-credentials-836e751e-45d1-41a7-a0e4-7eff0692c723.config'
+Removing credentials config '/home/runner/work/_temp/git-credentials-a3859f22-d0f3-4f2c-8900-58ee410f6056.config'
 Cleaning up orphan processes
