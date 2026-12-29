@@ -9,7 +9,7 @@ import { createChannelPlaintextGate } from '../application/channel-plaintext-pol
 export interface ChannelFeedControllerPort { open(id: string | number): Promise<unknown>; close(): void; loadComments(button: any, postId: string | number): Promise<unknown>; publishFromComposer(): Promise<unknown>; reactToPost(postId: string | number, emoji: string): Promise<unknown>; dispose(): void; }
 type ChannelModerationAction = Parameters<ChannelCommandService['moderate']>[2];
 type ChannelUnrestrictAction = Parameters<ChannelCommandService['unrestrict']>[2];
-type ChannelMemberRole = Parameters<ChannelCommandService['setMemberRoleByUsername']>[0]['role'];
+type ChannelMemberRole = NonNullable<Parameters<ChannelCommandService['setMemberRoleByUsername']>[0]>['role'];
 export interface ChannelsSurfaceContainer { get(key: string): any; value(key: string, value: unknown): unknown; }
 export interface ChannelsSurfaceLifecycle { add?(cleanup: () => unknown): unknown; }
 export interface ChannelsSurfaceLogger { info?(event: string, context?: Record<string, unknown>): void; warn?(event: string, context?: Record<string, unknown>): void; }
