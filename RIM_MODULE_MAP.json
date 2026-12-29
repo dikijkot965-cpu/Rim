@@ -158,7 +158,8 @@
       "src/infrastructure/supabase/profile-repository.js",
       "src/infrastructure/supabase/username-market-repository.js",
       "src/infrastructure/supabase/channel-profile-details.js",
-      "src/infrastructure/supabase/channel-feed-enrichment.js"
+      "src/infrastructure/supabase/channel-feed-enrichment.js",
+      "src/infrastructure/supabase/channel-admin-read-model.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -1792,5 +1793,16 @@
     "typecheck": "tests/types/channel-feed-enrichment.typecheck.ts",
     "adr": "docs/adr/ADR-2026-12-30-channel-feed-enrichment-typescript.md",
     "merge_commit": "662c82f209c64eac8f16e0dc275511f19c0e9e7d"
+  },
+  "iteration_279": {
+    "status": "pull_request_open",
+    "typescript_source": "src/infrastructure/supabase/channel-admin-read-model.ts",
+    "runtime": "src/infrastructure/supabase/channel-admin-read-model.js",
+    "integration": "src/infrastructure/supabase/channel-feed-repository.js",
+    "tests": [
+      "tests/channel-feed-repository.test.js"
+    ],
+    "compatibility": "Extracted channel join-request, admin-roster and admin-audit reads into one typed boundary with shared safe query and profile indexing. Preserves existing limits, sort order and Result behavior while normalizing synchronous builder exceptions and rejected queries.",
+    "validation": "Pull request pending; GitHub Actions required before merge."
   }
 }
