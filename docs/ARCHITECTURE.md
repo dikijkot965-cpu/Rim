@@ -466,3 +466,10 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 - The renderer has explicit channel, member, moderation, group, invite and permission contracts in TypeScript. The browser-compatible JavaScript module is generated from that source by the central runtime sync manifest.
 - Existing controller exports remain re-exported for compatibility. Owner protection, escaped user-controlled values, Telegram bridge visibility and fail-closed expired-invite presentation are covered by focused regression tests.
 - Current runtime inventory: 147/195 JavaScript modules have TypeScript-owned source (75.4%); 48 remain JavaScript-only.
+
+
+## Conversation session composition TypeScript ownership
+
+- Migrated the conversation-session composition root to TypeScript with explicit repository, client, window, container, lifecycle, event bus and logger boundaries.
+- Typed the returned controller graph and auth subscription boundary while preserving startup ordering, activity hydration, E2E preview events, global ownership flags and idempotent cleanup behavior.
+- Generated JavaScript remains the browser/Node ESM compatibility artifact. No query semantics, RLS, database schema or E2E cryptography changed.
