@@ -446,7 +446,7 @@ test('channel feed enrichment skips all empty identifier queries', async () => {
   assert.equal(result.ok, true);
   assert.deepEqual(result.value.reactions, []);
   assert.deepEqual(result.value.votes, []);
-  assert.deepEqual(result.value.profileById, {});
+  assert.deepEqual(Object.keys(result.value.profileById), []);
   assert.equal(client.calls.length, 0);
 });
 
