@@ -34,7 +34,17 @@ export interface ChatAudienceContainer {
 export interface ChatAudienceLifecycle {
   add?: (dispose: () => void) => unknown;
 }
-export interface ChatAudienceWindow extends ChatInfoWindow, PinnedWindow {
+export interface ChatAudienceWindow {
+  readonly document?: Document;
+  showModal?: (html: string) => void;
+  closeModal?: () => void;
+  openUserProfile?: (userId: string) => unknown;
+  rimEnableE2EScope?: (kind: 'group', conversationId: string) => unknown;
+  rimVerifyE2E?: () => unknown;
+  openPersonalWallpaper?: () => unknown;
+  prompt?: (message: string) => string | null;
+  jumpToMessage?: (messageId: string, conversationId: string | number | undefined, createdAt: string | null) => void;
+  unpinMessage?: (messageId: string) => void;
   activeConversation?: ChatAudienceConversation | null;
   featureError?: (message: string, error: unknown) => void;
   openChatInfo?: () => Promise<unknown>;
@@ -62,6 +72,14 @@ export interface ChatAudienceBinding {
   readonly pinnedMessages: PinnedMessagesController;
 }
 
+function resultErrorMessage(error: unknown): string | null {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    return message ? String(message) : null;
+  }
+  return null;
+}
+
 export function bindChatAudience({
   client,
   getUser,
@@ -82,23 +100,24 @@ export function bindChatAudience({
     return user?.id === undefined || user.id === null ? null : { id: String(user.id) };
   };
 
+  const getChatInfoConversation = () => getActiveConversation?.() || null;
   const chatInfo = new ChatInfoController({
     client,
     getUser: getChatInfoUser,
-    getActiveConversation,
+    getActiveConversation: getChatInfoConversation,
     getConversationList,
     getProfiles,
     conversationTitle,
     showModal,
     notify,
     logger,
-    windowRef: win
+    windowRef: win as unknown as ChatInfoWindow
   });
   container?.value?.('chatInfo', chatInfo);
-  lifecycle?.add?.(() => chatInfo.dispose?.());
+  lifecycle?.add?.(() => (chatInfo as ChatInfoController & { dispose?: () => void }).dispose?.());
   win.openChatInfo = async () => {
     const result = await chatInfo.open();
-    if (!result.ok && result.error?.message) notify?.(result.error.message);
+    if (!result.ok) { const message = resultErrorMessage(result.error); if (message) notify?.(message); }
     return result;
   };
   win.addGroupMember = async () => {
@@ -117,7 +136,7 @@ export function bindChatAudience({
       else notify?.(message);
     },
     logger,
-    windowRef: win
+    windowRef: win as unknown as PinnedWindow
   } satisfies PinnedMessagesControllerOptions);
   container?.value?.('pinnedMessages', pinnedMessages);
   win.__RIM_PINNED_MESSAGES_OWNED = true;
