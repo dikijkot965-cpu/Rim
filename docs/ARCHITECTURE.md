@@ -480,3 +480,10 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 - Migrated the channel settings controller to TypeScript after separating pure HTML projection into `channel-settings-renderer.ts`. The controller now owns modal lifecycle, event delegation, permission checks, ancillary reads and Telegram bridge orchestration; renderer functions remain a distinct presentation boundary.
 - Added typed channel, repository, ancillary-result and dependency contracts while preserving existing named renderer exports and legacy browser commands.
 - The generated JavaScript runtime remains the compatibility artifact. No Telegram Edge Function, database, RLS or E2E cryptography behavior changed.
+
+
+## Chat runtime composition TypeScript ownership
+
+- Migrated the in-chat runtime composition root to TypeScript. The boundary explicitly describes the Supabase client, E2E media dependencies, user/conversation/message readers, logger, container, lifecycle, document and window ports, plus the controller graph it returns.
+- Preserved construction order and ownership flags for read receipts, decorations, message rendering, pinned messages, voice, typing and own-presence controllers; cleanup remains registered with the existing lifecycle owner.
+- Current runtime inventory: 150/195 JavaScript modules have TypeScript-owned source (76.9%); 45 remain JavaScript-only.
