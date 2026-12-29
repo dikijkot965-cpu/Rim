@@ -43,6 +43,7 @@ function createClient({
         select(columns) { state.columns = columns; return this; },
         eq(column, value) { state.filters.push([column, value]); return this; },
         in(column, values) { state.inFilters.push([column, values]); return this; },
+        ilike(column, pattern) { state.ilike = [column, pattern]; return this; },
         or(value) { state.or = value; return this; },
         order(column, options) { state.orders.push([column, options]); return this; },
         limit(value) { state.limit = value; return this; },
@@ -568,4 +569,42 @@ test('channel scheduled posts read model normalizes query construction and execu
     .getScheduledPosts('ch1');
   assert.equal(queryFailure.ok, false);
   assert.match(String(queryFailure.error?.message), /channel_scheduled_posts failed/);
+});
+
+
+test('channel post search escapes pattern metacharacters, clamps limits and signs media', async () => {
+  const client = createClient({
+    posts: [{ id: 'p1', body: 'find me', image_path: 'posts/p1.jpg', media_items: [{ path: 'posts/p1.jpg' }] }]
+  });
+  const result = await new ChannelFeedRepository(client).searchPosts('ch1', 'a%_b', { limit: 500 });
+  assert.equal(result.ok, true);
+  assert.equal(result.value[0].image_url, 'https://example.com/posts/p1.jpg');
+  assert.equal(result.value[0].media_items[0].media_url, 'https://example.com/posts/p1.jpg');
+  const call = client.calls.find(item => item.table === 'channel_posts');
+  assert.deepEqual(call.ilike, ['body', '%a\\%\\_b%']);
+  assert.equal(call.limit, 50);
+  assert.deepEqual(call.orders, [['created_at', { ascending: false }], ['id', { ascending: false }]]);
+});
+
+test('older channel posts validate cursors and preserve stable pagination ordering', async () => {
+  const client = createClient({ posts: [{ id: 'p1', body: 'older', image_path: 'posts/p1.jpg' }] });
+  const result = await new ChannelFeedRepository(client).getOlderPosts('ch1', {
+    created_at: '2026-01-01T00:00:00.000Z',
+    id: '00000000-0000-4000-8000-000000000001'
+  }, { limit: 500 });
+  assert.equal(result.ok, true);
+  assert.equal(result.value[0].image_url, 'https://example.com/posts/p1.jpg');
+  const call = client.calls.find(item => item.table === 'channel_posts');
+  assert.match(call.or, /created_at\.lt\./);
+  assert.equal(call.limit, 100);
+  assert.deepEqual(call.orders, [['created_at', { ascending: false }], ['id', { ascending: false }]]);
+});
+
+test('channel post search and older pagination reject invalid input and query failures', async () => {
+  const repository = new ChannelFeedRepository(createClient());
+  assert.equal((await repository.searchPosts('ch1', 'x')).ok, false);
+  assert.equal((await repository.getOlderPosts('ch1', { created_at: 'invalid', id: 'bad' })).ok, false);
+  const failed = await new ChannelFeedRepository(createClient({ throwTable: 'channel_posts' })).searchPosts('ch1', 'valid');
+  assert.equal(failed.ok, false);
+  assert.match(String(failed.error?.message), /channel_posts rejected/);
 });
