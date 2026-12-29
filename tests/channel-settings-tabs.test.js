@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { renderChannelSettingsShell } from '../src/application/channel-settings-controller.js';
+import { renderChannelSettingsShell } from '../src/application/channel-settings-controller.ts';
 
 const channel = { id: 'c1', owner_id: 'owner', title: 'News', is_public: true };
 
@@ -21,7 +21,7 @@ test('channel settings do not advertise owner-only tabs to ordinary channel mode
 });
 
 test('channel tab clicks and close action are delegated by the controller', async () => {
-  const source = await readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/application/channel-settings-controller.ts', import.meta.url), 'utf8');
   assert.match(source, /closest\?\.\('\[data-rim-cs-tab\]'\)/);
   assert.match(source, /case 'close':[\s\S]*closeModal/);
 });
