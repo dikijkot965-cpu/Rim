@@ -1,12 +1,12 @@
-import { ProfileRepository, type ProfileRepositoryClient } from '../infrastructure/supabase/profile-repository.ts';
+import { ProfileRepository } from '../infrastructure/supabase/profile-repository.ts';
 import { ConversationListController, type ConversationListControllerOptions } from '../application/conversation-list-controller.ts';
 import { ConversationStateController, type ConversationStateControllerOptions } from '../application/conversation-state-controller.ts';
 import { ConversationShellController } from '../application/conversation-shell-controller.ts';
-import { ProfileRealtimeController, type ProfileRealtimeControllerOptions } from '../application/profile-realtime-controller.ts';
-import { bindAuthStateSubscription, type AuthStateClient, type AuthStateLogger } from '../core/auth-state-subscription.ts';
+import { ProfileRealtimeController } from '../application/profile-realtime-controller.ts';
+import { bindAuthStateSubscription } from '../core/auth-state-subscription.ts';
 
 export interface ConversationSessionWindow extends Window {
-  renderConversationList?: () => void;
+  renderConversationList?: (() => void) | null;
   getProfiles?: (ids: Array<string | number>) => Promise<Record<string, unknown>>;
   __RIM_FAVORITES_ROW_OWNED?: boolean;
   __RIM_CONVERSATION_SHELL_OWNED?: boolean;
@@ -28,7 +28,7 @@ export interface ConversationSessionLogger {
 }
 export interface ConversationSessionSurfaceDependencies {
   repository: ConversationListControllerOptions['repository'] & ConversationStateControllerOptions['repository'];
-  client?: ProfileRepositoryClient & AuthStateClient & { from<T = unknown>(table: string): any; channel(name: string): any; removeChannel?(channel: any): Promise<unknown> } | null;
+  client?: any;
   getConversations: () => any[];
   setConversations?: (rows: any[]) => void;
   getUser: () => { id?: string | number | null } | null;
@@ -41,7 +41,7 @@ export interface ConversationSessionSurfaceDependencies {
   container?: ConversationSessionContainer | null;
   lifecycle?: ConversationSessionLifecycle | null;
   events?: ConversationSessionEvents | null;
-  applyPeerAvatar?: NonNullable<ProfileRealtimeControllerOptions['applyPeerAvatar']>;
+  applyPeerAvatar?: NonNullable<ConstructorParameters<typeof ProfileRealtimeController>[0]>['applyPeerAvatar'];
   getHeaderSequence?: () => number;
   documentRef?: Document;
   windowRef?: ConversationSessionWindow;
@@ -110,7 +110,7 @@ export function bindConversationSessionSurface({
       }
     } catch { /* ignore */ }
   } else if (container?.has?.('profileRepository')) {
-    try { profileRepository = container.get('profileRepository') as ProfileRepository; } catch { /* ignore */ }
+    try { profileRepository = container.get?.('profileRepository') as ProfileRepository; } catch { /* ignore */ }
   }
   win.getProfiles = async (ids) => {
     if (!profileRepository) return {};
@@ -158,9 +158,10 @@ export function bindConversationSessionSurface({
     conversationShell.dispose?.();
   });
 
+  const profileRealtimeShell = conversationShell as unknown as NonNullable<ConstructorParameters<typeof ProfileRealtimeController>[0]>['conversationShell'];
   const profileRealtime = new ProfileRealtimeController({
     client, getUser, getConversations, getActiveConversation, getMessages, conversationList,
-    conversationShell, avatarUrlFor, applyPeerAvatar, getHeaderSequence,
+    conversationShell: profileRealtimeShell, avatarUrlFor, applyPeerAvatar, getHeaderSequence,
     documentRef, windowRef: win, logger
   });
   container?.value?.('profileRealtime', profileRealtime);
