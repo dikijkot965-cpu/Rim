@@ -1,3 +1,9 @@
+## Channel feed enrichment TypeScript boundary — 2026-12-30
+
+- Extracted reaction, poll-vote and author-profile enrichment reads into a typed TypeScript module with a generated ESM runtime.
+- Query-builder exceptions and rejected PostgREST promises now become explicit Result failures; empty identifier lists skip network queries and repeated IDs are deduplicated.
+- Added regression coverage for empty input, synchronous builder exceptions, PostgREST errors and rejected promises.
+
 ## Channel profile analytics resilience and TypeScript ownership — 2026-12-30
 
 - Extracted optional channel profile analytics reads into a typed TypeScript module and registered its generated ESM runtime.
