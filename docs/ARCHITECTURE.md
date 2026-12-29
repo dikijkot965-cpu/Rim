@@ -419,3 +419,11 @@ The settings modal shell is TypeScript-owned. The typed boundary covers privacy 
 - Lifecycle entrypoints tolerate execution before the DOM/window exists. DOM hook installation can be retried after dynamically mounted controls appear and uses per-element binding markers to avoid duplicate listeners.
 - No message persistence, attachment upload, voice capture or cryptographic behavior is moved into this controller.
 - Current runtime inventory: 140/194 JavaScript modules have TypeScript-owned source (72.2%); 54 remain JavaScript-only.
+
+
+## Channel directory controller runtime TypeScript ownership
+
+- The channel directory runtime is now TypeScript-owned end-to-end with the existing controller wrapper and repository contracts. The wrapper imports the typed runtime source; the browser/Node .js path remains a generated ESM compatibility artifact.
+- Directory records and repository results are narrowed at the boundary. DOM event targets, search/category/scope controls, navigation actions and logger context are typed explicitly.
+- Existing category/search/subscription filtering, safe avatar URL policy, delegated open/join actions, request-sequence stale-response fencing, and dispose cleanup are preserved.
+- Current runtime inventory: 141/194 JavaScript modules have TypeScript-owned source (72.7%); 53 remain JavaScript-only.
