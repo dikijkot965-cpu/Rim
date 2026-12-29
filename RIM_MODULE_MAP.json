@@ -1788,6 +1788,7 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted enrichment reads for reactions, poll votes and author profiles behind a typed query contract. Synchronous builder failures and rejected PostgREST calls are normalized to Result failures; empty identifier lists skip queries and duplicate IDs are deduplicated.",
-    "validation": "Pull request pending; GitHub Actions required before merge."
+    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "typecheck": "tests/types/channel-feed-enrichment.typecheck.ts"
   }
 }
