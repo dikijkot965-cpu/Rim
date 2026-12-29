@@ -1,7 +1,7 @@
 ## Channel profile analytics resilience and TypeScript ownership — 2026-12-30
 
 - Extracted optional channel profile analytics reads into a typed TypeScript module and registered its generated ESM runtime.
-- Query-builder exceptions and rejected PostgREST promises now degrade the affected analytics field instead of rejecting the entire profile request; valid zero counts remain zero and failed counts are represented as unavailable (`null`).
+- Query-builder exceptions and rejected PostgREST promises are normalized. Failed daily aggregates return a Result error that the channel UI displays as unavailable instead of plausible zero metrics; successful empty count results remain zero and failed count reads are represented as unavailable (`null`).
 - Added regression coverage for synchronous query-construction failures and rejected analytics reads. Core channel publication and membership reads remain strict.
 
 ## Channels composition TypeScript ownership — 2026-12-29
