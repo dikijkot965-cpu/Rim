@@ -379,3 +379,31 @@ test('channel shell keeps core posts visible when an optional query rejects', as
   assert.deepEqual(result.value.polls, []);
   assert.ok(result.value.degraded.some(item => item.component === 'polls'));
 });
+
+
+test('channel profile optional analytics tolerate query-builder exceptions', async () => {
+  const client = createClient({ throwTable: 'channel_daily_stats' });
+  const result = await new ChannelFeedRepository(client).getProfileDetails('ch-optional-throw');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.dailyStats, []);
+  assert.equal(result.value.scheduledCount, null);
+  assert.equal(result.value.pendingCount, null);
+  assert.equal(result.value.inviteCount, null);
+  assert.equal(result.value.restrictedCount, null);
+});
+
+test('channel profile optional analytics tolerate rejected query promises', async () => {
+  const client = createClient();
+  const originalFrom = client.from;
+  client.from = table => {
+    if (table === 'channel_daily_stats') return Promise.reject(new Error('analytics unavailable'));
+    return originalFrom(table);
+  };
+  const result = await new ChannelFeedRepository(client).getProfileDetails('ch-optional-reject');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.dailyStats, []);
+  assert.equal(result.value.scheduledCount, 0);
+  assert.equal(result.value.pendingCount, 0);
+  assert.equal(result.value.inviteCount, 0);
+  assert.equal(result.value.restrictedCount, 0);
+});
