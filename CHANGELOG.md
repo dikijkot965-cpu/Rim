@@ -1,3 +1,9 @@
+## Channel settings controller TypeScript ownership — 2026-12-29
+
+- Migrated `ChannelSettingsController` to TypeScript with explicit channel, repository, ancillary-result and dependency contracts.
+- Kept the controller responsible for modal lifecycle, delegated events, authorization checks and Telegram bridge orchestration; HTML rendering stays isolated in the TypeScript-owned renderer module.
+- Preserved existing controller and renderer exports; no database, RLS, Edge Function or E2E cryptography changes.
+
 ## Conversation session composition TypeScript ownership — 2026-12-29
 
 - Migrated the conversation-session composition root to TypeScript and defined explicit contracts for its Supabase client, controller dependencies, global window hooks, event bus, container, lifecycle and logger ports.

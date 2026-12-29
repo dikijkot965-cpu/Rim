@@ -172,14 +172,14 @@ test('channel owner settings expose the Telegram-to-RIM bridge controls', () => 
 
 test('channel settings controller wires Telegram bridge create, toggle and delete actions', async () => {
   const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/application/channel-settings-controller.ts', import.meta.url), 'utf8');
   for (const action of ['telegram-bridge-create', 'telegram-bridge-toggle', 'telegram-bridge-direction', 'telegram-bridge-delete']) assert.ok(source.includes(action));
   assert.match(source, /functions\?\.invoke/);
 });
 
 test('Telegram bridge UI accepts t.me links and explains transport errors', async () => {
   const { readFile } = await import('node:fs/promises');
-  const controller = await readFile(new URL('../src/application/channel-settings-controller.js', import.meta.url), 'utf8');
+  const controller = await readFile(new URL('../src/application/channel-settings-controller.ts', import.meta.url), 'utf8');
   assert.ok(controller.includes('t\\.me'));
   assert.match(controller, /error\.context\.clone/);
   assert.match(controller, /Не удалось связаться с Telegram Bridge/);

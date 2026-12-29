@@ -256,6 +256,7 @@
       "tests/sql/public-group-discovery-privacy.integration.sql",
       "tests/sql/username-market.integration.sql",
       "tests/sql/zladen-instruction-reply-order.integration.sql",
+      "tests/types/channel-settings-controller.typecheck.ts",
       "tests/types/conversation-session-surface.typecheck.ts",
       "tests/typing-presence-transport-recovery.test.js",
       "tests/username-market-migration.test.js",

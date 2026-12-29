@@ -76,6 +76,7 @@ const modules = [
   ['src/application/recovery-codes-service.ts', 'src/application/recovery-codes-service.js'],
   ['src/application/channel-feed-formatters.ts', 'src/application/channel-feed-formatters.js'],
   ['src/application/channel-settings-renderer.ts', 'src/application/channel-settings-renderer.js'],
+  ['src/application/channel-settings-controller.ts', 'src/application/channel-settings-controller.js'],
   ['src/application/channel-feed-input-policy.ts', 'src/application/channel-feed-input-policy.js'],
   ['src/application/channel-tab-policy.ts', 'src/application/channel-tab-policy.js'],
   ['src/application/channel-plaintext-policy.ts', 'src/application/channel-plaintext-policy.js'],
