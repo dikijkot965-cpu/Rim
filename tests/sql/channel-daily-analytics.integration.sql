@@ -37,7 +37,8 @@ create table public.channel_reactions (
 insert into auth.users(id) values
   ('00000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000002'),
-  ('00000000-0000-4000-8000-000000000003');
+  ('00000000-0000-4000-8000-000000000003'),
+  ('00000000-0000-4000-8000-000000000004');
 insert into public.channels(id, owner_id, is_public) values
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', false),
   ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', true);
@@ -145,12 +146,12 @@ insert into public.channel_views(channel_id, user_id)
 values ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002');
 
 -- A user outside the private channel cannot attribute a view to it.
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
 do $$
 begin
   begin
     insert into public.channel_views(channel_id, user_id)
-    values ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003');
+    values ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004');
     raise exception 'private_channel_view_policy_should_deny_outsider';
   exception when insufficient_privilege then
     null;
