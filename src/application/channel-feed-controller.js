@@ -1091,9 +1091,12 @@ export class ChannelFeedController {
           if (!this.window.__rimChannelViewTracked[stamp]) {
             this.window.__rimChannelViewTracked[stamp] = true;
             // Best-effort; ignore failures.
-            void this.repository.client?.from?.('channel_views')?.insert?.({
+            void this.repository.client?.from?.('channel_views')?.upsert?.({
               channel_id: channelId,
               user_id: user.id
+            }, {
+              onConflict: 'channel_id,user_id,view_date',
+              ignoreDuplicates: true
             });
           }
         } catch {
