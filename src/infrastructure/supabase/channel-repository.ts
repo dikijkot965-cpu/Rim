@@ -56,12 +56,12 @@ export class ChannelRepository {
     if (memberships.error) return Err(memberships.error);
 
     const channelRows = Array.isArray(channels.data) ? channels.data : [];
-    const avatarPaths = channelRows.filter(channel => channel.avatar_path).map(channel => channel.avatar_path);
+    const avatarPaths = channelRows.filter(channel => channel.avatar_path).map(channel => channel.avatar_path as string);
     let avatarMap = new Map<string, string>();
     if (avatarPaths.length) {
       const { data: signed, error: avatarError } = await this.client.storage.from('avatars').createSignedUrls(avatarPaths, 1800);
       if (avatarError) { /* Avatar rendering is optional; the directory remains usable. */ }
-      avatarMap = new Map((signed || []).filter((item): item is { path: string; signedUrl: string } => Boolean(item.path && item.signedUrl)).map(item => [item.path, item.signedUrl]));
+      avatarMap = new Map((signed || []).filter((item): item is { path: string; signedUrl: string } => Boolean(item.path && item.signedUrl)).map(item => [item.path, item.signedUrl] as [string, string]));
     }
     return Ok({
       channels: channelRows.map(channel => { const avatarUrl = avatarMap.get(channel.avatar_path); return avatarUrl ? { ...channel, avatar_url: avatarUrl } : channel; }),
