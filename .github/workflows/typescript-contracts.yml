@@ -90,6 +90,7 @@ on:
       - "src/domain/message.js"
       - "src/domain/outbox.js"
       - "src/composition/conversation-open-surface.js"
+      - "src/composition/conversation-session-surface.js"
       - "src/application/conversation-shell-controller.ts"
       - "src/application/conversation-shell-controller.js"
       - "src/application/own-presence-controller.ts"
