@@ -1,15 +1,17 @@
 import { ChannelDirectoryController } from '../application/channel-directory-controller.ts';
+// @ts-expect-error Legacy JavaScript-only controller is bounded by ChannelFeedControllerPort below.
 import { ChannelFeedController } from '../application/channel-feed-controller.js';
 import { ChannelSettingsController } from '../application/channel-settings-controller.ts';
 import { ChannelCommandService } from '../application/channel-command-service.ts';
 import { ChannelCreateController } from '../application/channel-create-controller.ts';
 import { createChannelPlaintextGate } from '../application/channel-plaintext-policy.ts';
 
+export interface ChannelFeedControllerPort { open(id: string | number): Promise<unknown>; close(): void; loadComments(button: any, postId: string | number): Promise<unknown>; publishFromComposer(): Promise<unknown>; reactToPost(postId: string | number, emoji: string): Promise<unknown>; dispose(): void; }
 export interface ChannelsSurfaceContainer { get(key: string): any; value(key: string, value: unknown): unknown; }
 export interface ChannelsSurfaceLifecycle { add?(cleanup: () => unknown): unknown; }
 export interface ChannelsSurfaceLogger { info?(event: string, context?: Record<string, unknown>): void; warn?(event: string, context?: Record<string, unknown>): void; }
-export interface ChannelsSurfaceDependencies { client: any; getUser: () => any; notify?: (message: string) => void; logger?: ChannelsSurfaceLogger | null; container: ChannelsSurfaceContainer; lifecycle?: ChannelsSurfaceLifecycle | null; documentRef?: Document; windowRef?: any; }
-export interface ChannelsSurfaceControllers { channelDirectory: ChannelDirectoryController; channelFeed: ChannelFeedController; channelSettings: ChannelSettingsController; channelCommands: ChannelCommandService; channelCreate: ChannelCreateController; }
+export interface ChannelsSurfaceDependencies { client: any; getUser: () => any; notify?: (...args: any[]) => void; logger?: ChannelsSurfaceLogger | null; container: ChannelsSurfaceContainer; lifecycle?: ChannelsSurfaceLifecycle | null; documentRef?: Document; windowRef?: any; }
+export interface ChannelsSurfaceControllers { channelDirectory: ChannelDirectoryController; channelFeed: ChannelFeedControllerPort; channelSettings: ChannelSettingsController; channelCommands: ChannelCommandService; channelCreate: ChannelCreateController; }
 
 function reportChannelCommand(result: any, { notify, logger }: { notify?: (message: string) => void; logger?: ChannelsSurfaceLogger | null } = {}): any {
   if (!result) return result;
@@ -39,6 +41,7 @@ export function bindChannelsSurface({
 }: ChannelsSurfaceDependencies): ChannelsSurfaceControllers {
   const win = windowRef;
   const doc = documentRef;
+  const inputValue = (id: string) => (doc.getElementById(id) as HTMLInputElement | null)?.value;
   const e2eScopeRepository = container.get('e2eScopeRepository');
 
   // Shared fail-closed gate for legacy channel actions that still write
@@ -110,7 +113,7 @@ export function bindChannelsSurface({
     const result = await channelSettings.open();
     if (initialTab && result) {
       const root = doc.querySelector?.('.rim-channel-settings') as HTMLElement | null;
-      const tab = root?.querySelector?.('[data-rim-cs-tab="' + String(initialTab).replace(/[^a-z-]/g, '') + '"]');
+      const tab = root?.querySelector?.('[data-rim-cs-tab="' + String(initialTab).replace(/[^a-z-]/g, '') + '"]') as HTMLElement | null;
       tab?.click?.();
     }
     return result;
@@ -165,33 +168,33 @@ export function bindChannelsSurface({
 
   const report = (result: any) => reportChannelCommand(result, { notify, logger });
   win.rimJoinChannel = async (id: string | number) => {
-    const result = report(await channelCommands.join(id));
+    const result = report(await channelCommands.join(String(id)));
     if (result?.ok && !result.value?.cancelled) notify?.('Подписка оформлена');
     return result;
   };
   win.rimLeaveChannel = async (id: string | number) => {
-    const result = report(await channelCommands.leave(id));
+    const result = report(await channelCommands.leave(String(id)));
     if (result?.ok && !result.value?.cancelled) notify?.('Вы отписались');
     return result;
   };
   win.rimModerateChannel = async (channelId: string | number, userId: string | number, action: string) => {
-    const result = report(await channelCommands.moderate(channelId, userId, action));
+    const result = report(await channelCommands.moderate(String(channelId), String(userId), action));
     if (result?.ok && !result.value?.cancelled) notify?.('Действие выполнено');
     return result;
   };
   win.rimChannelUnrestrict = async (channelId: string | number, userId: string | number, action: string) => {
-    return report(await channelCommands.unrestrict(channelId, userId, action));
+    return report(await channelCommands.unrestrict(String(channelId), String(userId), action));
   };
 
   win.rimSaveChannelSettings = async () => {
     const form = {
-      title: doc.getElementById('rimChTitle')?.value,
-      description: doc.getElementById('rimChDesc')?.value,
-      username: doc.getElementById('rimChUsername')?.value,
-      isPublic: doc.querySelector('input[name="rimChPublic"]:checked')?.value,
-      discussionConversationId: doc.getElementById('rimChGroup')?.value || null
+      title: inputValue('rimChTitle'),
+      description: inputValue('rimChDesc'),
+      username: inputValue('rimChUsername'),
+      isPublic: (doc.querySelector('input[name="rimChPublic"]:checked') as HTMLInputElement | null)?.value,
+      discussionConversationId: inputValue('rimChGroup') || null
     };
-    const result = report(await channelCommands.saveSettings(form));
+    const result = report(await channelCommands.saveSettings(form as any));
     if (result?.ok) {
       if (result.value?.warning) notify?.(result.value.warning);
       else notify?.('Настройки канала сохранены');
@@ -244,7 +247,7 @@ export function bindChannelsSurface({
     });
     (form.querySelector('[data-rim-invite-cancel]') as HTMLButtonElement | null)?.addEventListener('click', () => win.closeModal?.());
   };
-  win.rimChannelRevokeInvite = async (id: string | number) => report(await channelCommands.revokeInvite(id));
+  win.rimChannelRevokeInvite = async (id: string | number) => report(await channelCommands.revokeInvite(String(id)));
   win.rimChannelCopyInvite = async (code: string) => {
     try {
       await navigator.clipboard.writeText(String(code));
@@ -262,8 +265,8 @@ export function bindChannelsSurface({
   };
   win.rimSetChannelMemberRoleByName = async () => {
     const result = report(await channelCommands.setMemberRoleByUsername({
-      username: doc.getElementById('rimChannelRoleUsername')?.value,
-      role: doc.getElementById('rimChannelRoleSelect')?.value
+      username: inputValue('rimChannelRoleUsername'),
+      role: inputValue('rimChannelRoleSelect')
     }));
     if (result?.ok) notify?.('Роль участника изменена.');
     return result;
