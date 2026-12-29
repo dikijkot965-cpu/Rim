@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderChannelSettingsShell } from '../src/application/channel-settings-controller.ts';
+import { renderChannelSettingsShell } from '../src/application/channel-settings-controller.js';
 
 test('Telegram-style channel settings expose supported channel controls', () => {
   const html = renderChannelSettingsShell({
