@@ -7,7 +7,7 @@
 - Existing JavaScript ESM entrypoints are generated compatibility artifacts. No SQL, RLS, membership mutation, E2E cryptography or message payload behavior changed.
 
 
-## TypeScript migration snapshot — 2026-12-28
+## TypeScript migration snapshot — 2026-12-29
 
 - The runtime synchronization manifest registers **139 TypeScript-owned runtime modules**. Sixteen additional `.ts` / `.d.ts` files provide type-only contracts and do not emit runtime modules.
 - The current `src/` inventory contains 194 JavaScript runtime files: 139 generated JavaScript ESM compatibility entrypoints and 55 JavaScript-only modules. Runtime TypeScript ownership is **71.6% by unique runtime module count** (not lines of code). The pinned compiler and generated-runtime parity checks run in GitHub Actions.
