@@ -3,6 +3,7 @@ import { readChannelProfileDetails } from './channel-profile-details.js';
 import { readChannelFeedEnrichment } from './channel-feed-enrichment.js';
 import { readChannelAdminActionLog, readChannelAdminRoster, readChannelJoinRequests } from './channel-admin-read-model.js';
 import { readChannelComments } from './channel-comments-read-model.js';
+import { readChannelScheduledPosts } from './channel-scheduled-posts.js';
 
 const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
@@ -190,12 +191,7 @@ export class ChannelFeedRepository {
   }
 
   async getScheduledPosts(channelId, { limit = 100 } = {}) {
-    if (!channelId) return Err(new Error('Channel id is required.'));
-    const result = await this.client.from('channel_scheduled_posts')
-      .select('id,channel_id,author_id,body,media_paths,scheduled_at,status,created_at')
-      .eq('channel_id', channelId).eq('status', 'scheduled')
-      .order('scheduled_at', { ascending: true }).limit(clamp(limit, 1, 200, 100));
-    return result.error ? Err(result.error) : Ok(Array.isArray(result.data) ? result.data : []);
+    return readChannelScheduledPosts(this.client, channelId, limit);
   }
 
   async schedulePost(channelId, authorId, body, scheduledAt) {

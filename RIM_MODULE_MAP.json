@@ -160,7 +160,8 @@
       "src/infrastructure/supabase/channel-profile-details.js",
       "src/infrastructure/supabase/channel-feed-enrichment.js",
       "src/infrastructure/supabase/channel-admin-read-model.js",
-      "src/infrastructure/supabase/channel-comments-read-model.js"
+      "src/infrastructure/supabase/channel-comments-read-model.js",
+      "src/infrastructure/supabase/channel-scheduled-posts.js"
     ],
     "features": [
       "src/features/favorites-workspace.js",
@@ -1822,5 +1823,18 @@
     "typecheck": "tests/types/channel-comments-read-model.typecheck.ts",
     "adr": "docs/adr/ADR-2026-12-30-channel-comments-read-model-typescript.md",
     "merge_commit": "8805b7f09b49f051c5bc76a229bb0d85ef3a6a83"
+  },
+  "iteration_281": {
+    "status": "pull_request_open",
+    "typescript_source": "src/infrastructure/supabase/channel-scheduled-posts.ts",
+    "runtime": "src/infrastructure/supabase/channel-scheduled-posts.js",
+    "integration": "src/infrastructure/supabase/channel-feed-repository.js",
+    "tests": [
+      "tests/channel-feed-repository.test.js"
+    ],
+    "compatibility": "Extracted scheduled channel post reads into a typed query boundary. Preserves selected fields, pending-only filter, ascending scheduled_at ordering and the 1–200 limit clamp; normalizes synchronous query-builder exceptions and PostgREST errors.",
+    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "typecheck": "tests/types/channel-scheduled-posts.typecheck.ts",
+    "adr": "docs/adr/ADR-2026-12-30-channel-scheduled-posts-typescript.md"
   }
 }
