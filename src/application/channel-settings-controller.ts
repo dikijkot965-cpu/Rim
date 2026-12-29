@@ -107,10 +107,10 @@ export class ChannelSettingsController {
     const tab = event.target?.closest?.('[data-rim-cs-tab]');
     if (tab && this.boundRoot?.contains?.(tab)) {
       const target = String(tab.dataset.rimCsTab || 'general');
-      this.boundRoot.querySelectorAll?.('[data-rim-cs-panel]')?.forEach?.(panel => {
+      this.boundRoot.querySelectorAll?.('[data-rim-cs-panel]')?.forEach?.((panel: any) => {
         panel.hidden = panel.dataset.rimCsPanel !== target;
       });
-      this.boundRoot.querySelectorAll?.('[data-rim-cs-tab]')?.forEach?.(button => {
+      this.boundRoot.querySelectorAll?.('[data-rim-cs-tab]')?.forEach?.((button: any) => {
         const active = button === tab;
         button.classList?.toggle?.('is-active', active);
         button.setAttribute?.('aria-selected', String(active));
@@ -230,7 +230,7 @@ export class ChannelSettingsController {
       const result = await this.#invokeTelegramBridge({ action: 'list' });
       if (!root.isConnected || String(this.getChannel?.()?.id) !== String(channel.id)) return;
       const bridges = (Array.isArray(result.bridges) ? result.bridges : [])
-        .filter(item => String(item.rim_channel_id) === String(channel.id));
+        .filter((item: any) => String(item.rim_channel_id) === String(channel.id));
       if (!bridges.length) {
         output.innerHTML = '<p class="rim-cs-hint">Telegram-источники пока не подключены.</p>';
         return;
