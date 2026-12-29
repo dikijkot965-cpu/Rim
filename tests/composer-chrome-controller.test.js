@@ -146,3 +146,11 @@ test('send-button tap restores focus only when the composer owned focus before t
   handlers.click();
   assert.equal(frames.length, 0, 'a send tap should not open the keyboard if the composer was not active');
 });
+
+test('composer lifecycle hooks are safe before the document and window exist', () => {
+  const controller = new ComposerChromeController({ documentRef: undefined, windowRef: undefined });
+  assert.doesNotThrow(() => controller.installDomHooks());
+  assert.doesNotThrow(() => controller.bindGlobals());
+  assert.doesNotThrow(() => controller.openAttachSheet());
+  assert.doesNotThrow(() => controller.resizeComposer());
+});

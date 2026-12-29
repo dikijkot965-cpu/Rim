@@ -27,5 +27,5 @@ test('channel directory reads and filtering are retired from the legacy channel 
   assert.match(controller, /channel-directory-controller-runtime\.js/);
   assert.match(runtime, /requestSequence/);
   assert.match(runtime, /data-rim-channel-action/);
-  assert.match(repository, /from\('channel_members'\)/);
+  assert.match(repository, /from\\(['"]channel_members['"]\\)/);
 });
