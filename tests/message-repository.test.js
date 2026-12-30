@@ -242,3 +242,45 @@ test('getByIds refreshes all requested rows in conversation-scoped batches of at
   assert.equal(batches[1][2].length, 1);
   assert.ok(calls.filter(call => call[0] === 'eq').every(call => call[1] === 'conversation_id' && call[2] === 'c1'));
 });
+
+
+test('remove tombstones a message and deletes its owned chat-file objects after capturing paths', async () => {
+  const calls = [];
+  const client = {
+    from(table) {
+      if (table === 'chat_messages') {
+        return {
+          select(columns) { calls.push(['select-message', columns]); return this; },
+          update(values) { calls.push(['update-message', values]); return this; },
+          eq() { return this; },
+          maybeSingle() {
+            if (calls.some(call => call[0] === 'update-message')) {
+              return Promise.resolve({ data: { id: 'm1', deleted_at: '2026-12-30T10:00:00Z' }, error: null });
+            }
+            return Promise.resolve({ data: { image_path: 'u1/c1/image.jpg', attachment_path: 'u1/c1/file.pdf' }, error: null });
+          }
+        };
+      }
+      if (table === 'chat_message_attachments') {
+        return {
+          select() { return this; },
+          eq() { return Promise.resolve({ data: [{ storage_path: 'u1/c1/voice.ogg' }], error: null }); }
+        };
+      }
+      throw new Error('unexpected table ' + table);
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'chat-files');
+        return { remove: async paths => { calls.push(['storage-remove', [...paths]]); return { data: [], error: null }; } };
+      }
+    }
+  };
+  const repository = new MessageRepository(client);
+  const result = await repository.remove('m1', 'u1', 'c1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls.find(call => call[0] === 'update-message')[1] && Object.keys(calls.find(call => call[0] === 'update-message')[1]), ['deleted_at']);
+  assert.deepEqual(calls.find(call => call[0] === 'storage-remove')[1].sort(), [
+    'u1/c1/file.pdf', 'u1/c1/image.jpg', 'u1/c1/voice.ogg'
+  ]);
+});
