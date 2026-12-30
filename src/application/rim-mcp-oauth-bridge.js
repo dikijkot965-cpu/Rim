@@ -47,7 +47,7 @@ function validateRequest(parsed) {
   }
   if (request.scope !== void 0 && typeof request.scope !== "string") throw new Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0435 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u044F MCP.");
   const rawScope = request.scope === void 0 ? "studio:read" : request.scope;
-  const scopes = rawScope.split(/\\s+/).filter(Boolean);
+  const scopes = rawScope.split(/\s+/).filter(Boolean);
   if (!scopes.length || scopes.some((scope) => !ALLOWED_SCOPES.has(scope))) {
     throw new Error("\u0417\u0430\u043F\u0440\u043E\u0441 \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u0442 \u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0435 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u044F RIM Studio.");
   }
