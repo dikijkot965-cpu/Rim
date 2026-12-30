@@ -64,6 +64,3 @@ class E2EDeviceRepository {
 export {
   E2EDeviceRepository
 };
-
-##[error]Process completed with exit code 1.
-
