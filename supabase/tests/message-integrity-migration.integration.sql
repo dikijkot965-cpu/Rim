@@ -79,6 +79,11 @@ BEGIN
   IF v_mode <> 'off' THEN
     RAISE EXCEPTION 'inaccessible single-member group was not recovered to off: %', v_mode;
   END IF;
+  SELECT e2e_mode INTO v_mode FROM public.conversations
+  WHERE id = '10000000-0000-4000-8000-000000000006';
+  IF v_mode <> 'pending' THEN
+    RAISE EXCEPTION 'group with encrypted history was incorrectly downgraded: %', v_mode;
+  END IF;
 END
 $recovery$;
 
