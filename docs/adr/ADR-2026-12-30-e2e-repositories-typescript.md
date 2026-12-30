@@ -1,6 +1,6 @@
 # ADR-2026-12-30: TypeScript ownership for E2E scope and device repositories
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context
