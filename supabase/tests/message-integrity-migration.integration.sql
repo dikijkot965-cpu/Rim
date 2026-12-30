@@ -1,4 +1,4 @@
--- Runs after message-integrity-fixture.sql and migration 20261230113000.
+-- Runs after message-integrity-fixture.sql, migration 20261230101843, and migration 20261230130000.
 DO $storage_policy$
 BEGIN
   IF EXISTS (
@@ -11,6 +11,23 @@ BEGIN
   END IF;
 END
 $storage_policy$;
+
+DO $trigger_acl$
+BEGIN
+  IF has_function_privilege('anon', 'public.rim_guard_chat_message_insert()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.rim_guard_chat_message_insert()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'message insert trigger function must not be callable through the Data API';
+  END IF;
+  IF has_function_privilege('anon', 'public.rim_cleanup_deleted_chat_message_attachments()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.rim_cleanup_deleted_chat_message_attachments()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'attachment cleanup trigger function must not be callable through the Data API';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zzz_rim_guard_chat_message_insert' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zzz_rim_cleanup_deleted_chat_message_attachments' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'revoked trigger functions must remain attached to their database triggers';
+  END IF;
+END
+$trigger_acl$;
 
 -- Source message belongs to user two; the authenticated user one may forward
 -- it only when the original sender is accurately attributed.
