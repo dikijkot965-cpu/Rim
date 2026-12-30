@@ -328,9 +328,9 @@ export class MessageCommandService {
       outboxId: stableClientMessageId,
       clientMessageId: stableClientMessageId,
       expectedUserId: String(user.id),
-      replyToMessageId,
-      topicId,
-      optimisticId
+      replyToMessageId: replyToMessageId || undefined,
+      topicId: topicId || undefined,
+      optimisticId: optimisticId || undefined
     });
     if (result?.ok) this.noteSuccessfulSend(targetConversation.id);
     return result;
