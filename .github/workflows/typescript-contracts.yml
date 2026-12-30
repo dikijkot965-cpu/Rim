@@ -181,7 +181,7 @@ on:
       - "src/**/*.ts"
       - "src/application/message-send-queue-service.js"
       - "src/composition/message-commands-surface.js"
-      - "tests/message-send-queue-service.test.js"
+      - "tests/message-send-queue-service.test.js tests/features-surface.test.js"
       - "tests/message-commands-bind-integration.test.js"
       - "tests/e2e-message-outbox.test.js"
       - "src/**/*.ts"
