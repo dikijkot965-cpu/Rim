@@ -30,7 +30,7 @@ test('primary RIM verification runs on main pushes and pull requests', () => {
   assert.ok(triggerBlock.includes('pull_request:'), 'primary verification must run on pull requests');
   assert.ok(triggerBlock.includes('branches: [main]'), 'primary verification must be scoped to main');
   assert.ok(workflow.includes('npm run verify'), 'primary verification must execute the complete project verification command');
-  assert.ok(workflow.includes('permissions:\\n  contents: read'), 'verification must use read-only repository permissions');
+  assert.ok(workflow.includes('permissions:\n  contents: read'), 'verification must use read-only repository permissions');
 });
 
 test('superseded iteration build workflows are retired and Iteration 180 is authoritative', () => {
