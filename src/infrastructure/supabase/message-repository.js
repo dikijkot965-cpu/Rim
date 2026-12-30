@@ -86,7 +86,8 @@ class MessageRepository {
   }
   async requestWithTimeout(query, timeoutMs = this.requestTimeoutMs) {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const request = controller && typeof query?.abortSignal === "function" ? query.abortSignal(controller.signal) : query;
+    const abortableQuery = query;
+    const request = controller && typeof abortableQuery?.abortSignal === "function" ? abortableQuery.abortSignal(controller.signal) : query;
     let timer;
     try {
       return await Promise.race([
@@ -290,12 +291,19 @@ class MessageRepository {
         if (conversationId) messageMetaQuery = messageMetaQuery.eq("conversation_id", conversationId);
         const messageMeta = await this.requestWithTimeout(messageMetaQuery.maybeSingle());
         if (messageMeta.error) return Err(messageMeta.error);
-        const metadata = messageMeta.data && typeof messageMeta.data === "object" ? messageMeta.data : null;
+        const metadata = typeof messageMeta.data === "object" && messageMeta.data !== null ? messageMeta.data : null;
         if (!metadata) return Err(new Error("Message was not found or cannot be deleted"));
-        const attachments = await this.requestWithTimeout(this.client.from("chat_message_attachments").select("storage_path").eq("message_id", messageId));
+        const attachments = await this.requestWithTimeout(
+          this.client.from("chat_message_attachments").select("storage_path").eq("message_id", messageId)
+        );
         if (attachments.error) return Err(attachments.error);
-        const rawPaths = [metadata.image_path, ...rowsFrom(attachments.data).map((row) => row.storage_path)];
-        storagePaths = [...new Set(rawPaths.filter((value) => typeof value === "string" && value.length > 0 && value.split("/")[0] === userId && !/^https?:\/\//i.test(value) && !value.split("/").includes("..")))];
+        const rawPaths = [
+          metadata.image_path,
+          ...rowsFrom(attachments.data).map((row) => row.storage_path)
+        ];
+        storagePaths = [...new Set(rawPaths.filter(
+          (value) => typeof value === "string" && value.length > 0 && value.split("/")[0] === userId && !/^https?:\/\//i.test(value) && !value.split("/").includes("..")
+        ))];
       }
       let query = this.client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", messageId).eq("sender_id", userId);
       if (conversationId) query = query.eq("conversation_id", conversationId);
@@ -350,3 +358,5 @@ export {
   mergeMessageEvent,
   messageCursor
 };
+
+##[error]Process completed with exit code 1.
