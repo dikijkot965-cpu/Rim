@@ -27,9 +27,12 @@ export interface RimE2ETimelineMessage extends Record<string, unknown> {
 }
 
 export interface RimTimelineRow extends Record<string, unknown> {
-  readonly id?: unknown;
-  readonly created_at?: unknown;
-  readonly _rimLocalOnly?: unknown;
+  readonly id: string | number;
+  readonly created_at: string;
+  readonly conversation_id?: string;
+  readonly sender_id?: string;
+  readonly body?: string;
+  readonly _rimLocalOnly?: boolean;
 }
 
 export function toRimE2ETimelineMessage(
@@ -61,16 +64,16 @@ export function toRimE2ETimelineMessage(
 }
 
 export function mergeRimE2ETimelineMessages(
-  serverRows: readonly unknown[] = [],
-  localRows: readonly E2ELocalMessageInput[] = [],
+  serverRows: readonly RimTimelineRow[] = [],
+  localRows: readonly unknown[] = [],
   currentUserId: unknown = ''
 ): RimTimelineRow[] {
   const byId = new Map<string, RimTimelineRow>();
   for (const row of Array.isArray(serverRows) ? serverRows : []) {
-    if (isRecord(row) && row.id != null) byId.set(String(row.id), row);
+    if (isRecord(row) && row.id != null && typeof row.created_at === 'string') byId.set(String(row.id), row as RimTimelineRow);
   }
   for (const raw of Array.isArray(localRows) ? localRows : []) {
-    const row = toRimE2ETimelineMessage(raw, currentUserId);
+    const row = toRimE2ETimelineMessage(isRecord(raw) ? raw as E2ELocalMessageInput : null, currentUserId);
     if (!row) continue;
     const existing = byId.get(String(row.id));
     // A local encrypted record wins over a same-ID server record. This is
