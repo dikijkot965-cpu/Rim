@@ -560,3 +560,55 @@ test('stale catch-up cannot commit after asynchronous local E2E history reconcil
   await pending;
   assert.deepEqual(f.rows.map(row => row.id), ['current']);
 });
+
+test('realtime catch-up paginates every page after a long offline interval', async () => {
+  const f = fixture();
+  f.controller.pageSize = 2;
+  f.controller.setMessages([
+    { id: 'm1', conversation_id: 'c1', body: 'existing', created_at: '2026-11-13T10:00:00Z' }
+  ]);
+  let afterCalls = 0;
+  f.controller.repository.getLatest = async () => ({
+    ok: true,
+    value: [{ id: 'm1', conversation_id: 'c1', body: 'refreshed', created_at: '2026-11-13T10:00:00Z' }]
+  });
+  f.controller.repository.getAfter = async (_id, cursor, options) => {
+    afterCalls += 1;
+    assert.equal(options.limit, 2);
+    if (afterCalls === 1) {
+      assert.equal(cursor.id, 'm1');
+      return { ok: true, value: [
+        { id: 'm2', conversation_id: 'c1', body: 'two', created_at: '2026-11-13T10:01:00Z' },
+        { id: 'm3', conversation_id: 'c1', body: 'three', created_at: '2026-11-13T10:02:00Z' }
+      ] };
+    }
+    assert.equal(cursor.id, 'm3');
+    return { ok: true, value: [
+      { id: 'm4', conversation_id: 'c1', body: 'four', created_at: '2026-11-13T10:03:00Z' }
+    ] };
+  };
+  await f.controller.catchUp('c1');
+  assert.equal(afterCalls, 2);
+  assert.deepEqual(f.rows.map(row => row.id), ['m1', 'm2', 'm3', 'm4']);
+  assert.equal(f.rows[0].body, 'refreshed');
+  assert.equal(f.controller.hasNewer, false);
+});
+
+test('realtime catch-up stops safely when a cursor does not advance', async () => {
+  const f = fixture();
+  f.controller.pageSize = 1;
+  f.controller.setMessages([
+    { id: 'm1', conversation_id: 'c1', body: 'existing', created_at: '2026-11-13T10:00:00Z' }
+  ]);
+  let calls = 0;
+  f.controller.repository.getLatest = async () => ({ ok: true, value: [] });
+  f.controller.repository.getAfter = async () => {
+    calls += 1;
+    return { ok: true, value: [
+      { id: 'm1', conversation_id: 'c1', body: 'same cursor', created_at: '2026-11-13T10:00:00Z' }
+    ] };
+  };
+  await f.controller.catchUp('c1');
+  assert.equal(calls, 1);
+  assert.equal(f.rows.length, 1);
+});
