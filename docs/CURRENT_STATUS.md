@@ -8,7 +8,7 @@
 
 ## Production migration reconciliation — 2026-12-30
 
-- Live Supabase `schema_migrations`: **226 applied migrations**.
+- Live Supabase `schema_migrations`: **227 applied migrations**.
 - Repository `supabase/migrations`: **230 versioned SQL sources** (227 applied, 3 explicitly pending).
 - Applied-version parity: **227/227**; missing applied sources: **0**; pending local migrations: **3** (Telegram bridge, channel analytics, and admin notification RLS policy consolidation).
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
