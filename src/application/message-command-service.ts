@@ -724,7 +724,13 @@ export class MessageCommandService {
     if (this.isLocalE2EMessage(messageId)) return Err(new Error('E2E-сообщение хранится локально; удаление через старый серверный API запрещено.'));
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.remove(messageId, context.value.user.id, context.value.conversation.id);
-      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
+      if (result.ok) {
+        const value = result.value;
+        const cleanupPending = typeof value === 'object' && value !== null
+          && 'storageCleanupPending' in value && value.storageCleanupPending === true;
+        if (cleanupPending) this.notify('Сообщение удалено, но часть файлов не удалось удалить.');
+        await this.refreshIfCurrent(context.value.conversation.id);
+      }
       return result;
     });
   }

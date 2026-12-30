@@ -69,10 +69,14 @@ function listRetryable(items, now = Date.now()) {
   );
 }
 function isNetworkLikeError(error) {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String(error.code || "").toUpperCase();
+    if (["TIMEOUT", "ETIMEDOUT", "ECONNRESET", "ECONNREFUSED", "NETWORK_ERROR", "FETCH_ERROR"].includes(code)) return true;
+  }
   const candidate = error instanceof Error ? error.message : String(error ?? "");
   const msg = candidate.toLowerCase();
   if (!msg) return false;
-  return /network|fetch|offline|failed to fetch|timeout|econn|socket|temporar|503|502|504/.test(msg);
+  return /network|fetch|offline|failed to fetch|timeout|время ожидания|истекло время|ожидания сервера|econn|socket|temporar|503|502|504/.test(msg);
 }
 export {
   OUTBOX_STATUSES,
