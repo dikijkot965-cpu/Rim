@@ -533,14 +533,14 @@ export class MessageCommandService {
       if (!context.ok) return context;
       const { user, conversation } = context.value;
       if (String(user.id) !== userId || String(conversation.id) !== conversationId) {
-        return Err(new Error('Аккаунт изменился или переписка изменилась во время подготовки отправки. Стикер не отправлен.'));
+        return Err(new Error('Аккаунт изменился во время подготовки отправки или переписка изменилась. Стикер не отправлен.'));
       }
       const policy = this.assertSendPolicy(conversation.id);
       if (!policy.ok) return policy;
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
       if (String(this.getUser?.()?.id || '') !== userId || String(this.getConversation?.()?.id || '') !== conversationId) {
-        return Err(new Error('Аккаунт изменился или переписка изменилась во время подготовки отправки. Стикер не отправлен.'));
+        return Err(new Error('Аккаунт изменился во время подготовки отправки или переписка изменилась. Стикер не отправлен.'));
       }
       const result = await this.repository.insert({
         conversation_id: conversation.id,
