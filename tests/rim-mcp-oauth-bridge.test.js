@@ -94,26 +94,28 @@ test('RIM Auth MCP bridge stores the request, displays consent, and returns an O
 });
 
 test('invalid PKCE request is not persisted as a RIM MCP authorization', () => {
-  const bad = { ...requestPayload(), code_challenge: 'short' },
-    { ...requestPayload(), code_challenge: 'A'.repeat(44) };
-  const encoded = Buffer.from(JSON.stringify(bad), 'utf8').toString('base64url');
-  const storageValues = new Map();
-  const windowRef = {
-    location: { href: 'https://dikijkot965-cpu.github.io/Rim/?rim_mcp_oauth=' + encoded, pathname: '/Rim/', search: '', hash: '' },
-    history: { replaceState() {} },
-    sessionStorage: { setItem(k, v) { storageValues.set(k, v); }, getItem(k) { return storageValues.get(k) || null; }, removeItem(k) { storageValues.delete(k); } },
-    atob: globalThis.atob
-  };
-  const bridge = installRimMcpOAuthBridge({
-    client: { auth: {} },
-    windowRef,
-    documentRef: { title: 'RIM' },
-    logger: { warn() {} }
-  });
-  assert.equal(bridge.active, false);
-  assert.equal(storageValues.has('rim.mcp.oauth.request.v1'), false);
+  for (const bad of [
+    { ...requestPayload(), code_challenge: 'short' },
+    { ...requestPayload(), code_challenge: 'A'.repeat(44) }
+  ]) {
+    const encoded = Buffer.from(JSON.stringify(bad), 'utf8').toString('base64url');
+    const storageValues = new Map();
+    const windowRef = {
+      location: { href: 'https://dikijkot965-cpu.github.io/Rim/?rim_mcp_oauth=' + encoded, pathname: '/Rim/', search: '', hash: '' },
+      history: { replaceState() {} },
+      sessionStorage: { setItem(k, v) { storageValues.set(k, v); }, getItem(k) { return storageValues.get(k) || null; }, removeItem(k) { storageValues.delete(k); } },
+      atob: globalThis.atob
+    };
+    const bridge = installRimMcpOAuthBridge({
+      client: { auth: {} },
+      windowRef,
+      documentRef: { title: 'RIM' },
+      logger: { warn() {} }
+    });
+    assert.equal(bridge.active, false);
+    assert.equal(storageValues.has('rim.mcp.oauth.request.v1'), false);
+  }
 });
-
 
 test('RIM Auth bridge rejects a mismatched MCP resource and oversized OAuth state', () => {
   for (const bad of [
