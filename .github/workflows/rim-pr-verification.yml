@@ -113,6 +113,6 @@ jobs:
       - name: Create production-shaped policy fixture
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/admin-notification-policy-fixture.sql
       - name: Apply policy consolidation migration
-        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261230150000_rim_admin_notification_policy_consolidation.sql
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261230125741_rim_admin_notification_policy_consolidation.sql
       - name: Verify ordinary-user and superadmin access boundaries
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/admin-notification-policy-consolidation.integration.sql
