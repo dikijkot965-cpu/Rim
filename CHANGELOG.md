@@ -1,3 +1,5 @@
+- Promoted the privacy-preserving E2E diagnostics reporter to typed source, with explicit event, status, metadata and persisted-row contracts.
+
 - Completed the music provider layer: Audius, YouTube Music and MusicBrainz catalog implementations now have typed sources and runtime parity entries; temporary declaration shims were retired.
 
 ## Music feature TypeScript migration — 2026-12-30
