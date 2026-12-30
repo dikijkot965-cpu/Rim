@@ -91,8 +91,7 @@ END;
 $function$;
 
 DROP TRIGGER IF EXISTS zzz_rim_guard_chat_message_insert ON public.chat_messages;
-CREATE TRIGGER zzz_rim_guard_chat_message_insert
-BEFORE INSERT ON public.chat_messages
+CREATE TRIGGER zzz_rim_guard_chat_message_insert BEFORE INSERT ON public.chat_messages
 FOR EACH ROW EXECUTE FUNCTION public.rim_guard_chat_message_insert();
 
 
