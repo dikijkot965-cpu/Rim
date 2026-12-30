@@ -295,7 +295,7 @@ class MessageRepository {
         const attachments = await this.requestWithTimeout(this.client.from("chat_message_attachments").select("storage_path").eq("message_id", messageId));
         if (attachments.error) return Err(attachments.error);
         const rawPaths = [metadata.image_path, ...rowsFrom(attachments.data).map((row) => row.storage_path)];
-        storagePaths = [...new Set(rawPaths.filter((value) => typeof value === "string" && value.length > 0 && value.split("/")[0] === userId && !/^https?:\\/\\//i.test(value) && !value.split("/").includes("..")))];
+        storagePaths = [...new Set(rawPaths.filter((value) => typeof value === "string" && value.length > 0 && value.split("/")[0] === userId && !/^https?:\/\//i.test(value) && !value.split("/").includes("..")))];
       }
       let query = this.client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", messageId).eq("sender_id", userId);
       if (conversationId) query = query.eq("conversation_id", conversationId);
