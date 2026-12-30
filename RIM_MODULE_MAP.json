@@ -1886,7 +1886,7 @@
       "supabase/tests/message-integrity-migration.integration.sql"
     ],
     "compatibility": "Prevents client mutation of message identity, routing, timestamps and forwarding provenance; changes user deletion to a Realtime-compatible tombstone UPDATE, clears attachment metadata, paginates reconnect catch-up, enforces a serialized per-conversation 12-message/10-second server limit, preserves forwarding rollback, and reports single-member E2E groups as not ready until at least two members have active devices. The browser outbox now persists one queue record per localStorage key, preventing cross-tab enqueue operations from overwriting one another while preserving migration from the legacy array format. Message deletion also captures attachment paths before the tombstone and removes sender-owned chat-files through the Storage API; if object cleanup is deferred, the command service displays a warning.",
-    "validation": "PR #269. Unit and contract checks plus isolated PostgreSQL 17 migration replay (message integrity fixture + negative privilege/rate-limit/forwarding/E2E readiness assertions) are required. Production migration remains pending.",
+    "validation": "PR #271. Unit and contract checks plus isolated PostgreSQL 17 migration replay (message integrity fixture + negative privilege/rate-limit/forwarding/E2E readiness assertions) are required. Production migration remains pending.",
     "documentation": [
       "docs/adr/ADR-2026-12-30-message-integrity-and-realtime-tombstones.md"
     ]
