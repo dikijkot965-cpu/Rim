@@ -32,8 +32,9 @@ The composition boundary now records the previous owner of each installed browse
 ## Verification
 
 - `tsconfig.json` includes the public API contract test at `tests/types/features-surface.typecheck.ts`.
-- The TypeScript migration workflow checks strict compilation and generated JavaScript parity.
-- The existing feature behavior remains covered by the application test suite; this change adds compile-time boundary coverage and does not claim a new browser E2E test.
+- `tests/features-surface.test.js` checks prior-route restoration and protects routes installed later by another owner.
+- The TypeScript migration workflow checks strict compilation, the focused runtime regressions and generated JavaScript parity.
+- No new browser E2E test is claimed.
 
 ## Limitations
 
