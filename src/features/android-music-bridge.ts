@@ -15,7 +15,7 @@ export interface AndroidMusicSaveInput {
 export interface AndroidMusicBridgeClient {
   hasAudioPermission(): Promise<boolean>;
   requestAudioPermission(): Promise<unknown>;
-  listAudio(): Promise<unknown>;
+  listAudio?(): Promise<unknown>;
   saveAudio(input: AndroidMusicSaveInput): Promise<unknown>;
 }
 interface CapacitorMusicPlugin {
@@ -82,7 +82,7 @@ export function createAndroidMusicBridge(bridge: AndroidMusicBridgeTransport | n
     },
     requestAudioPermission: () => call('requestAudioPermission'),
     listAudio: () => call('listAudio'),
-    saveAudio: ({ fileName, mimeType, base64 }) => call('saveAudio', 60000, { fileName, mimeType, base64 })
+    saveAudio: ({ fileName, mimeType, base64 }: AndroidMusicSaveInput) => call('saveAudio', 60000, { fileName, mimeType, base64 })
   });
   pendingByBridge.set(bridge, client);
   return client;
