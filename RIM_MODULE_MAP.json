@@ -320,7 +320,8 @@
       "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql",
       "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
       "supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql",
-      "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql"
+      "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql",
+      "supabase/migrations/20261230150000_rim_admin_notification_policy_consolidation.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -424,12 +425,12 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 227,
-      "repository_sources": 229,
+      "repository_sources": 230,
       "exact_matches": 227,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 2,
-      "pending_local_versions": 2,
+      "unregistered_local_versions": 3,
+      "pending_local_versions": 3,
       "db_push_allowed": false,
       "latest_version": "20261230123407"
     },
@@ -1182,13 +1183,13 @@
   },
   "production_migration_ledger": {
     "applied": 227,
-    "repository_sources": 229,
+    "repository_sources": 230,
     "exact_matches": 227,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 2,
+    "unregistered_local_versions": 3,
     "latest_version": "20261230123407",
-    "pending_local_versions": 2,
+    "pending_local_versions": 3,
     "db_push_allowed": false
   },
   "channel_assets_marketplace": {
@@ -1945,5 +1946,16 @@
       "unpaired_src_javascript_modules": 31,
       "file_count_coverage_percent": 84.2
     }
+  },
+  "iteration_288": {
+    "status": "pending_production_migration",
+    "migration": "supabase/migrations/20261230150000_rim_admin_notification_policy_consolidation.sql",
+    "scope": "Consolidates the active-campaign and superadmin SELECT policies into one SELECT policy per table. Campaign superadmin write access is split into explicit INSERT, UPDATE and DELETE policies so the active-read predicate cannot authorize writes. Delivery visibility remains owner-or-superadmin.",
+    "tests": [
+      "supabase/tests/admin-notification-policy-fixture.sql",
+      "supabase/tests/admin-notification-policy-consolidation.integration.sql"
+    ],
+    "ci": "Dedicated PostgreSQL 17 CI job added; do not mark complete until the RLS boundary test passes.",
+    "production": "Not applied. Migration remains explicitly pending; broad db push remains blocked."
   }
 }
