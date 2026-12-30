@@ -533,7 +533,7 @@ export class MessageCommandService {
       if (!context.ok) return context;
       const { user, conversation } = context.value;
       if (String(user.id) !== userId || String(conversation.id) !== conversationId) {
-        return Err(new Error('Аккаунт или переписка изменились во время подготовки отправки. Стикер не отправлен.'));
+        return Err(new Error('Аккаунт изменился или переписка изменилась во время подготовки отправки. Стикер не отправлен.'));
       }
       const policy = this.assertSendPolicy(conversation.id);
       if (!policy.ok) return policy;
