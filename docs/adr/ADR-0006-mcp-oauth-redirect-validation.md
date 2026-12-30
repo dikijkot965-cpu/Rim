@@ -15,7 +15,8 @@ Restricted browser storage can also throw during both reads and cleanup, so stor
 - Validate the requested redirect URI before displaying consent: HTTPS, or HTTP only for loopback hosts; no userinfo or fragment.
 - Validate the authorization response redirect again before navigation.
 - Require the returned origin and path to match the original redirect URI, preserve its original query parameters, and require exactly one OAuth state value equal to the request state.
-- Require exactly one non-empty authorization result: either one `code` or one `error`; reject missing, duplicate, or contradictory code/error parameters.
+- Require exactly one non-empty authorization result: either one `code` or one `error`; reject missing, duplicate, empty, or contradictory code/error parameters.
+- Require the S256 code challenge to be the canonical 43-character base64url SHA-256 digest length (the 43–128 character range belongs to the verifier, not the S256 challenge).
 - Never put the RIM access token in a URL; send it only in the Authorization header to the fixed decision endpoint.
 - Treat sessionStorage as best-effort persistence. A storage exception must not abort startup or bypass request validation.
 
