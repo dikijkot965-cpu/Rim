@@ -65,6 +65,23 @@ $nested$;
 CREATE TRIGGER test_nested_bot_reply AFTER INSERT ON public.chat_messages
 FOR EACH ROW EXECUTE FUNCTION public.test_nested_bot_reply();
 
+DO $recovery$
+DECLARE
+  v_mode text;
+BEGIN
+  SELECT e2e_mode INTO v_mode FROM public.conversations
+  WHERE id = '10000000-0000-4000-8000-000000000003';
+  IF v_mode <> 'off' THEN
+    RAISE EXCEPTION 'single-member pending group was not recovered to off: %', v_mode;
+  END IF;
+  SELECT e2e_mode INTO v_mode FROM public.conversations
+  WHERE id = '10000000-0000-4000-8000-000000000005';
+  IF v_mode <> 'off' THEN
+    RAISE EXCEPTION 'inaccessible single-member group was not recovered to off: %', v_mode;
+  END IF;
+END
+$recovery$;
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role', 'authenticated', false);
 SELECT set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', false);
@@ -76,7 +93,6 @@ DECLARE
   v_edited_at timestamptz;
   v_count integer;
   v_readiness jsonb;
-  v_mode text;
 BEGIN
   INSERT INTO public.chat_messages (
     id, conversation_id, sender_id, body, created_at, client_message_id, image_path, sticker_id
@@ -223,18 +239,6 @@ BEGIN
     AND sender_id = '20000000-0000-4000-8000-000000000003'
     AND body = 'trigger bot response';
   IF v_count <> 1 THEN RAISE EXCEPTION 'trusted nested bot reply was blocked'; END IF;
-
-  -- Pending single-member groups without ciphertext are restored to off.
-  SELECT e2e_mode INTO v_mode FROM public.conversations
-  WHERE id = '10000000-0000-4000-8000-000000000003';
-  IF v_mode <> 'off' THEN
-    RAISE EXCEPTION 'single-member pending group was not recovered to off: %', v_mode;
-  END IF;
-  SELECT e2e_mode INTO v_mode FROM public.conversations
-  WHERE id = '10000000-0000-4000-8000-000000000005';
-  IF v_mode <> 'off' THEN
-    RAISE EXCEPTION 'inaccessible single-member group was not recovered to off: %', v_mode;
-  END IF;
 
   v_readiness := public.rim_e2e_request_scope_enable(
     'group', '10000000-0000-4000-8000-000000000003'
