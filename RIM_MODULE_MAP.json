@@ -1861,7 +1861,8 @@
       "src/application/message-timeline-controller.ts",
       "src/application/forward-message-service.ts",
       "src/application/message-outbox-service.ts",
-      "src/domain/outbox.ts"
+      "src/domain/outbox.ts",
+      "src/application/message-command-service.ts"
     ],
     "runtime": [
       "src/infrastructure/supabase/message-repository.js",
@@ -1869,7 +1870,8 @@
       "src/application/message-timeline-controller.js",
       "src/application/forward-message-service.js",
       "src/application/message-outbox-service.js",
-      "src/domain/outbox.js"
+      "src/domain/outbox.js",
+      "src/application/message-command-service.js"
     ],
     "migration": "supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql",
     "tests": [
@@ -1878,9 +1880,13 @@
       "tests/message-timeline-controller.test.js",
       "tests/forward-message-service.test.js",
       "tests/chat-message-soft-delete-migration.test.js",
-      "tests/message-outbox-reply-metadata.test.js"
+      "tests/message-outbox-reply-metadata.test.js",
+      "tests/message-command-service.test.js"
     ],
-    "compatibility": "Prevents client mutation of message identity, routing, timestamps and forwarding provenance; changes user deletion to a Realtime-compatible tombstone UPDATE, clears attachment metadata, paginates reconnect catch-up, enforces a serialized per-user 12-message/10-second server limit, preserves forwarding rollback, and reports single-member E2E groups as not ready until at least two members have active devices. The browser outbox now persists one queue record per localStorage key, preventing cross-tab enqueue operations from overwriting one another while preserving migration from the legacy array format.",
-    "validation": "PR #260 open. Full CI and isolated PostgreSQL migration replay required. Production migration intentionally remains pending and db push remains blocked."
+    "compatibility": "Prevents client mutation of message identity, routing, timestamps and forwarding provenance; changes user deletion to a Realtime-compatible tombstone UPDATE, clears attachment metadata, paginates reconnect catch-up, enforces a serialized per-user 12-message/10-second server limit, preserves forwarding rollback, and reports single-member E2E groups as not ready until at least two members have active devices. The browser outbox now persists one queue record per localStorage key, preventing cross-tab enqueue operations from overwriting one another while preserving migration from the legacy array format. Message deletion also captures attachment paths before the tombstone and removes sender-owned chat-files through the Storage API; if object cleanup is deferred, the command service displays a warning.",
+    "validation": "PR #260 open. Full CI and isolated PostgreSQL migration replay required. Production migration intentionally remains pending and db push remains blocked.",
+    "documentation": [
+      "docs/adr/ADR-2026-12-30-message-integrity-and-realtime-tombstones.md"
+    ]
   }
 }
