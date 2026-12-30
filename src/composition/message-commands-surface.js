@@ -57,6 +57,7 @@ export function bindMessageCommandsSurface({
   const doc = documentRef;
   const messageSendQueue = new MessageSendQueueService();
   const lastClientCreatedAtByConversation = new Map();
+  const pendingImageClientIds = new WeakMap();
   const nextClientCreatedAt = conversationId => {
     const now = Date.now();
     const next = Math.max(now, Number(lastClientCreatedAtByConversation.get(conversationId) || 0) + 1);
@@ -371,18 +372,76 @@ export function bindMessageCommandsSurface({
     );
   };
 
-  win.sendSticker = async sticker => {
-    const conversationId = getConversation?.()?.id;
-    const result = report(await messageCommands.sendSticker(sticker));
-    if (result?.ok && String(getConversation?.()?.id) === String(conversationId)) {
+  win.sendSticker = async (sticker, options = {}) => {
+    const activeUser = getUser?.();
+    const activeConversation = getConversation?.();
+    if (!activeUser?.id || !activeConversation?.id) {
+      return reportMessageCommand({ ok: false, error: new Error('Сначала войдите в аккаунт и откройте переписку.') }, { notify, logger });
+    }
+    const userId = String(activeUser.id);
+    const conversationId = String(activeConversation.id);
+    let clientMessageId;
+    try {
+      clientMessageId = options.clientMessageId || createClientMessageId(win.crypto || globalThis.crypto);
+    } catch (error) {
+      return reportMessageCommand({ ok: false, error }, { notify, logger });
+    }
+    const replyToMessageId = options.replyToMessageId !== undefined
+      ? options.replyToMessageId
+      : (getReplyTarget?.()?.id ? String(getReplyTarget().id) : null);
+    const topicId = options.topicId !== undefined ? options.topicId : (getTopicId?.() || null);
+    let result;
+    try {
+      result = await messageSendQueue.enqueue(`${userId}:${conversationId}`, () =>
+        messageCommands.sendSticker(sticker, {
+          ...options, clientMessageId, expectedUserId: userId, conversationId,
+          replyToMessageId, topicId
+        })
+      );
+    } catch (error) {
+      result = { ok: false, error };
+    }
+    result = report(result);
+    if (result?.ok && String(getConversation?.()?.id) === conversationId) {
       doc.getElementById('stickerPanel')?.classList.add('hidden');
     }
     return result;
   };
 
-  win.sendImage = async file => {
-    const result = report(await messageCommands.sendImage(file));
-    if (file) {
+  win.sendImage = async (file, options = {}) => {
+    if (!file) return null;
+    const activeUser = getUser?.();
+    const activeConversation = getConversation?.();
+    if (!activeUser?.id || !activeConversation?.id) {
+      return reportMessageCommand({ ok: false, error: new Error('Сначала войдите в аккаунт и откройте переписку.') }, { notify, logger });
+    }
+    const userId = String(activeUser.id);
+    const conversationId = String(activeConversation.id);
+    let clientMessageId;
+    try {
+      clientMessageId = options.clientMessageId || pendingImageClientIds.get(file) || createClientMessageId(win.crypto || globalThis.crypto);
+      pendingImageClientIds.set(file, clientMessageId);
+    } catch (error) {
+      return reportMessageCommand({ ok: false, error }, { notify, logger });
+    }
+    const replyToMessageId = options.replyToMessageId !== undefined
+      ? options.replyToMessageId
+      : (getReplyTarget?.()?.id ? String(getReplyTarget().id) : null);
+    const topicId = options.topicId !== undefined ? options.topicId : (getTopicId?.() || null);
+    let result;
+    try {
+      result = await messageSendQueue.enqueue(`${userId}:${conversationId}`, () =>
+        messageCommands.sendImage(file, {
+          ...options, clientMessageId, expectedUserId: userId, conversationId,
+          replyToMessageId, topicId
+        })
+      );
+    } catch (error) {
+      result = { ok: false, error };
+    }
+    result = report(result);
+    if (result?.ok) {
+      pendingImageClientIds.delete(file);
       const input = doc.getElementById('imageInput');
       if (input) input.value = '';
     }
