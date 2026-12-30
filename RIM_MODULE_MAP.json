@@ -429,7 +429,8 @@
       "duplicate_local_versions": 0,
       "unregistered_local_versions": 2,
       "pending_local_versions": 2,
-      "db_push_allowed": false
+      "db_push_allowed": false,
+      "latest_version": "20261230101843"
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
