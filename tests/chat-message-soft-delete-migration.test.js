@@ -47,6 +47,6 @@ test('authenticated message inserts receive server timestamps and verified forwa
 });
 
 test('SECURITY DEFINER trigger functions are not exposed as API RPCs', () => {
-  assert.match(triggerAclMigration, /REVOKE ALL ON FUNCTION public\\.rim_guard_chat_message_insert\\(\\) FROM PUBLIC, anon, authenticated/i);
-  assert.match(triggerAclMigration, /REVOKE ALL ON FUNCTION public\\.rim_cleanup_deleted_chat_message_attachments\\(\\) FROM PUBLIC, anon, authenticated/i);
+  assert.ok(triggerAclMigration.includes('REVOKE ALL ON FUNCTION public.rim_guard_chat_message_insert() FROM PUBLIC, anon, authenticated;'));
+  assert.ok(triggerAclMigration.includes('REVOKE ALL ON FUNCTION public.rim_cleanup_deleted_chat_message_attachments() FROM PUBLIC, anon, authenticated;'));
 });

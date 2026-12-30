@@ -1,15 +1,16 @@
 ## Message integrity hardening — 2026-12-30
 
-- Source implementation is in PR #278; the PR verification, TypeScript/runtime compatibility, security regression, financial ledger integration, build package, and PostgreSQL 17 message-integrity migration checks passed.
-- The pending local migration is `20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql`; it is included in the repository ledger but has not been applied to production.
-- Production Supabase schema and Cloudflare deployment were not changed. Do not run `supabase db push`; the Telegram bridge and channel analytics migrations remain independently pending.
+- Message-integrity migration `20261230101843_rim_chat_message_soft_delete_and_immutable_fields` is applied to production and aligned with its exact Supabase migration version; PR #285 is merged.
+- Media-send queue and E2E readiness fixes are merged in PRs #283 and #284. CI passed the full regression suite, PostgreSQL 17 message-integrity integration, browser smoke tests, Signal Relay tests, Cloudflare build, and isolated bot-runtime image smoke test.
+- Follow-up migration `20261230130000_rim_revoke_public_chat_trigger_function_execute` is pending CI/production application. It removes direct API EXECUTE from two SECURITY DEFINER trigger-only functions without changing their trigger behavior.
+- Broad `supabase db push` remains blocked: the Telegram bridge, channel analytics and this narrow trigger-ACL migration are separate pending entries. Do not apply them as a batch.
 - The implementation includes per-item outbox persistence, typed timeout retry, per-conversation FIFO sends, Realtime tombstones, paginated catch-up, restricted message mutation grants, server timestamps, forwarding provenance validation, server-side throttling, and fail-closed E2E readiness.
 
-## Production migration reconciliation — 2026-12-27
+## Production migration reconciliation — 2026-12-30
 
-- Live Supabase `schema_migrations`: **225 applied migrations**.
-- Repository `supabase/migrations`: **226 versioned SQL sources** (225 applied, 1 explicitly pending).
-- Applied-version parity: **225/225**; missing applied sources: **0**; pending local migrations: **1** (the separate Telegram bridge migration).
+- Live Supabase `schema_migrations`: **226 applied migrations**.
+- Repository `supabase/migrations`: **229 versioned SQL sources** (226 applied, 3 explicitly pending).
+- Applied-version parity: **226/226**; missing applied sources: **0**; pending local migrations: **3** (Telegram bridge, channel analytics, and the message-trigger EXECUTE revocation).
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.

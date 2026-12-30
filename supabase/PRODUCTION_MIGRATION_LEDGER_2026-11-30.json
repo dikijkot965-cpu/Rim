@@ -3,12 +3,12 @@
   "captured_at": "2026-12-30T10:18:43Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 226,
-  "repository_migration_file_count": 228,
+  "repository_migration_file_count": 229,
   "exact_version_matches": 226,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "Two local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge) and 20261227183000 (channel daily analytics). Do not use supabase db push until those workstreams are independently reviewed, replayed and reconciled with production. The message-integrity migration 20261230101843 is applied and verified in production.",
+  "db_push_block_reason": "Three local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge), 20261227183000 (channel daily analytics), and 20261230130000 (revoke direct API EXECUTE on message trigger functions). Apply only after each workstream is independently reviewed and replayed; do not use broad supabase db push.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -1385,13 +1385,15 @@
   },
   "unregistered_local_versions": [
     "20261220003600",
-    "20261227183000"
+    "20261227183000",
+    "20261230130000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
-    "20261227183000"
+    "20261227183000",
+    "20261230130000"
   ],
-  "pending_local_migration_count": 2,
+  "pending_local_migration_count": 3,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1406,6 +1408,13 @@
       "source_path": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
       "source_status": "pending",
       "reason": "Protected channel view and daily aggregate tables plus event triggers are staged locally but not applied to production; isolated SQL replay, RLS verification and live event checks are required before deployment."
+    },
+    {
+      "version": "20261230130000",
+      "name": "rim_revoke_public_chat_trigger_function_execute",
+      "source_path": "supabase/migrations/20261230130000_rim_revoke_public_chat_trigger_function_execute.sql",
+      "source_status": "pending",
+      "reason": "Revoke inherited PUBLIC/API EXECUTE on two SECURITY DEFINER trigger-only functions flagged by the live Supabase Security Advisor. PostgreSQL 17 integration verifies the API roles are denied while installed triggers continue to execute."
     }
   ]
 }
