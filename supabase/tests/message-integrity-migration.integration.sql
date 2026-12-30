@@ -17,7 +17,8 @@ VALUES
   ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
   ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'group', true, 'off', 0),
   ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
-  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1);
+  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
+  ('10000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', 'group', true, 'off', 0);
 
 INSERT INTO public.conversation_members (conversation_id, user_id, role)
 VALUES
@@ -25,7 +26,9 @@ VALUES
   ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'owner'),
   ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 'owner'),
   ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'owner'),
-  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'member');
+  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'member'),
+  ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'member'),
+  ('10000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', 'owner');
 
 INSERT INTO public.rim_e2e_relay_devices (user_id, status, registered, enabled, protocol_profile)
 VALUES
@@ -41,6 +44,16 @@ INSERT INTO public.chat_messages (
   '10000000-0000-4000-8000-000000000002',
   '20000000-0000-4000-8000-000000000002',
   'source message', 'source-message'
+);
+
+-- This second source belongs to a conversation the forwarding user cannot read.
+INSERT INTO public.chat_messages (
+  id, conversation_id, sender_id, body, client_message_id
+) VALUES (
+  '30000000-0000-4000-8000-000000000100',
+  '10000000-0000-4000-8000-000000000005',
+  '20000000-0000-4000-8000-000000000002',
+  'private source message', 'private-source-message'
 );
 
 -- Simulate a trusted SECURITY DEFINER trigger (such as the Zlydya bot)
@@ -167,6 +180,34 @@ BEGIN
       '20000000-0000-4000-8000-000000000003'
     );
     RAISE EXCEPTION 'expected forwarding provenance denial';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  -- E2E source messages must not be copied through the plaintext forwarding path.
+  BEGIN
+    INSERT INTO public.chat_messages (
+      conversation_id, sender_id, body, client_message_id,
+      forwarded_from_message_id, forwarded_from_user_id
+    ) VALUES (
+      '10000000-0000-4000-8000-000000000002', auth.uid(), 'e2e source forward',
+      'forward-e2e-source', v_id, auth.uid()
+    );
+    RAISE EXCEPTION 'expected E2E source forwarding denial';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  -- Knowing a valid message UUID is not sufficient to forward from a
+  -- conversation the actor is not a member of.
+  BEGIN
+    INSERT INTO public.chat_messages (
+      conversation_id, sender_id, body, client_message_id,
+      forwarded_from_message_id, forwarded_from_user_id
+    ) VALUES (
+      '10000000-0000-4000-8000-000000000002', auth.uid(), 'inaccessible source forward',
+      'forward-inaccessible', '30000000-0000-4000-8000-000000000100',
+      '20000000-0000-4000-8000-000000000002'
+    );
+    RAISE EXCEPTION 'expected inaccessible source forwarding denial';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
