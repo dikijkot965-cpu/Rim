@@ -9,8 +9,8 @@ BEGIN
   SELECT count(*) INTO n FROM public.rim_admin_notification_deliveries;
   IF n <> 1 THEN RAISE EXCEPTION 'ordinary user must see only own delivery; got %', n; END IF;
 
-  INSERT INTO public.rim_admin_notification_deliveries(campaign_id,user_id)
-    VALUES ('10000000-0000-0000-0000-000000000001', auth.uid());
+  INSERT INTO public.rim_admin_notification_deliveries(id,campaign_id,user_id)
+    VALUES (3,'10000000-0000-0000-0000-000000000001', auth.uid());
 
   BEGIN
     INSERT INTO public.rim_admin_notification_deliveries(campaign_id,user_id)
@@ -19,12 +19,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
-  INSERT INTO public.rim_admin_notification_campaigns(title,body)
-    VALUES ('unauthorized','must fail');
-  RAISE EXCEPTION 'ordinary user campaign insert unexpectedly succeeded';
-EXCEPTION WHEN insufficient_privilege THEN
-  -- The expected policy rejection must not mask earlier assertions.
-  NULL;
+  -- Campaign insertion is denied to ordinary members.
+  BEGIN
+    INSERT INTO public.rim_admin_notification_campaigns(title,body)
+      VALUES ('unauthorized','must fail');
+    RAISE EXCEPTION 'ordinary user campaign insert unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END $$;
 
 DO $$
