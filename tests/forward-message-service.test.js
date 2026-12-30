@@ -186,7 +186,7 @@ test('forward picker replaces delegated listeners on repeated opens and disposes
 });
 
 
-test('partial forward rollback removes copied attachment metadata and tombstones the message', async () => {
+test('partial forward rollback tombstones the message and delegates attachment metadata cleanup to the database trigger', async () => {
   const calls = [];
   const target = { id: 'target-group', type: 'group', is_private: false };
   const client = {
@@ -223,6 +223,7 @@ test('partial forward rollback removes copied attachment metadata and tombstones
   });
   const result = await service.forward('source-1', 'target-group');
   assert.equal(result.ok, false);
-  assert.deepEqual(calls[0], ['attachment-delete', 'forwarded-rollback']);
-  assert.ok(calls[1][1].deleted_at, 'rollback must request a soft delete');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'message-update');
+  assert.ok(calls[0][1].deleted_at, 'rollback must request a soft delete');
 });
