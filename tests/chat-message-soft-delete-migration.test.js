@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql'), 'utf8');
+const triggerAclMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261230130000_rim_revoke_public_chat_trigger_function_execute.sql'), 'utf8');
 
 test('chat message deletion is an UPDATE tombstone visible to conversation Realtime subscriptions', () => {
   assert.match(migration, /ADD COLUMN IF NOT EXISTS deleted_at timestamptz/i);
@@ -43,4 +44,9 @@ test('authenticated message inserts receive server timestamps and verified forwa
   assert.match(migration, /m\.encrypted_payload IS NOT NULL OR m\.encryption_version IS NOT NULL/);
   assert.match(migration, /'activation_block_reason', v_block_reason/);
   assert.match(migration, /insufficient_members/);
+});
+
+test('SECURITY DEFINER trigger functions are not exposed as API RPCs', () => {
+  assert.ok(triggerAclMigration.includes('REVOKE ALL ON FUNCTION public.rim_guard_chat_message_insert() FROM PUBLIC, anon, authenticated;'));
+  assert.ok(triggerAclMigration.includes('REVOKE ALL ON FUNCTION public.rim_cleanup_deleted_chat_message_attachments() FROM PUBLIC, anon, authenticated;'));
 });
