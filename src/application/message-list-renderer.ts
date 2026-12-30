@@ -182,7 +182,7 @@ export function buildMessageArticleHtml(message: MessageRendererMessage, {
     ${reply ? `<div class="reply-preview">Ответ на: ${escapeHtml(reply.body || 'Вложение')}</div>` : ''}
     <div class="message-body">${body}</div>
     ${!deleted && message._rimE2EMedia ? `<button type="button" class="rim-e2e-media-download" data-rim-e2e-media-id="${id}">${String(message._rimE2EMedia.mimeType || '').startsWith('image/') ? 'Открыть защищённое изображение' : (String(message._rimE2EMedia.mimeType || '').startsWith('audio/') ? 'Прослушать защищённое аудио' : 'Скачать защищённое вложение')}</button>` : ''}
-    ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : (message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">Изображение загружается…</span>` : '')}
+    ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : (!deleted && message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">Изображение загружается…</span>` : '')}
     ${!deleted && message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ''}
     <div class="message-meta">
       ${!deleted && message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${message._rimPending ? ' <span class="rim-message-pending" role="status">◌ Отправляется</span>' : ''}${e2eOutboxHint}
