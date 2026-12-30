@@ -56,7 +56,7 @@ test('chat audience owns one pinned-message controller shared with chat runtime'
 test('composer sends are queued per conversation with stable optimistic IDs', () => {
   const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
   assert.match(surface, /new MessageSendQueueService\(\)/);
-  assert.match(surface, /messageSendQueue\.enqueue\(conversationId/);
+  assert.match(surface, /messageSendQueue\.enqueue\(sendQueueKey/);
   assert.match(surface, /sendTextToConversation/);
   assert.match(surface, /_rimPending: true/);
   assert.doesNotMatch(surface, /__RIM_MESSAGE_SEND_PENDING/);
