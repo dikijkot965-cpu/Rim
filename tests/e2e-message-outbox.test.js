@@ -14,9 +14,10 @@ test('E2E outbox queues and flushes using the stable encrypted message ID and ex
   };
   const windowRef = { crypto: webcrypto, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} };
   const service = new E2EMessageOutboxService({ store, getUser: () => ({ id: 'user-a' }), windowRef, sendText: async (body, options) => { sent.push({ body, options }); return { ok: true, value: { id: 'accepted' } }; } });
-  const queued = await service.enqueueText({ conversationId: 'direct-1', body: 'secret while offline', scopeType: 'direct', scopeEpoch: 8 });
+  const queued = await service.enqueueText({ conversationId: 'direct-1', body: 'secret while offline', scopeType: 'direct', scopeEpoch: 8, clientCreatedAt: 1234 });
   assert.equal(queued.ok, true);
   assert.equal(rows[0].deliveryState, 'pending');
+  assert.equal(rows[0].timestamp, 1234);
   const flushed = await service.flush();
   assert.equal(flushed.ok, true);
   assert.equal(flushed.value.sent, 1);
