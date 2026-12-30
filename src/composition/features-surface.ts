@@ -52,6 +52,32 @@ export interface FeaturesSurfaceWindow extends Window {
   __RIM_FEATURES_SURFACE_OWNED?: boolean;
 }
 
+type FeaturesSurfaceRouteKey =
+  | 'loadMusic'
+  | 'rimOpenMusic'
+  | 'uploadMusic'
+  | 'rimOpenWriter'
+  | 'rimSaveDocument'
+  | 'rimNewDocument'
+  | 'rimSelectDocument'
+  | 'rimWriterBack'
+  | 'openFavorites'
+  | 'rimSaveMessageToFavorites';
+
+function bindOwnedRoute<K extends FeaturesSurfaceRouteKey>(
+  win: FeaturesSurfaceWindow,
+  key: K,
+  handler: NonNullable<FeaturesSurfaceWindow[K]>
+): () => void {
+  const previous = win[key];
+  win[key] = handler as FeaturesSurfaceWindow[K];
+  return () => {
+    if (win[key] !== handler) return;
+    if (previous === undefined) delete win[key];
+    else win[key] = previous;
+  };
+}
+
 export interface FeaturesSurfaceOptions {
   readonly client?: unknown;
   readonly getUser?: () => FeaturesSurfaceUser | null | undefined;
@@ -79,6 +105,10 @@ export function bindFeaturesSurface({
 }: FeaturesSurfaceOptions = {}) {
   const win = windowRef;
   const doc = documentRef;
+  const routeCleanups: Array<() => void> = [];
+  const bindRoute = <K extends FeaturesSurfaceRouteKey>(key: K, handler: NonNullable<FeaturesSurfaceWindow[K]>): void => {
+    routeCleanups.push(bindOwnedRoute(win, key, handler));
+  };
 
   const writer = new LiteWriterWorkspace({ db: client, getUser, logger });
   const musicRoot = doc.createElement('div');
@@ -90,7 +120,7 @@ export function bindFeaturesSurface({
   else doc.body.append(musicRoot);
   const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser });
 
-  win.loadMusic = async (): Promise<boolean> => {
+  const loadMusic = async (): Promise<boolean> => {
     try {
       // Mount modular player into music section if present.
       const section = doc.getElementById('musicSection');
@@ -121,8 +151,9 @@ export function bindFeaturesSurface({
       return false;
     }
   };
-  win.rimOpenMusic = win.loadMusic;
-  win.uploadMusic = async (): Promise<void> => {
+  bindRoute('loadMusic', loadMusic);
+  bindRoute('rimOpenMusic', loadMusic);
+  const uploadMusic = async (): Promise<void> => {
     try {
       const input = doc.createElement('input');
       input.type = 'file';
@@ -141,6 +172,7 @@ export function bindFeaturesSurface({
       logger?.warn?.('music.upload.failed', error);
     }
   };
+  bindRoute('uploadMusic', uploadMusic);
 
   const favorites = new FavoritesWorkspace({
     db: client,
@@ -149,7 +181,7 @@ export function bindFeaturesSurface({
     logger
   });
 
-  win.rimOpenWriter = async (): Promise<void> => {
+  const openWriter = async (): Promise<void> => {
     try {
       await writer.open();
     } catch (error) {
@@ -157,17 +189,19 @@ export function bindFeaturesSurface({
       win.alert?.(`Не удалось открыть Lite Writer: ${errorMessage(error)}`);
     }
   };
-  win.rimSaveDocument = () => writer.save();
-  win.rimNewDocument = () => writer.newDocument();
-  win.rimSelectDocument = id => writer.select(id);
-  win.rimWriterBack = () => writer.back();
+  bindRoute('rimOpenWriter', openWriter);
+  bindRoute('rimSaveDocument', () => writer.save());
+  bindRoute('rimNewDocument', () => writer.newDocument());
+  bindRoute('rimSelectDocument', id => writer.select(id));
+  bindRoute('rimWriterBack', () => writer.back());
 
-  win.openFavorites = async (): Promise<void> => {
+  const openFavorites = async (): Promise<void> => {
     if (writer.root?.isConnected) await writer.closeForNavigation();
     favorites.mount();
   };
+  bindRoute('openFavorites', openFavorites);
 
-  win.rimSaveMessageToFavorites = async (id): Promise<void> => {
+  const saveMessageToFavorites = async (id: string | number): Promise<void> => {
     const messages = getMessages?.() || [];
     const message = messages.find(item => String(item.id) === String(id));
     if (!message) {
@@ -182,6 +216,7 @@ export function bindFeaturesSurface({
       // Favorites persistence has already completed; list decoration is best-effort.
     }
   };
+  bindRoute('rimSaveMessageToFavorites', saveMessageToFavorites);
 
   // Favorite stars are no longer injected under every bubble (gray squares).
   // Save-to-favorites lives in the message action sheet instead.
@@ -189,8 +224,15 @@ export function bindFeaturesSurface({
   // NavigationSectionController owns tab switching and invokes win.loadMusic.
   // Avoid a second capture-phase render, which caused the legacy UI to flash.
 
+  const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
   win.__RIM_FEATURES_SURFACE_OWNED = true;
-  lifecycle?.add?.(() => { win.__RIM_FEATURES_SURFACE_OWNED = false; });
+  lifecycle?.add?.(() => {
+    for (const cleanup of routeCleanups.reverse()) cleanup();
+    if (win.__RIM_FEATURES_SURFACE_OWNED === true) {
+      if (previousOwnership === undefined) delete win.__RIM_FEATURES_SURFACE_OWNED;
+      else win.__RIM_FEATURES_SURFACE_OWNED = previousOwnership;
+    }
+  });
 
   logger?.info?.('composition.featuresSurface.bound', {});
   return { favorites, writer, music };
