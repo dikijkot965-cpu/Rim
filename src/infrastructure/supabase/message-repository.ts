@@ -80,7 +80,8 @@ interface QueryBuilder extends PromiseLike<DatabaseResponse> {
 }
 
 export interface MessageRepositoryClient {
-  from(table: 'chat_messages' | 'conversations' | 'message_reactions'): QueryBuilder;
+  from(table: 'chat_messages' | 'conversations' | 'message_reactions' | 'chat_message_attachments'): QueryBuilder;
+  storage?: { from(bucket: string): { remove(paths: readonly string[]): Promise<{ readonly error: Error | null }> } };
 }
 
 function normalizeLimit(value: unknown): number {
@@ -395,18 +396,54 @@ export class MessageRepository {
     } catch (error) { return Err(asDatabaseError(error)); }
   }
 
-  async remove(messageId: string, userId: string, conversationId?: string | null) {
+  async remove(messageId: string, userId: string, conversationId?: string) {
     try {
+      let storagePaths: string[] = [];
+      if (this.client.storage?.from) {
+        let messageMetaQuery = this.client.from('chat_messages')
+          .select('image_path,attachment_path')
+          .eq('id', messageId)
+          .eq('sender_id', userId);
+        if (conversationId) messageMetaQuery = messageMetaQuery.eq('conversation_id', conversationId);
+        const messageMeta = await this.requestWithTimeout(messageMetaQuery.maybeSingle());
+        if (messageMeta.error) return Err(messageMeta.error);
+        if (!messageMeta.data) return Err(new Error('Message was not found or cannot be deleted'));
+
+        const attachments = await this.requestWithTimeout(
+          this.client.from('chat_message_attachments').select('storage_path').eq('message_id', messageId)
+        );
+        if (attachments.error) return Err(attachments.error);
+        const rawPaths = [
+          messageMeta.data.image_path,
+          messageMeta.data.attachment_path,
+          ...rowsFrom(attachments.data).map(row => row.storage_path)
+        ];
+        storagePaths = [...new Set(rawPaths.filter((value): value is string =>
+          typeof value === 'string' && value.length > 0 && !/^https?:\/\//i.test(value) && !value.split('/').includes('..')
+        ))];
+      }
+
       let query = this.client.from('chat_messages').update({ deleted_at: new Date().toISOString() })
         .eq('id', messageId).eq('sender_id', userId);
       if (conversationId) query = query.eq('conversation_id', conversationId);
       const response = await this.requestWithTimeout(query.select('id,deleted_at').maybeSingle());
       if (response.error) return Err(response.error);
       if (!response.data) return Err(new Error('Message was not found or cannot be deleted'));
-      return Ok(response.data);
-    } catch (error) { return Err(asDatabaseError(error)); }
-  }
 
+      let storageCleanupPending = false;
+      if (storagePaths.length && this.client.storage?.from) {
+        try {
+          const cleanup = await this.requestWithTimeout(this.client.storage.from('chat-files').remove(storagePaths));
+          storageCleanupPending = Boolean(cleanup?.error);
+        } catch {
+          storageCleanupPending = true;
+        }
+      }
+      return Ok(storageCleanupPending ? { ...response.data, storageCleanupPending: true } : response.data);
+    } catch (error) {
+      return Err(asDatabaseError(error));
+    }
+  }
   async react({ messageId, userId, emoji }: MessageReactionInput) {
     if (!messageId || !userId || !emoji) return Err(new Error('Reaction requires message, user and emoji.'));
     const value = String(emoji).trim();
