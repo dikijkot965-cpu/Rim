@@ -69,7 +69,7 @@
 
 
 
-- Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
+- Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Read-only production snapshot (2026-12-30): 1 active custom bot, 24 unconsumed message updates, 0 active leases, 0 dead-lettered updates, and 0 runtime-state rows. The dedicated runtime host is not provisioned, so queued updates are not currently being processed; see `docs/BOT_RUNTIME_OPERATIONS.md` for the verified snapshot and recovery procedure.
 - Production migration ledger: 226 applied production migrations; 228 local SQL sources; 226 exact version matches; 2 pending migrations; db push blocked.
 - Production migration `20261220112534_rim_profile_realtime_publication` is applied and verified in `supabase_realtime`; only public `profiles` rows are published. The ledger and module map are reconciled.
 - Pending local migration: 1 (`20261220003600` bidirectional Telegram channel bridge), still awaiting isolated replay and production schema-equivalence checks.
