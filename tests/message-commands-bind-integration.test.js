@@ -67,7 +67,7 @@ test('sticker and image sends share the per-conversation queue and retain failed
   assert.match(imageBlock, /messageSendQueue\.enqueue\(/);
   assert.match(imageBlock, /pendingImageClientIds\.get\(file\)/);
   assert.match(imageBlock, /if \(result\?\.ok\)/);
-  assert.doesNotMatch(imageBlock, /input\.value = ''[\s\S]*?return result;/);
+  assert.match(imageBlock, /if \\(result\\?\\.ok\\) \\{[\\s\\S]*?pendingImageClientIds\\.delete\\(file\\);[\\s\\S]*?input\\.value = ''[\\s\\S]*?\\}/);
 });
 
 test('composer sends are queued per conversation with stable optimistic IDs', () => {
