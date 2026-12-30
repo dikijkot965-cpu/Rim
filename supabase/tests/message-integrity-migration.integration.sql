@@ -183,6 +183,19 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
+  -- E2E source messages must not be copied through the plaintext forwarding path.
+  BEGIN
+    INSERT INTO public.chat_messages (
+      conversation_id, sender_id, body, client_message_id,
+      forwarded_from_message_id, forwarded_from_user_id
+    ) VALUES (
+      '10000000-0000-4000-8000-000000000002', auth.uid(), 'e2e source forward',
+      'forward-e2e-source', v_id, auth.uid()
+    );
+    RAISE EXCEPTION 'expected E2E source forwarding denial';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   -- Knowing a valid message UUID is not sufficient to forward from a
   -- conversation the actor is not a member of.
   BEGIN
