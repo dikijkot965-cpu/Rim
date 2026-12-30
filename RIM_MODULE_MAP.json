@@ -1922,7 +1922,8 @@
       "Typed Android native music bridge transport, request correlation and client API.",
       "Typed music provider registry search, metadata and Audius URL contracts.",
       "Typed media conversion request, file and response boundary with explicit HTTPS endpoint policy.",
-      "Added Android bridge lifecycle tests, provider registry tests and TypeScript contract coverage."
+      "Added Android bridge lifecycle tests, provider registry tests and TypeScript contract coverage.",
+      "Promoted Audius, YouTube Music and MusicBrainz catalog implementations to typed sources, replacing temporary declaration-only boundaries."
     ],
     "security": "No provider endpoint, native bridge method, media conversion API path or permission semantics changed. Existing 25 MiB upload cap, 64 MiB response cap, credential omission and HTTPS restriction are preserved."
   }
