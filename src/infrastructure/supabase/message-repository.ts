@@ -81,7 +81,7 @@ interface QueryBuilder extends PromiseLike<DatabaseResponse> {
 
 export interface MessageRepositoryClient {
   from(table: 'chat_messages' | 'conversations' | 'message_reactions' | 'chat_message_attachments'): QueryBuilder;
-  storage?: { from(bucket: string): { remove(paths: string[]): Promise<{ readonly error: Error | null }> } };
+  storage?: { from(bucket: string): { remove(paths: string[]): Promise<{ readonly data: unknown; readonly error: DatabaseError | null }> } };
 }
 
 function normalizeLimit(value: unknown): number {
@@ -167,10 +167,11 @@ export class MessageRepository {
       : 12000;
   }
 
-  async requestWithTimeout(query: QueryBuilder, timeoutMs = this.requestTimeoutMs): Promise<DatabaseResponse> {
+  async requestWithTimeout(query: QueryBuilder | PromiseLike<DatabaseResponse>, timeoutMs = this.requestTimeoutMs): Promise<DatabaseResponse> {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const request = controller && typeof query?.abortSignal === 'function'
-      ? query.abortSignal(controller.signal)
+    const abortableQuery = query as QueryBuilder;
+    const request = controller && typeof abortableQuery?.abortSignal === 'function'
+      ? abortableQuery.abortSignal(controller.signal)
       : query;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
