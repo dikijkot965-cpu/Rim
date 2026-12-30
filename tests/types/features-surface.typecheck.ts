@@ -12,7 +12,7 @@ const message: FeaturesSurfaceMessage = {
   body: 'Тестовое сообщение'
 };
 
-const windowPort = {} as FeaturesSurfaceWindow;
+const windowPort = {} as unknown as FeaturesSurfaceWindow;
 const options: FeaturesSurfaceOptions = {
   client: {},
   getUser: () => ({ id: 'user-1' }),
