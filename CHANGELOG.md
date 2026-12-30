@@ -1,3 +1,11 @@
+## Feature composition boundary TypeScript ownership — 2026-12-30
+
+- Added a strict TypeScript source for the composition boundary that connects Favorites, Lite Writer and the local music workspace.
+- Typed the user/message identity, browser route, logger, lifecycle and conversation-list activity ports.
+- Preserved the existing generated JavaScript ESM import path, browser-global names, DOM ownership and feature-module responsibilities.
+- Added compile-time API coverage and registered the source/runtime pair for deterministic generation.
+- No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes.
+
 - Promoted the privacy-preserving E2E diagnostics reporter to typed source, with explicit event, status, metadata and persisted-row contracts.
 
 - Completed the music provider layer: Audius, YouTube Music and MusicBrainz catalog implementations now have typed sources and runtime parity entries; temporary declaration shims were retired.
