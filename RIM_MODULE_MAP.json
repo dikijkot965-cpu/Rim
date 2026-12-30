@@ -217,8 +217,7 @@
       "src/security/e2e/signal-group-state-store.js",
       "src/security/e2e/signal-protocol-runtime.js",
       "src/security/e2e/supabase-e2e-device-link-client.js",
-      "src/security/e2e/supabase-signal-relay.js",
-      "src/security/e2e/crypto-engine.d.ts"
+      "src/security/e2e/supabase-signal-relay.js"
     ],
     "tests": [
       "tests/android-native-host.test.js",
