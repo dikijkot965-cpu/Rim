@@ -107,12 +107,12 @@ export class AudiusCatalog {
     });
   }
 
-  streamUrl(track: Pick<AudiusTrack, 'id' | 'isStreamable'> | null | undefined): string | null {
+  streamUrl(track: { id: string; isStreamable?: boolean } | null | undefined): string | null {
     if (!track?.id || track.isStreamable === false) return null;
     return this.apiBase + '/tracks/' + encodeURIComponent(String(track.id)) + '/stream';
   }
 
-  downloadUrl(track: Pick<AudiusTrack, 'id' | 'artist' | 'title'> | null | undefined): string | null {
+  downloadUrl(track: { id: string; artist?: string; title?: string } | null | undefined): string | null {
     if (!track?.id) return null;
     const url = new URL(this.apiBase + '/tracks/' + encodeURIComponent(String(track.id)) + '/download');
     const filename = [track.artist, track.title].filter(Boolean).join(' - ')
