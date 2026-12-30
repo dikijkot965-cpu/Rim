@@ -12,29 +12,6 @@ BEGIN
 END
 $storage_policy$;
 
-INSERT INTO public.conversations (id, created_by, type, is_private, e2e_mode, e2e_epoch)
-VALUES
-  ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
-  ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'group', true, 'off', 0),
-  ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
-  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
-  ('10000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', 'group', true, 'off', 0);
-
-INSERT INTO public.conversation_members (conversation_id, user_id, role)
-VALUES
-  ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'owner'),
-  ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'owner'),
-  ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 'owner'),
-  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'owner'),
-  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'member'),
-  ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'member'),
-  ('10000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', 'owner');
-
-INSERT INTO public.rim_e2e_relay_devices (user_id, status, registered, enabled, protocol_profile)
-VALUES
-  ('20000000-0000-4000-8000-000000000001', 'active', true, true, 'OPEN-E2EE-SP1'),
-  ('20000000-0000-4000-8000-000000000002', 'active', true, true, 'OPEN-E2EE-SP1');
-
 -- Source message belongs to user two; the authenticated user one may forward
 -- it only when the original sender is accurately attributed.
 INSERT INTO public.chat_messages (
@@ -54,6 +31,17 @@ INSERT INTO public.chat_messages (
   '10000000-0000-4000-8000-000000000005',
   '20000000-0000-4000-8000-000000000002',
   'private source message', 'private-source-message'
+);
+
+-- This source belongs to a two-member pending E2E group and must not enter the
+-- plaintext forwarding path even though the actor is a legitimate member.
+INSERT INTO public.chat_messages (
+  id, conversation_id, sender_id, body, client_message_id
+) VALUES (
+  '30000000-0000-4000-8000-000000000101',
+  '10000000-0000-4000-8000-000000000004',
+  '20000000-0000-4000-8000-000000000001',
+  'pending E2E source message', 'pending-e2e-source'
 );
 
 -- Simulate a trusted SECURITY DEFINER trigger (such as the Zlydya bot)
@@ -76,6 +64,28 @@ END
 $nested$;
 CREATE TRIGGER test_nested_bot_reply AFTER INSERT ON public.chat_messages
 FOR EACH ROW EXECUTE FUNCTION public.test_nested_bot_reply();
+
+DO $recovery$
+DECLARE
+  v_mode text;
+BEGIN
+  SELECT e2e_mode INTO v_mode FROM public.conversations
+  WHERE id = '10000000-0000-4000-8000-000000000003';
+  IF v_mode <> 'off' THEN
+    RAISE EXCEPTION 'single-member pending group was not recovered to off: %', v_mode;
+  END IF;
+  SELECT e2e_mode INTO v_mode FROM public.conversations
+  WHERE id = '10000000-0000-4000-8000-000000000005';
+  IF v_mode <> 'off' THEN
+    RAISE EXCEPTION 'inaccessible single-member group was not recovered to off: %', v_mode;
+  END IF;
+  SELECT e2e_mode INTO v_mode FROM public.conversations
+  WHERE id = '10000000-0000-4000-8000-000000000006';
+  IF v_mode <> 'pending' THEN
+    RAISE EXCEPTION 'group with encrypted history was incorrectly downgraded: %', v_mode;
+  END IF;
+END
+$recovery$;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role', 'authenticated', false);
@@ -190,7 +200,7 @@ BEGIN
       forwarded_from_message_id, forwarded_from_user_id
     ) VALUES (
       '10000000-0000-4000-8000-000000000002', auth.uid(), 'e2e source forward',
-      'forward-e2e-source', v_id, auth.uid()
+      'forward-e2e-source', '30000000-0000-4000-8000-000000000101', auth.uid()
     );
     RAISE EXCEPTION 'expected E2E source forwarding denial';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
@@ -235,13 +245,13 @@ BEGIN
     AND body = 'trigger bot response';
   IF v_count <> 1 THEN RAISE EXCEPTION 'trusted nested bot reply was blocked'; END IF;
 
-  -- The one-member group stays fail-closed and is explicitly not ready.
   v_readiness := public.rim_e2e_request_scope_enable(
     'group', '10000000-0000-4000-8000-000000000003'
   );
   IF (v_readiness->>'ready')::boolean IS DISTINCT FROM false
+     OR v_readiness->>'mode' <> 'off'
      OR v_readiness->>'activation_block_reason' <> 'insufficient_members' THEN
-    RAISE EXCEPTION 'single-member group was incorrectly marked E2E-ready: %', v_readiness;
+    RAISE EXCEPTION 'single-member group entered pending E2E state: %', v_readiness;
   END IF;
 
   v_readiness := public.rim_e2e_request_scope_enable(
