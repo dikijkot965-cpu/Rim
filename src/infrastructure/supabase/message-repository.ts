@@ -3,8 +3,8 @@ import { createClientMessageId, normalizeClientMessageId } from '../../domain/me
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
-const MESSAGE_FIELDS = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload';
-const SEARCH_FIELDS = 'id,conversation_id,sender_id,body,created_at,edited_at';
+const MESSAGE_FIELDS = 'id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload,deleted_at';
+const SEARCH_FIELDS = 'id,conversation_id,sender_id,body,created_at,edited_at,deleted_at';
 const MUTATION_FIELDS = [
   'conversation_id', 'sender_id', 'client_message_id', 'body', 'image_path',
   'reply_to_message_id', 'sticker_id', 'topic_id', 'forwarded_from_user_id',
@@ -23,6 +23,7 @@ export interface MessageRow {
   readonly conversation_id?: string;
   readonly sender_id?: string;
   readonly body?: string;
+  readonly deleted_at?: string | null;
   readonly [field: string]: unknown;
 }
 
@@ -362,10 +363,10 @@ export class MessageRepository {
 
   async update(messageId: string, userId: string, body: string, conversationId?: string | null) {
     try {
-      let query = this.client.from('chat_messages').update({ body, edited_at: new Date().toISOString() })
+      let query = this.client.from('chat_messages').update({ body })
         .eq('id', messageId).eq('sender_id', userId);
       if (conversationId) query = query.eq('conversation_id', conversationId);
-      const response = await this.requestWithTimeout(query.select('id,body,edited_at').maybeSingle());
+      const response = await this.requestWithTimeout(query.select('id,body,edited_at,deleted_at').maybeSingle());
       if (response.error) return Err(response.error);
       if (!response.data) return Err(new Error('Message was not found or cannot be edited'));
       return Ok(response.data);
@@ -374,9 +375,10 @@ export class MessageRepository {
 
   async remove(messageId: string, userId: string, conversationId?: string | null) {
     try {
-      let query = this.client.from('chat_messages').delete().eq('id', messageId).eq('sender_id', userId);
+      let query = this.client.from('chat_messages').update({ deleted_at: new Date().toISOString() })
+        .eq('id', messageId).eq('sender_id', userId);
       if (conversationId) query = query.eq('conversation_id', conversationId);
-      const response = await this.requestWithTimeout(query.select('id').maybeSingle());
+      const response = await this.requestWithTimeout(query.select('id,deleted_at').maybeSingle());
       if (response.error) return Err(response.error);
       if (!response.data) return Err(new Error('Message was not found or cannot be deleted'));
       return Ok(response.data);
