@@ -355,7 +355,7 @@ export class ChannelFeedRepository {
   }
 
   async getOlderPosts(channelId: string, cursor: ChannelCursor | null, { limit = this.postLimit }: { limit?: number } = {}) {
-    return readOlderChannelPosts(this.client, channelId, cursor, limit, this.postLimit, posts => signPostMedia(this.client, posts));
+    return readOlderChannelPosts(this.client, channelId, cursor, limit, this.postLimit, posts => signPostMedia(this.client, posts as ChannelFeedPost[]));
   }
 
   async getEnrichment(ids: { postIds?: string[]; pollIds?: string[]; authorIds?: string[] } = {}) {
