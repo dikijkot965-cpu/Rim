@@ -20,6 +20,8 @@ The boundary now declares:
 
 Existing feature modules remain the owners of their behavior. The composition boundary does not duplicate their persistence or UI logic.
 
+The composition boundary now records the previous owner of each installed browser-global route. On disposal it restores a previous value only when the route still points to this instance's handler, avoiding stale callbacks and avoiding overwriting a later owner. The feature ownership marker follows the same prior-state restoration rule.
+
 ## Compatibility
 
 - Existing import path `src/composition/features-surface.js` remains unchanged.
