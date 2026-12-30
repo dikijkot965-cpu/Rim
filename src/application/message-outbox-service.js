@@ -195,10 +195,11 @@ class MessageOutboxService {
     body,
     replyToMessageId = null,
     topicId = null,
-    clientMessageId = null
+    clientMessageId = null,
+    clientCreatedAt
   }) {
     if (!userId || String(userId) !== this.#ownerId()) return err(new Error("\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u0435\u043A\u0443\u0449\u0435\u043C\u0443 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0443."));
-    const created = createOutboxItem({ userId, conversationId, conversationType, conversationIsPrivate, body, replyToMessageId, topicId, clientMessageId });
+    const created = createOutboxItem({ userId, conversationId, conversationType, conversationIsPrivate, body, replyToMessageId, topicId, clientMessageId, clientCreatedAt });
     if (!created.ok) return err(new Error(created.error));
     if (!this.#writeItem(created.value, String(userId))) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435. \u041E\u0441\u0432\u043E\u0431\u043E\u0434\u0438\u0442\u0435 \u043C\u0435\u0441\u0442\u043E \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443."));
     this.logger?.info?.("outbox.enqueued", { id: created.value.id, conversationId });
