@@ -34,4 +34,8 @@ test('authenticated message inserts receive server timestamps and verified forwa
   assert.match(migration, /recent_message_count >= 12/);
   assert.match(migration, /Maximum 12 messages per 10 seconds/);
   assert.match(migration, /chat_messages_sender_created_idx/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.rim_e2e_request_scope_enable/);
+  assert.match(migration, /'ready', v_total >= 2 AND v_total = v_ready/);
+  assert.match(migration, /'activation_block_reason', v_block_reason/);
+  assert.match(migration, /insufficient_members/);
 });
