@@ -102,6 +102,7 @@
       "src/application/message-list-renderer.js",
       "src/application/message-outbox-service.js",
       "src/application/message-search-controller.js",
+      "src/application/message-send-queue-service.js",
       "src/application/message-timeline-controller.js",
       "src/application/navigation-pages-controller.js",
       "src/application/navigation-section-controller.js",
