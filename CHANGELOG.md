@@ -1,3 +1,9 @@
+## E2E scope authorization hardening — 2026-12-30
+
+- Fixed scope authorization trusting caller-supplied group/channel privacy flags: E2E eligibility is now re-evaluated from persisted Supabase privacy state.
+- Rejects a caller-supplied scope type that differs from the stored conversation type before membership/device readiness queries.
+- Added regression coverage for public-group/public-channel flag spoofing and direct/group ID confusion.
+
 ## E2E scope and device repositories — 2026-12-30
 
 - Promoted E2E scope normalization/readiness, Supabase scope authorization, and public device/prekey registration to typed TypeScript sources.
