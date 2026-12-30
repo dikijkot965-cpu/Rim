@@ -20,7 +20,7 @@
 - `20261220053400_rim_channel_comment_replies.sql` is applied to production; the reply column, same-post/cycle guard and partial index were verified.
 - `20261220091424_rim_zladen_instruction_reply_order.sql` is applied to production: exact «Злыдя инструкция» command, source-message threading and reply timestamp ordering are active.
 - `20261220091432_rim_conversation_activity_monotonic.sql` is applied to production: out-of-order queued/imported messages cannot move chat-list activity backwards; stale/null watermarks were backfilled.
-- `20261220112534_rim_profile_realtime_publication.sql` is applied to production; the latest live migration is now `20261227063022_rim_market_fk_indexes_v1` (225 applied versions total).
+- `20261220112534_rim_profile_realtime_publication.sql` is applied to production; the latest live migration is now `20261230101843_rim_chat_message_soft_delete_and_immutable_fields` (226 applied versions total).
 - `db_push_allowed=false` remains in force. A broad push is still blocked pending full live-schema diff, local migration replay, and function/RLS/policy equivalence checks.
 
 ## Group directory least-privilege correction — 2026-12-18
