@@ -65,6 +65,7 @@ interface DatabaseResponse {
 interface QueryBuilder extends PromiseLike<DatabaseResponse> {
   select(columns: string): QueryBuilder;
   eq(column: string, value: unknown): QueryBuilder;
+  in(column: string, values: readonly unknown[]): QueryBuilder;
   or(filters: string): QueryBuilder;
   order(column: string, options: { readonly ascending: boolean }): QueryBuilder;
   limit(count: number): QueryBuilder;
@@ -217,6 +218,27 @@ export class MessageRepository {
     try { response = await this.requestWithTimeout(query); } catch (error) { return Err(asDatabaseError(error)); }
     if (response.error) return Err(response.error);
     return Ok(rowsFrom(response.data).reverse());
+  }
+
+  async getByIds(conversationId: string, messageIds: readonly (string | number)[]) {
+    try {
+      const ids = [...new Set(messageIds.map(value => String(value)).filter(Boolean))];
+      if (!ids.length) return Ok([]);
+      const rows: MessageRow[] = [];
+      for (let offset = 0; offset < ids.length; offset += 100) {
+        const batch = ids.slice(offset, offset + 100);
+        const query = this.client.from('chat_messages')
+          .select(MESSAGE_FIELDS)
+          .eq('conversation_id', conversationId)
+          .in('id', batch);
+        const response = await this.requestWithTimeout(query);
+        if (response.error) return Err(response.error);
+        rows.push(...rowsFrom(response.data));
+      }
+      return Ok(rows);
+    } catch (error) {
+      return Err(asDatabaseError(error));
+    }
   }
 
   async getAfter(conversationId: string, cursor: MessageCursor | null, { limit = this.pageSize }: { readonly limit?: number } = {}) {
