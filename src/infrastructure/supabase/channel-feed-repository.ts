@@ -71,10 +71,6 @@ const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
 const DEFAULT_COMMENT_LIMIT = 100;
 const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
-
-const DEFAULT_POST_LIMIT = 30;
-const DEFAULT_POLL_LIMIT = 20;
-const DEFAULT_COMMENT_LIMIT = 100;
 // Secondary channel panels must degrade on both PostgREST errors and rejected
 // network/query promises. Keep the required membership + post timeline strict.
 const safeOptionalQuery = (build: () => PromiseLike<DatabaseResult>) => Promise.resolve().then(build)
@@ -377,3 +373,6 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
   return Math.min(max, Math.max(min, Math.trunc(parsed)));
 }
 
+function unique(values: readonly unknown[]): string[] {
+  return [...new Set(values.filter(id => id != null && id !== '').map(String))];
+}
