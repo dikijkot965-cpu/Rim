@@ -1,6 +1,9 @@
 import { createAndroidMusicBridge, type AndroidMusicBridgeClient } from '../../src/features/android-music-bridge.ts';
 import { MusicProviderRegistry, type MusicTrack, type MusicSearchOptions } from '../../src/features/music-provider-registry.ts';
 import { MusicMediaConverter, type MusicConversionFile } from '../../src/features/music-media-converter.ts';
+import { AudiusCatalog, type AudiusTrack } from '../../src/features/audius-catalog.ts';
+import { YouTubeMusicCatalog, type YouTubeMusicTrack } from '../../src/features/youtube-music-catalog.ts';
+import { MusicBrainzMetadataCatalog, type MusicBrainzRecording } from '../../src/features/musicbrainz-metadata-catalog.ts';
 
 const track: MusicTrack = { id: 'track-1', title: 'Track', provider: 'youtube-music' };
 const options: MusicSearchOptions = { limit: 20, offset: 0 };
@@ -13,3 +16,12 @@ void options;
 void client;
 void converter;
 void file;
+void AudiusCatalog;
+void YouTubeMusicCatalog;
+void MusicBrainzMetadataCatalog;
+const audiusTrack = null as unknown as AudiusTrack;
+const youtubeTrack = null as unknown as YouTubeMusicTrack;
+const recording = null as unknown as MusicBrainzRecording;
+void audiusTrack;
+void youtubeTrack;
+void recording;
