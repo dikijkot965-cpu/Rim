@@ -56,7 +56,17 @@ export function bindMessageCommandsSurface({
   const win = windowRef;
   const doc = documentRef;
   const messageSendQueue = new MessageSendQueueService();
-  lifecycle?.add?.(() => messageSendQueue.dispose());
+  const lastClientCreatedAtByConversation = new Map();
+  const nextClientCreatedAt = conversationId => {
+    const now = Date.now();
+    const next = Math.max(now, Number(lastClientCreatedAtByConversation.get(conversationId) || 0) + 1);
+    lastClientCreatedAtByConversation.set(conversationId, next);
+    return next;
+  };
+  lifecycle?.add?.(() => {
+    messageSendQueue.dispose();
+    lastClientCreatedAtByConversation.clear();
+  });
 
   const canSendCache = new Map(); // conversationId -> {ok, at}
   const messageCommands = new MessageCommandService({
@@ -249,7 +259,7 @@ export function bindMessageCommandsSurface({
     const reply = getReplyTarget?.();
     const replyToMessageId = reply?.id ? String(reply.id) : null;
     const topicId = getTopicId?.() || null;
-    const clientCreatedAt = Date.now();
+    const clientCreatedAt = nextClientCreatedAt(conversationId);
     let clientMessageId;
     try {
       clientMessageId = createClientMessageId(win.crypto || globalThis.crypto);
@@ -307,7 +317,8 @@ export function bindMessageCommandsSurface({
               scopeType: e2eQueuePolicy.value.scopeType,
               scopeEpoch: e2eQueuePolicy.value.scopeEpoch,
               replyToMessageId,
-              clientMessageId
+              clientMessageId,
+              clientCreatedAt
             });
             if (queued.ok) {
               const local = toRimE2ETimelineMessage(queued.value, user.id);
