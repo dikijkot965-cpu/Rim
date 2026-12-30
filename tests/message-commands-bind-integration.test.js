@@ -53,6 +53,25 @@ test('chat audience owns one pinned-message controller shared with chat runtime'
 });
 
 
+test('sticker and image sends share the per-conversation queue and retain failed image IDs', () => {
+  const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
+  const stickerStart = surface.indexOf('win.sendSticker =');
+  const imageStart = surface.indexOf('win.sendImage =');
+  const editStart = surface.indexOf('win.editMessage =');
+  assert.ok(stickerStart >= 0 && imageStart > stickerStart && editStart > imageStart);
+  const stickerBlock = surface.slice(stickerStart, imageStart);
+  const imageBlock = surface.slice(imageStart, editStart);
+  assert.match(stickerBlock, /messageSendQueue\.enqueue\(/);
+  assert.match(stickerBlock, /clientMessageId/);
+  assert.match(stickerBlock, /replyToMessageId/);
+  assert.match(imageBlock, /messageSendQueue\.enqueue\(/);
+  assert.match(imageBlock, /pendingImageClientIds\.get\(file\)/);
+  assert.match(imageBlock, /if \(result\?\.ok\)/);
+  const imageSuccessBlock = imageBlock.slice(imageBlock.indexOf('if (result?.ok)'));
+  assert.match(imageSuccessBlock, /pendingImageClientIds\.delete\(file\)/);
+  assert.match(imageSuccessBlock, /input\.value = ''/);
+});
+
 test('composer sends are queued per conversation with stable optimistic IDs', () => {
   const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
   assert.match(surface, /new MessageSendQueueService\(\)/);

@@ -77,13 +77,15 @@ test('blocked or unavailable direct-send preflight fails closed', async () => {
   assert.equal(state.inserted.length, 0);
 });
 
-test('sticker send includes active topic and refreshes without clearing reply', async () => {
+test('sticker send persists stable ID, reply and topic then clears the reply', async () => {
   const { service, state } = fixture();
-  const result = await service.sendSticker('⚜');
+  const result = await service.sendSticker('⚜', { clientMessageId: 'sticker-id-1' });
   assert.equal(result.ok, true);
   assert.equal(state.inserted[0].sticker_id, '⚜');
+  assert.equal(state.inserted[0].client_message_id, 'sticker-id-1');
+  assert.equal(state.inserted[0].reply_to_message_id, 'reply-1');
   assert.equal(state.inserted[0].topic_id, 'topic-1');
-  assert.equal(state.cleared, 0);
+  assert.equal(state.cleared, 1);
 });
 
 test('image send validates MIME and size before storage access', async () => {
@@ -96,13 +98,55 @@ test('image send validates MIME and size before storage access', async () => {
 test('image send uploads a MIME-derived safe extension and inserts matching path', async () => {
   const { service, state } = fixture();
   const file = { type: 'image/jpeg', size: 100, name: '../../fake.png' };
-  const result = await service.sendImage(file);
+  const result = await service.sendImage(file, { clientMessageId: 'image-id-1' });
   assert.equal(result.ok, true);
-  assert.match(state.uploads[0].path, /^user-1\/conversation-1\/[\w-]+\.jpg$/);
+  assert.equal(state.uploads[0].path, 'user-1/conversation-1/image-id-1.jpg');
   assert.equal(state.inserted[0].image_path, state.uploads[0].path);
+  assert.equal(state.inserted[0].client_message_id, 'image-id-1');
+  assert.equal(state.inserted[0].reply_to_message_id, 'reply-1');
   assert.equal(state.uploads[0].options.upsert, false);
   assert.equal(state.cleared, 1);
   assert.equal(state.reloads, 1);
+});
+
+test('image retry reuses the same client ID and storage path for the same file object', async () => {
+  let attempts = 0;
+  const { service, state } = fixture({
+    insert: async payload => {
+      attempts += 1;
+      return attempts === 1 ? Err(new Error('network timeout')) : Ok({ id: 'm-image-retry', ...payload });
+    }
+  });
+  const file = { type: 'image/png', size: 100, name: 'retry.png' };
+  const first = await service.sendImage(file);
+  assert.equal(first.ok, false);
+  const second = await service.sendImage(file);
+  assert.equal(second.ok, true);
+  assert.equal(state.inserted[0].client_message_id, state.inserted[1].client_message_id);
+  assert.equal(state.inserted[0].image_path, state.inserted[1].image_path);
+  assert.equal(state.uploads[0].path, state.uploads[1].path);
+});
+
+test('send locks are scoped to a conversation instead of the whole application', async () => {
+  let release;
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const { service, state } = fixture({
+    insert: async payload => {
+      if (payload.body === 'slow message') {
+        markStarted();
+        return new Promise(resolve => { release = () => resolve(Ok({ id: 'm-slow', ...payload })); });
+      }
+      return Ok({ id: 'm-other', ...payload });
+    }
+  });
+  const first = service.sendText('slow message');
+  await started;
+  state.conversation = { id: 'conversation-2', type: 'group', is_private: false };
+  const second = await service.sendSticker('⚜', { clientMessageId: 'sticker-other-chat' });
+  assert.equal(second.ok, true);
+  release();
+  assert.equal((await first).ok, true);
 });
 
 test('online plaintext sends carry a caller-stable client_message_id', async () => {
