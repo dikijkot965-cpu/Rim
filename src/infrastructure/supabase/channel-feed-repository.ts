@@ -14,9 +14,9 @@ export interface ChannelFeedMediaItem extends Record<string, unknown> {
 export interface ChannelFeedPost extends Record<string, unknown> {
   readonly id: string;
   readonly image_path?: string | null;
-  readonly image_url?: string;
+  image_url?: string;
   readonly body?: string | null;
-  readonly media_items?: ChannelFeedMediaItem[];
+  media_items?: ChannelFeedMediaItem[];
   readonly created_at?: string;
 }
 export interface ChannelFeedOptions {
@@ -35,6 +35,8 @@ interface QueryBuilder extends PromiseLike<DatabaseResult> {
   in(column: string, values: readonly unknown[]): this;
   order(column: string, options: { ascending: boolean }): this;
   limit(value: number): this;
+  ilike(column: string, pattern: string): this;
+  or(expression: string): this;
   maybeSingle(): Promise<DatabaseResult>;
   single(): Promise<DatabaseResult>;
   insert(values: Record<string, unknown>): this;
@@ -43,11 +45,11 @@ interface QueryBuilder extends PromiseLike<DatabaseResult> {
 }
 export interface ChannelFeedClient {
   from(table: string): QueryBuilder;
-  rpc(name: string, args: Record<string, unknown>): Promise<DatabaseResult>;
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<DatabaseResult>;
   storage: {
     from(bucket: string): {
-      createSignedUrl(path: string, expiresIn: number): Promise<DatabaseResult>;
-      createSignedUrls(paths: string[], expiresIn: number): Promise<DatabaseResult>;
+      createSignedUrl(path: string, expiresIn: number): PromiseLike<DatabaseResult>;
+      createSignedUrls(paths: string[], expiresIn: number): PromiseLike<DatabaseResult>;
     };
   };
 }
@@ -73,8 +75,6 @@ const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
 const DEFAULT_POST_LIMIT = 30;
 const DEFAULT_POLL_LIMIT = 20;
 const DEFAULT_COMMENT_LIMIT = 100;
-const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
-
 // Secondary channel panels must degrade on both PostgREST errors and rejected
 // network/query promises. Keep the required membership + post timeline strict.
 const safeOptionalQuery = (build: () => PromiseLike<DatabaseResult>) => Promise.resolve().then(build)
@@ -330,7 +330,7 @@ export class ChannelFeedRepository {
         const items = Array.isArray(row.media_items) && row.media_items.length
           ? row.media_items
           : row.image_path ? [{ kind: 'photo', path: row.image_path, media_url: urls.get(row.image_path) || '' }] : [];
-        return items.map(item => ({ ...item, post_id: row.id, created_at: row.created_at, media_url: item.media_url || urls.get(item.path) || '' }));
+        return items.map(item => ({ ...item, post_id: row.id, created_at: row.created_at, media_url: item.media_url || (item.path ? urls.get(item.path) : '') || '' }));
       }),
       links: links.slice(0, 100)
     });
