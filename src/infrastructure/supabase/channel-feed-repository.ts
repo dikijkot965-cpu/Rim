@@ -37,8 +37,8 @@ interface QueryBuilder extends PromiseLike<DatabaseResult> {
   limit(value: number): this;
   ilike(column: string, pattern: string): this;
   or(expression: string): this;
-  maybeSingle(): Promise<DatabaseResult>;
-  single(): Promise<DatabaseResult>;
+  maybeSingle(): PromiseLike<DatabaseResult>;
+  single(): PromiseLike<DatabaseResult>;
   insert(values: Record<string, unknown>): this;
   update(values: Record<string, unknown>): this;
   delete(): this;
@@ -73,8 +73,8 @@ const DEFAULT_COMMENT_LIMIT = 100;
 const SIGNED_MEDIA_URL_TTL_SECONDS = 1800;
 // Secondary channel panels must degrade on both PostgREST errors and rejected
 // network/query promises. Keep the required membership + post timeline strict.
-const safeOptionalQuery = (build: () => PromiseLike<DatabaseResult>) => Promise.resolve().then(build)
-  .catch(error => ({ data: null, error }));
+const safeOptionalQuery = (build: () => PromiseLike<DatabaseResult>): Promise<DatabaseResult> => Promise.resolve().then(build)
+  .catch((error: any) => ({ data: null, error }));
 
 async function signPostMedia(client: ChannelFeedClient, posts: ChannelFeedPost[]): Promise<Map<string, string>> {
   const paths = [...new Set((posts || []).flatMap(post => [
