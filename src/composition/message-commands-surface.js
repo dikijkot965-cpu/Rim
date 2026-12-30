@@ -256,10 +256,11 @@ export function bindMessageCommandsSurface({
 
     const conversation = { ...activeConversation, id: conversationId };
     const user = { ...activeUser, id: String(activeUser.id) };
+    const sendQueueKey = `${user.id}:${conversationId}`;
     const reply = getReplyTarget?.();
     const replyToMessageId = reply?.id ? String(reply.id) : null;
     const topicId = getTopicId?.() || null;
-    const clientCreatedAt = nextClientCreatedAt(conversationId);
+    const clientCreatedAt = nextClientCreatedAt(sendQueueKey);
     let clientMessageId;
     try {
       clientMessageId = createClientMessageId(win.crypto || globalThis.crypto);
@@ -365,7 +366,7 @@ export function bindMessageCommandsSurface({
       return reportMessageCommand(result, { notify, logger });
     };
 
-    return messageSendQueue.enqueue(conversationId, runSend).catch(error =>
+    return messageSendQueue.enqueue(sendQueueKey, runSend).catch(error =>
       reportMessageCommand({ ok: false, error }, { notify, logger })
     );
   };
