@@ -216,3 +216,29 @@ test('message repository falls back to the default timeout for invalid timeout c
   const repository = new MessageRepository({}, { requestTimeoutMs: 0 });
   assert.equal(repository.requestTimeoutMs, 12000);
 });
+
+
+test('getByIds refreshes all requested rows in conversation-scoped batches of at most 100', async () => {
+  const calls = [];
+  const query = {
+    select(value) { calls.push(['select', value]); return this; },
+    eq(key, value) { calls.push(['eq', key, value]); return this; },
+    in(key, values) {
+      calls.push(['in', key, [...values]]);
+      return Promise.resolve({ data: values.map(id => ({ id, conversation_id: 'c1', body: 'fresh', created_at: '2026-11-12T10:00:00Z' })), error: null });
+    }
+  };
+  const repository = new MessageRepository({ from: table => {
+    assert.equal(table, 'chat_messages');
+    return query;
+  } });
+  const ids = Array.from({ length: 101 }, (_, index) => 'm' + index);
+  const result = await repository.getByIds('c1', ids);
+  assert.equal(result.ok, true);
+  assert.equal(result.value.length, 101);
+  const batches = calls.filter(call => call[0] === 'in');
+  assert.equal(batches.length, 2);
+  assert.equal(batches[0][2].length, 100);
+  assert.equal(batches[1][2].length, 1);
+  assert.ok(calls.filter(call => call[0] === 'eq').every(call => call[1] === 'conversation_id' && call[2] === 'c1'));
+});
