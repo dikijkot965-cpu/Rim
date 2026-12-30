@@ -21,6 +21,16 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.role() TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
 
+CREATE SCHEMA IF NOT EXISTS storage;
+CREATE TABLE storage.objects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  bucket_id text NOT NULL,
+  name text NOT NULL
+);
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Chat members can view images" ON storage.objects
+  FOR SELECT TO authenticated USING (bucket_id = 'chat-files');
+
 CREATE TABLE public.chat_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   conversation_id uuid NOT NULL,
