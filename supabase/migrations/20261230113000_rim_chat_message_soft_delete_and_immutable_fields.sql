@@ -53,7 +53,7 @@ BEGIN
     IF auth.uid() IS NULL OR NEW.sender_id IS DISTINCT FROM auth.uid() THEN
       RAISE EXCEPTION 'Message sender must match the authenticated user' USING ERRCODE = '42501';
     END IF;
-    PERFORM pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
+    PERFORM pg_advisory_xact_lock(hashtextextended(auth.uid()::text || ':' || NEW.conversation_id::text, 0));
     -- Idempotent retries of an already accepted client_message_id do not
     -- consume another send slot and remain safe after an ambiguous timeout.
     IF NOT EXISTS (
@@ -63,6 +63,7 @@ BEGIN
       SELECT count(*) INTO recent_message_count
       FROM public.chat_messages
       WHERE sender_id = auth.uid()
+        AND conversation_id = NEW.conversation_id
         AND created_at >= clock_timestamp() - interval '10 seconds';
       IF recent_message_count >= 12 THEN
         RAISE EXCEPTION 'RIM_RATE_LIMITED' USING ERRCODE = 'P0001', DETAIL = 'Maximum 12 messages per 10 seconds';
@@ -111,8 +112,8 @@ CREATE TRIGGER zzz_rim_cleanup_deleted_chat_message_attachments
 AFTER UPDATE OF deleted_at ON public.chat_messages
 FOR EACH ROW EXECUTE FUNCTION public.rim_cleanup_deleted_chat_message_attachments();
 
-CREATE INDEX IF NOT EXISTS chat_messages_sender_created_idx
-  ON public.chat_messages (sender_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS chat_messages_sender_conversation_created_idx
+  ON public.chat_messages (sender_id, conversation_id, created_at DESC);
 
 
 -- A one-member private group is not ready for group E2E activation. Keep it
