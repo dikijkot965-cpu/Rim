@@ -21,6 +21,7 @@ class MessageCommandService {
   getTopicId;
   getMessages;
   canSend;
+  pendingImageUploads = /* @__PURE__ */ new WeakMap();
   constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {
   }, reload = async () => {
   }, refreshReactions = null, applyLocal = null, clearReply = () => {
@@ -48,7 +49,6 @@ class MessageCommandService {
     this.notifyPush = notifyPush;
     this.inFlight = /* @__PURE__ */ new Set();
     this.sendTimestampsByConversation = /* @__PURE__ */ new Map();
-    this.pendingImageUploads = /* @__PURE__ */ new WeakMap();
   }
   async exclusive(key, operation) {
     if (this.inFlight.has(key)) return Err(new Error("\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u0443\u0436\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F."));
@@ -439,7 +439,7 @@ class MessageCommandService {
       if (!context.ok) return context;
       const { user, conversation } = context.value;
       if (String(user.id) !== userId || String(conversation.id) !== conversationId) {
-        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u0421\u0442\u0438\u043A\u0435\u0440 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D."));
+        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0430\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u0421\u0442\u0438\u043A\u0435\u0440 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D."));
       }
       const policy = this.assertSendPolicy(conversation.id);
       if (!policy.ok) return policy;
@@ -663,7 +663,10 @@ class MessageCommandService {
       if (!pending.uploaded) {
         const upsert = pending.uploadAttempted;
         pending.uploadAttempted = true;
-        const upload = await this.storage.from("chat-files").upload(pending.path, file, { contentType: file.type, upsert });
+        const upload = await this.storage.from("chat-files").upload(pending.path, file, {
+          contentType: file.type,
+          upsert
+        });
         if (upload.error) return Err(upload.error);
         pending.uploaded = true;
       }
