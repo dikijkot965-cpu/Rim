@@ -279,8 +279,6 @@ class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
-            const attachmentCleanup = await this.client.from("chat_message_attachments").delete().eq("message_id", insertedMessageId);
-            if (attachmentCleanup.error) throw attachmentCleanup.error;
             const { data: deletedMessage, error: cleanupError } = await this.client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", insertedMessageId).eq("sender_id", user.id).select("id").maybeSingle();
             if (cleanupError) throw cleanupError;
             if (!isRecord(deletedMessage) || String(deletedMessage.id || "") !== String(insertedMessageId)) {
