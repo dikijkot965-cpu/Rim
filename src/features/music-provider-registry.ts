@@ -8,6 +8,7 @@ export interface MusicTrack {
   artist?: string;
   provider?: string;
   source?: string;
+  isStreamable?: boolean;
   [key: string]: unknown;
 }
 export interface MusicSearchOptions {
@@ -22,8 +23,15 @@ export interface AudiusMusicCatalog {
   streamUrl(track: MusicTrack): string | null;
   downloadUrl(track: MusicTrack): string | null;
 }
+export interface MusicMetadataCandidate {
+  id: string;
+  title?: string;
+  artist?: string;
+  score?: number;
+  [key: string]: unknown;
+}
 export interface MusicMetadataCatalog extends MusicSearchCatalog {
-  bestMatch(track: MusicTrack, recordings: MusicTrack[]): MusicTrack | null;
+  bestMatch(track: { title?: string; artist?: string }, recordings: MusicMetadataCandidate[]): MusicTrack | null;
 }
 export interface MusicProviderLogger {
   warn?(event: string, context?: Record<string, unknown>): void;
@@ -42,9 +50,9 @@ export class MusicProviderRegistry {
   declare logger: MusicProviderLogger | null;
 
   constructor({ audius = null, youtubeMusic = null, musicBrainz = null, logger = null }: MusicProviderRegistryOptions = {}) {
-    this.audius = audius || new AudiusCatalog({ logger }) as AudiusMusicCatalog;
-    this.youtubeMusic = youtubeMusic || new YouTubeMusicCatalog({ logger }) as MusicSearchCatalog;
-    this.musicBrainz = musicBrainz || new MusicBrainzMetadataCatalog({ logger }) as MusicMetadataCatalog;
+    this.audius = (audius || new AudiusCatalog({ logger })) as unknown as AudiusMusicCatalog;
+    this.youtubeMusic = (youtubeMusic || new YouTubeMusicCatalog({ logger })) as unknown as MusicSearchCatalog;
+    this.musicBrainz = (musicBrainz || new MusicBrainzMetadataCatalog({ logger })) as unknown as MusicMetadataCatalog;
     this.logger = logger;
   }
 
