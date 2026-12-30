@@ -7,9 +7,9 @@ RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public
 AS $function$
 BEGIN
   IF current_user = 'authenticated'
-     AND (to_jsonb(NEW) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id', 'attachment_path', 'attachment_name', 'attachment_mime_type', 'attachment_size', 'attachment_kind', 'duration_seconds', 'width', 'height'])
+     AND (to_jsonb(NEW) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id'])
          IS DISTINCT FROM
-         (to_jsonb(OLD) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id', 'attachment_path', 'attachment_name', 'attachment_mime_type', 'attachment_size', 'attachment_kind', 'duration_seconds', 'width', 'height']) THEN
+         (to_jsonb(OLD) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id']) THEN
     RAISE EXCEPTION 'Immutable chat message fields cannot be changed by clients' USING ERRCODE = '42501';
   END IF;
 
@@ -18,14 +18,6 @@ BEGIN
     NEW.body := '';
     NEW.image_path := NULL;
     NEW.sticker_id := NULL;
-    NEW.attachment_path := NULL;
-    NEW.attachment_name := NULL;
-    NEW.attachment_mime_type := NULL;
-    NEW.attachment_size := NULL;
-    NEW.attachment_kind := NULL;
-    NEW.duration_seconds := NULL;
-    NEW.width := NULL;
-    NEW.height := NULL;
     NEW.edited_at := OLD.edited_at;
     RETURN NEW;
   END IF;
@@ -35,14 +27,6 @@ BEGIN
     NEW.body := '';
     NEW.image_path := NULL;
     NEW.sticker_id := NULL;
-    NEW.attachment_path := NULL;
-    NEW.attachment_name := NULL;
-    NEW.attachment_mime_type := NULL;
-    NEW.attachment_size := NULL;
-    NEW.attachment_kind := NULL;
-    NEW.duration_seconds := NULL;
-    NEW.width := NULL;
-    NEW.height := NULL;
     NEW.edited_at := OLD.edited_at;
   ELSIF NEW.body IS DISTINCT FROM OLD.body THEN
     NEW.edited_at := clock_timestamp();
