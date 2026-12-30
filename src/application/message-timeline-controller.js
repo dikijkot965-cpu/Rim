@@ -435,17 +435,57 @@ class MessageTimelineController {
     const isCurrent = () => expectedSubscriptionEpoch === this.subscriptionEpoch && String(this.getConversation()?.id) === String(conversationId) && String(this.getUser?.()?.id ?? "") === userId;
     if (!isCurrent()) return;
     const sequenceAtStart = this.realtimeSequence;
-    const result = await this.repository.getLatest(conversationId, { limit: this.pageSize });
+    const currentRows = this.getMessages() || [];
+    const serverRows = currentRows.filter((row) => row?._rimLocalOnly !== true && row?._rimPending !== true && row?._rimOutboxPending !== true && row?._rimOptimisticId == null);
+    let cursor = messageCursor(serverRows.at(-1));
+    const latest = await this.repository.getLatest(conversationId, { limit: this.pageSize });
     if (!isCurrent()) return;
-    if (!result.ok) throw result.error;
-    const current = this.getMessages() || [];
-    const byId = new Map(current.map((row) => [String(row.id), row]));
-    for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
+    if (!latest.ok) throw latest.error;
+    const currentIds = serverRows.map((row) => row.id);
+    const refreshedCurrent = await this.repository.getByIds(conversationId, currentIds);
+    if (!isCurrent()) return;
+    if (!refreshedCurrent.ok) throw refreshedCurrent.error;
+    const fetched = [...latest.value, ...refreshedCurrent.value];
+    let hasMore = false;
+    if (cursor) {
+      const maxCatchUpPages = 100;
+      let page = 0;
+      let exhausted = false;
+      let cursorStalled = false;
+      while (page < maxCatchUpPages) {
+        const result = await this.repository.getAfter(conversationId, cursor, { limit: this.pageSize });
+        if (!isCurrent()) return;
+        if (!result.ok) throw result.error;
+        if (!result.value.length) {
+          exhausted = true;
+          break;
+        }
+        fetched.push(...result.value);
+        const nextCursor = messageCursor(result.value.at(-1));
+        if (!nextCursor || nextCursor.id === cursor.id && nextCursor.created_at === cursor.created_at) {
+          this.logger?.warn?.("messages.realtime.catchup.cursor_stalled", { conversationId, cursor });
+          cursorStalled = true;
+          break;
+        }
+        cursor = nextCursor;
+        page += 1;
+        if (result.value.length < this.pageSize) {
+          exhausted = true;
+          break;
+        }
+      }
+      hasMore = cursorStalled || !exhausted && page >= maxCatchUpPages;
+    }
+    const byId = new Map(currentRows.map((row) => [String(row.id), row]));
+    for (const row of fetched) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
     const merged = [...byId.values()].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || String(a.id).localeCompare(String(b.id)));
     const withLocal = await this.mergeLocalRows(this.applyJournal(merged, sequenceAtStart), this.getConversation());
     if (!isCurrent()) return;
     this.setMessages(withLocal);
+    this.hasOlder = this.hasOlder || latest.value.length === this.pageSize;
+    this.hasNewer = hasMore;
     this.rememberRows(this.getConversation(), withLocal);
+    this.rememberHistoryWindow(this.getConversation(), withLocal, { hasOlder: this.hasOlder, hasNewer: this.hasNewer }, userId);
     await this.render();
   }
   async detachSubscription() {

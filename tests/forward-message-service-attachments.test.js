@@ -183,7 +183,7 @@ test('forward refuses a target conversation that requires E2E before copying att
 
 
 test('forward rolls back the inserted message and copied files when attachment metadata cannot be read', async () => {
-  let messageDeleted = false;
+  let messageTombstoned = false;
   const copiedPaths = [];
   let removedPaths = [];
   const client = {
@@ -199,14 +199,15 @@ test('forward rolls back the inserted message and copied files when attachment m
           insert() {
             return { select() { return { single: async () => ({ data: { id: 'forwarded-message', conversation_id: 'target' }, error: null }) }; } };
           },
-          delete() {
+          update(values) {
+            assert.ok(values.deleted_at);
             const builder = {
               eq() { return builder; },
               select() {
                 return {
                   maybeSingle: async () => {
-                    messageDeleted = true;
-                    return { data: { id: 'forwarded-message' }, error: null };
+                    messageTombstoned = true;
+                    return { data: { id: 'forwarded-message', deleted_at: values.deleted_at }, error: null };
                   }
                 };
               }
@@ -245,14 +246,14 @@ test('forward rolls back the inserted message and copied files when attachment m
   const result = await service.forward('source', 'target');
   assert.equal(result.ok, false);
   assert.match(result.error.message, /attachment metadata unavailable/);
-  assert.equal(messageDeleted, true, 'partially created message must be removed');
+  assert.equal(messageTombstoned, true, 'partially created message must be tombstoned');
   assert.equal(copiedPaths.length, 1);
   assert.deepEqual(removedPaths, copiedPaths, 'copied storage objects must be removed after message rollback');
 });
 
 
 test('forward does not remove copied files when rollback delete affects zero rows', async () => {
-  let deleteAttempted = false;
+  let rollbackAttempted = false;
   let removedPaths = [];
   const copiedPaths = [];
   const logs = [];
@@ -269,13 +270,14 @@ test('forward does not remove copied files when rollback delete affects zero row
           insert() {
             return { select() { return { single: async () => ({ data: { id: 'forwarded-message', conversation_id: 'target' }, error: null }) }; } };
           },
-          delete() {
+          update(values) {
+            assert.ok(values.deleted_at);
             const builder = {
               eq() { return builder; },
               select() {
                 return {
                   maybeSingle: async () => {
-                    deleteAttempted = true;
+                    rollbackAttempted = true;
                     return { data: null, error: null };
                   }
                 };
@@ -316,7 +318,7 @@ test('forward does not remove copied files when rollback delete affects zero row
   const result = await service.forward('source', 'target');
   assert.equal(result.ok, false);
   assert.match(result.error.message, /attachment metadata unavailable/);
-  assert.equal(deleteAttempted, true, 'rollback must be attempted');
+  assert.equal(rollbackAttempted, true, 'tombstone rollback must be attempted');
   assert.equal(copiedPaths.length, 1);
   assert.deepEqual(removedPaths, [], 'storage cleanup must not run when message deletion is not confirmed');
   assert.ok(logs.some(entry => entry.event === 'message.forward.rollback.failed'));

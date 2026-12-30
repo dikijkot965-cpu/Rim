@@ -180,7 +180,7 @@ try {
 
 // Cloudflare Pages deployment root: deliberately contains static assets only.
 // It must never contain wrangler config, package manifests, TypeScript or Supabase functions.
-fs.writeFileSync(path.join(pagesOutput, '_headers'), [
+const securityHeaders = [
   '/*',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
@@ -202,7 +202,9 @@ fs.writeFileSync(path.join(pagesOutput, '_headers'), [
   '/assets/js/e2e/*.wasm',
   '  Content-Type: application/wasm',
   ''
-].join('\n'));
+].join('\n');
+fs.writeFileSync(path.join(output, '_headers'), securityHeaders);
+fs.writeFileSync(path.join(pagesOutput, '_headers'), securityHeaders);
 
 
 const html = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
