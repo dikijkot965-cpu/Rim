@@ -63,7 +63,7 @@ function validateRequest(parsed: unknown): OAuthRequest {
   if (typeof challengeMethod !== 'string' || !challengeMethod) throw new Error('В запросе MCP отсутствует обязательный параметр: code_challenge_method');
   if (typeof resource !== 'string' || !resource) throw new Error('В запросе MCP отсутствует обязательный параметр: resource');
   if (!CLIENT_ID_PATTERN.test(clientId)) throw new Error('Некорректный идентификатор MCP-клиента.');
-  if (challengeMethod !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) {
+  if (challengeMethod !== 'S256' || !/^[A-Za-z0-9_-]{43}$/.test(codeChallenge)) {
     throw new Error('Запрос MCP не прошёл проверку PKCE S256.');
   }
   if (typeof request.state !== 'string' || !request.state.trim() || request.state.length > 512) {
