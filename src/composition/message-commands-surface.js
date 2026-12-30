@@ -3,6 +3,7 @@
  * Timeline binding stays in app.js next to MessageTimelineController.
  */
 import { MessageCommandService } from '../application/message-command-service.js';
+import { MessageSendQueueService } from '../application/message-send-queue-service.js';
 import { MessageOutboxService, isNetworkLikeError } from '../application/message-outbox-service.js';
 import { E2EMessageOutboxService } from '../application/e2e-message-outbox-service.js';
 import { toRimE2ETimelineMessage } from '../security/e2e/e2e-timeline-adapter.js';
@@ -54,6 +55,8 @@ export function bindMessageCommandsSurface({
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  const messageSendQueue = new MessageSendQueueService();
+  lifecycle?.add?.(() => messageSendQueue.dispose());
 
   const canSendCache = new Map(); // conversationId -> {ok, at}
   const messageCommands = new MessageCommandService({
@@ -230,32 +233,43 @@ export function bindMessageCommandsSurface({
 
 
     win.sendMessage = async () => {
-    if (win.__RIM_MESSAGE_SEND_PENDING) return null;
     const input = doc.getElementById('messageInput');
     const submittedText = (input?.value || '').trim();
-    if (!submittedText) return;
-    const conversation = getConversation?.();
-    const conversationId = conversation?.id;
-    const user = getUser?.();
+    if (!submittedText) return null;
+    const activeConversation = getConversation?.();
+    const conversationId = String(activeConversation?.id || '');
+    const activeUser = getUser?.();
+    if (!conversationId || !activeUser?.id) return reportMessageCommand({
+      ok: false,
+      error: new Error('Сначала войдите в аккаунт и откройте переписку.')
+    }, { notify, logger });
+
+    const conversation = { ...activeConversation, id: conversationId };
+    const user = { ...activeUser, id: String(activeUser.id) };
+    const reply = getReplyTarget?.();
+    const replyToMessageId = reply?.id ? String(reply.id) : null;
+    const topicId = getTopicId?.() || null;
+    const clientCreatedAt = Date.now();
     let clientMessageId;
-    try { clientMessageId = createClientMessageId(win.crypto || globalThis.crypto); }
-    catch (error) { notify?.(error?.message || 'Не удалось создать безопасный идентификатор сообщения.'); return null; }
+    try {
+      clientMessageId = createClientMessageId(win.crypto || globalThis.crypto);
+    } catch (error) {
+      notify?.(error?.message || 'Не удалось создать безопасный идентификатор сообщения.');
+      return null;
+    }
+
     const optimisticId = 'rim-pending-' + clientMessageId;
-    const optimistic = conversationId && user?.id ? {
+    const optimistic = {
       id: optimisticId,
       conversation_id: conversationId,
       sender_id: user.id,
       body: submittedText,
-      created_at: new Date().toISOString(),
+      created_at: new Date(clientCreatedAt).toISOString(),
       _rimPending: true
-    } : null;
+    };
+    setMessages?.([...(getMessages?.() || []), optimistic]);
+    void win.renderMessages?.();
 
-    win.__RIM_MESSAGE_SEND_PENDING = true;
-    if (optimistic) {
-      setMessages?.([...(getMessages?.() || []), optimistic]);
-      // Paint the pending bubble before waiting for permission checks or Supabase.
-      void win.renderMessages?.();
-    }
     if (input) {
       input.value = '';
       input.style.height = '40px';
@@ -264,31 +278,41 @@ export function bindMessageCommandsSurface({
     }
     doc.getElementById('stickerPanel')?.classList.add('hidden');
 
-    try {
-      let result = await messageCommands.sendText(submittedText, { clientMessageId, ...(optimistic ? { optimisticId } : {}) });
+    const isCurrentConversation = () => String(getConversation?.()?.id || '') === conversationId;
+    const isCurrentUser = () => String(getUser?.()?.id || '') === user.id;
+    const runSend = async () => {
+      let result = typeof messageCommands.sendTextToConversation === 'function'
+        ? await messageCommands.sendTextToConversation(submittedText, conversation, {
+            expectedUserId: user.id,
+            clientMessageId,
+            replyToMessageId,
+            topicId,
+            optimisticId
+          })
+        : await messageCommands.sendText(submittedText, { clientMessageId, optimisticId });
+
       if (!result?.ok) {
-        // Remove the optimistic row before switching to an offline outbox item
-        // or restoring the text after a permanent failure.
-        if (optimistic) {
+        if (isCurrentConversation()) {
           setMessages?.((getMessages?.() || []).filter(row => String(row.id) !== String(optimisticId)));
-          void win.renderMessages?.();
+          try { await win.renderMessages?.(); } catch { /* optional render */ }
         }
+
         const err = result?.error;
         if (isQueueableSendError(err) || win.navigator?.onLine === false) {
-          const reply = getReplyTarget?.();
           const e2eQueuePolicy = await messageCommands.canQueueE2EOutbox(conversation, user);
           if (e2eQueuePolicy.ok) {
             const queued = await e2eOutbox.enqueueText({
-              conversationId, body: submittedText,
+              conversationId,
+              body: submittedText,
               scopeType: e2eQueuePolicy.value.scopeType,
               scopeEpoch: e2eQueuePolicy.value.scopeEpoch,
-              replyToMessageId: reply?.id || null,
+              replyToMessageId,
               clientMessageId
             });
             if (queued.ok) {
-              const local = toRimE2ETimelineMessage(queued.value, user?.id);
+              const local = toRimE2ETimelineMessage(queued.value, user.id);
               if (local) await messageCommands.applyLocal?.(local, conversationId);
-              messageCommands.clearReplyIfUnchanged?.(conversationId, reply?.id);
+              messageCommands.clearReplyIfUnchanged?.(conversationId, replyToMessageId);
               notify?.('Нет сети. Сообщение зашифровано и сохранено локально; отправка продолжится после восстановления связи.');
               return queued;
             }
@@ -297,17 +321,21 @@ export function bindMessageCommandsSurface({
             const queuePolicy = await messageCommands.canQueuePlaintextOutbox(conversation, user);
             if (queuePolicy.ok) {
               const queued = outbox.enqueueText({
-                userId: user?.id, conversationId,
-                conversationType: conversation?.type || '',
-                conversationIsPrivate: conversation?.is_private ?? null,
+                userId: user.id,
+                conversationId,
+                conversationType: conversation.type || '',
+                conversationIsPrivate: conversation.is_private ?? null,
                 body: submittedText,
-                replyToMessageId: reply?.id || null,
-                topicId: getTopicId?.() || null,
-                clientMessageId
+                replyToMessageId,
+                topicId,
+                clientMessageId,
+                clientCreatedAt
               });
               if (queued.ok) {
                 notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
-                try { await win.renderMessages?.(); } catch { /* optional */ }
+                if (isCurrentConversation()) {
+                  try { await win.renderMessages?.(); } catch { /* optional */ }
+                }
                 return queued;
               }
               result = queued;
@@ -316,13 +344,18 @@ export function bindMessageCommandsSurface({
             }
           }
         }
-        if (input && !input.value) input.value = submittedText;
-        win.resizeComposer?.(input);
+
+        if (input && isCurrentConversation() && isCurrentUser() && !input.value) {
+          input.value = submittedText;
+          win.resizeComposer?.(input);
+        }
       }
-      return report(result);
-    } finally {
-      win.__RIM_MESSAGE_SEND_PENDING = false;
-    }
+      return reportMessageCommand(result, { notify, logger });
+    };
+
+    return messageSendQueue.enqueue(conversationId, runSend).catch(error =>
+      reportMessageCommand({ ok: false, error }, { notify, logger })
+    );
   };
 
   win.sendSticker = async sticker => {
