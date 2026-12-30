@@ -9,8 +9,8 @@
 ## Production migration reconciliation — 2026-12-30
 
 - Live Supabase `schema_migrations`: **226 applied migrations**.
-- Repository `supabase/migrations`: **229 versioned SQL sources** (226 applied, 3 explicitly pending).
-- Applied-version parity: **227/227**; missing applied sources: **0**; pending local migrations: **3** (Telegram bridge, channel analytics, and the message-trigger EXECUTE revocation).
+- Repository `supabase/migrations`: **230 versioned SQL sources** (227 applied, 3 explicitly pending).
+- Applied-version parity: **227/227**; missing applied sources: **0**; pending local migrations: **3** (Telegram bridge, channel analytics, and admin notification RLS policy consolidation).
 - Read-only production checks confirmed `user_settings.theme_preference`, `rim_admin_notification_campaigns`, `rim_admin_notification_deliveries`, and `rim_claim_login_notification_campaigns` exist.
 - The theme-preference and admin-campaign migrations are now recorded under their actual applied production versions: `20261219143743` and `20261219143747`.
 - Security audit lab migration `20261219191823_rim_security_audit_lab_and_e2e_lab_events` is applied and recorded. It adds a service-role-only read-only PostgreSQL posture RPC, a superadmin-only saved audit history table, and durable E2E live-lab event types.
@@ -72,7 +72,7 @@
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Read-only production snapshot (2026-12-30): 1 active custom bot, 24 unconsumed message updates, 0 active leases, 0 dead-lettered updates, and 0 runtime-state rows. The dedicated runtime host is not provisioned, so queued updates are not currently being processed; see `docs/BOT_RUNTIME_OPERATIONS.md` for the verified snapshot and recovery procedure.
 - Supabase Security Advisor exposed two SECURITY DEFINER trigger functions as callable by anon/authenticated. A follow-up migration revokes direct API EXECUTE while retaining trigger execution; PostgreSQL 17 integration checks both denied RPC grants and successful message-trigger behavior.
-- Production migration ledger: 227 applied production migrations; 229 local SQL sources; 227 exact version matches; 2 pending migrations; db push blocked.
+- Production migration ledger: 227 applied production migrations; 230 local SQL sources; 227 exact version matches; 3 pending migrations; db push blocked.
 - Production migration `20261220112534_rim_profile_realtime_publication` is applied and verified in `supabase_realtime`; only public `profiles` rows are published. The ledger and module map are reconciled.
 - Pending local migration: 1 (`20261220003600` bidirectional Telegram channel bridge), still awaiting isolated replay and production schema-equivalence checks.
 - Conversation-list startup no longer waits for preview hydration; the repository sorts by persisted activity and the client projection rejects stale timestamp regressions. Isolated PostgreSQL integration coverage now exercises the pending migration set; production remains unchanged until those checks and equivalence review complete.
@@ -837,3 +837,11 @@ Date: 2026-11-29. The codebase retains the modular architecture introduced from 
 - Cloudflare Workers Builds configuration is aligned with the repository: build `npm run build:cloudflare`, deploy `npm run deploy:wrangler`, production branch `main`, and the Wrangler target is the existing Worker `rim`. Preview deployment and live browser smoke are the remaining frontend activation checks.
 
 - Cloudflare Workers Builds is configured to run `npm run build:cloudflare` and `npm run deploy:wrangler` against the existing Worker `rim`. Both production and manual preview builds currently return `skipped` because the repository connection has no GitHub App grant (`grant_id: null`). The Worker was last deployed on 2026-12-06. Reconnect Cloudflare's GitHub App to `dikijkot965-cpu/Rim` in Workers & Pages → rim → Settings → Builds; no production frontend deployment is claimed until the new build succeeds.
+
+
+## Admin notification RLS policy consolidation — 2026-12-30
+
+- Added a reviewed migration and PostgreSQL 17 integration fixture to remove two overlapping authenticated SELECT-policy warnings on `rim_admin_notification_campaigns` and `rim_admin_notification_deliveries`.
+- Campaign access is expressed as one SELECT predicate (active/started campaigns OR `manage_roles`) plus separate superadmin-only INSERT, UPDATE and DELETE policies. This intentionally avoids carrying the former `FOR ALL` predicate into a broader SELECT/WRITE policy that could authorize active-campaign readers to mutate rows.
+- Delivery reads are expressed as one predicate (own delivery OR `manage_roles`); the existing own-row INSERT boundary is preserved.
+- Migration `20261230150000` is pending and has not been applied to production. PostgreSQL 17 CI must pass before merge; production migration parity remains 227 applied / 230 local / 227 exact / 3 pending. `db_push_allowed=false`.
