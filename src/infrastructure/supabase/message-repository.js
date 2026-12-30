@@ -130,6 +130,23 @@ class MessageRepository {
     if (response.error) return Err(response.error);
     return Ok(rowsFrom(response.data).reverse());
   }
+  async getByIds(conversationId, messageIds) {
+    try {
+      const ids = [...new Set(messageIds.map((value) => String(value)).filter(Boolean))];
+      if (!ids.length) return Ok([]);
+      const rows = [];
+      for (let offset = 0; offset < ids.length; offset += 100) {
+        const batch = ids.slice(offset, offset + 100);
+        const query = this.client.from("chat_messages").select(MESSAGE_FIELDS).eq("conversation_id", conversationId).in("id", batch);
+        const response = await this.requestWithTimeout(query);
+        if (response.error) return Err(response.error);
+        rows.push(...rowsFrom(response.data));
+      }
+      return Ok(rows);
+    } catch (error) {
+      return Err(asDatabaseError(error));
+    }
+  }
   async getAfter(conversationId, cursor, { limit = this.pageSize } = {}) {
     if (!conversationId || !cursor?.created_at || !cursor?.id) return Err(new Error("A valid conversation and message cursor are required"));
     const stamp = new Date(cursor.created_at);
