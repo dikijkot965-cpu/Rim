@@ -1,6 +1,15 @@
 import { FavoritesWorkspace } from "../features/favorites-workspace.js";
 import { LiteWriterWorkspace } from "../features/lite-writer.js";
 import { LocalMusicLibrary } from "../features/local-music.js";
+function bindOwnedRoute(win, key, handler) {
+  const previous = win[key];
+  win[key] = handler;
+  return () => {
+    if (win[key] !== handler) return;
+    if (previous === void 0) delete win[key];
+    else win[key] = previous;
+  };
+}
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error ?? "Неизвестная ошибка");
 }
@@ -16,6 +25,10 @@ function bindFeaturesSurface({
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  const routeCleanups = [];
+  const bindRoute = (key, handler) => {
+    routeCleanups.push(bindOwnedRoute(win, key, handler));
+  };
   const writer = new LiteWriterWorkspace({ db: client, getUser, logger });
   const musicRoot = doc.createElement("div");
   musicRoot.id = "rimLocalMusicRoot";
@@ -23,7 +36,7 @@ function bindFeaturesSurface({
   if (musicSection) musicSection.replaceChildren(musicRoot);
   else doc.body.append(musicRoot);
   const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser });
-  win.loadMusic = async () => {
+  const loadMusic = async () => {
     try {
       const section = doc.getElementById("musicSection");
       if (section && music.root && !section.contains(music.root)) {
@@ -53,8 +66,9 @@ function bindFeaturesSurface({
       return false;
     }
   };
-  win.rimOpenMusic = win.loadMusic;
-  win.uploadMusic = async () => {
+  bindRoute("loadMusic", loadMusic);
+  bindRoute("rimOpenMusic", loadMusic);
+  const uploadMusic = async () => {
     try {
       const input = doc.createElement("input");
       input.type = "file";
@@ -73,13 +87,14 @@ function bindFeaturesSurface({
       logger?.warn?.("music.upload.failed", error);
     }
   };
+  bindRoute("uploadMusic", uploadMusic);
   const favorites = new FavoritesWorkspace({
     db: client,
     getUser,
     writer: () => win.rimOpenWriter?.(),
     logger
   });
-  win.rimOpenWriter = async () => {
+  const openWriter = async () => {
     try {
       await writer.open();
     } catch (error) {
@@ -87,15 +102,17 @@ function bindFeaturesSurface({
       win.alert?.(`Не удалось открыть Lite Writer: ${errorMessage(error)}`);
     }
   };
-  win.rimSaveDocument = () => writer.save();
-  win.rimNewDocument = () => writer.newDocument();
-  win.rimSelectDocument = (id) => writer.select(id);
-  win.rimWriterBack = () => writer.back();
-  win.openFavorites = async () => {
+  bindRoute("rimOpenWriter", openWriter);
+  bindRoute("rimSaveDocument", () => writer.save());
+  bindRoute("rimNewDocument", () => writer.newDocument());
+  bindRoute("rimSelectDocument", (id) => writer.select(id));
+  bindRoute("rimWriterBack", () => writer.back());
+  const openFavorites = async () => {
     if (writer.root?.isConnected) await writer.closeForNavigation();
     favorites.mount();
   };
-  win.rimSaveMessageToFavorites = async (id) => {
+  bindRoute("openFavorites", openFavorites);
+  const saveMessageToFavorites = async (id) => {
     const messages = getMessages?.() || [];
     const message = messages.find((item) => String(item.id) === String(id));
     if (!message) {
@@ -109,9 +126,15 @@ function bindFeaturesSurface({
     } catch {
     }
   };
+  bindRoute("rimSaveMessageToFavorites", saveMessageToFavorites);
+  const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
   win.__RIM_FEATURES_SURFACE_OWNED = true;
   lifecycle?.add?.(() => {
-    win.__RIM_FEATURES_SURFACE_OWNED = false;
+    for (const cleanup of routeCleanups.reverse()) cleanup();
+    if (win.__RIM_FEATURES_SURFACE_OWNED === true) {
+      if (previousOwnership === void 0) delete win.__RIM_FEATURES_SURFACE_OWNED;
+      else win.__RIM_FEATURES_SURFACE_OWNED = previousOwnership;
+    }
   });
   logger?.info?.("composition.featuresSurface.bound", {});
   return { favorites, writer, music };
