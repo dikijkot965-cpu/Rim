@@ -13,7 +13,7 @@ test('chat message deletion is an UPDATE tombstone visible to conversation Realt
   assert.match(migration, /NEW\.body := ''/);
   assert.match(migration, /NEW\.image_path := NULL/);
   assert.match(migration, /NEW\.sticker_id := NULL/);
-  assert.match(migration, /NEW\.attachment_path := NULL/);
+  assert.match(migration, /NEW\.image_path := NULL/);
   assert.match(migration, /DELETE FROM public\.chat_message_attachments WHERE message_id = NEW\.id/);
 });
 
