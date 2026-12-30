@@ -307,7 +307,8 @@ export class MessageOutboxService {
     body,
     replyToMessageId = null,
     topicId = null,
-    clientMessageId = null
+    clientMessageId = null,
+    clientCreatedAt
   }: EnqueueOutboxInput): ServiceResult<OutboxItem> {
     if (!userId || String(userId) !== this.#ownerId()) return err(new Error('Очередь доступна только текущему аккаунту.'));
     const created = createOutboxItem({
