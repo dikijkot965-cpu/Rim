@@ -1890,7 +1890,7 @@
     "regressions": "Passed OAuth redirect tests for mismatched origin/state, absent code/error, duplicate state, contradictory or empty code/error and invalid S256 challenge lengths; full 2564-test suite passed."
   },
   "iteration_285": {
-    "status": "pull_request_pending",
+    "status": "merged_main",
     "typescript_source": "src/security/e2e/e2e-timeline-adapter.ts",
     "runtime": "src/security/e2e/e2e-timeline-adapter.js",
     "tests": [
@@ -1903,7 +1903,18 @@
       "Timestamp zero is preserved as the Unix epoch instead of being replaced by Date.now().",
       "Finite but out-of-range timestamps are normalized to a valid current timestamp before ISO conversion."
     ],
-    "validation": "Pending PR CI: pinned TypeScript, generated runtime parity, E2E timeline regression, full unit/build/security suite.",
-    "adr": "docs/adr/ADR-2026-12-30-e2e-timeline-adapter-typescript.md"
+    "validation": "Merged by squash to main on 2026-12-30. Pinned TypeScript and generated-runtime parity passed (run 52692928003); browser, architecture, syntax, full unit/regression, bot image and package verification passed (run 52692928018); non-E2E security regression passed (run 52692928050); isolated PostgreSQL financial ledger integration passed (run 52692928069). Cloudflare Workers preview builds were skipped, not deployed.",
+    "adr": "docs/adr/ADR-2026-12-30-e2e-timeline-adapter-typescript.md",
+    "pull_request": 263,
+    "merge_commit": "6be4d062b28794955cdd53823ab13bad742b2e63",
+    "typecheck": "Passed; local E2E payloads are validated at the adapter boundary and output rows structurally satisfy MessageTimelineController's TimelineMessage contract.",
+    "runtime_sync": "Passed committed JS/TS parity, generated runtime checks and generated TypeScript entrypoint tests.",
+    "regressions": "Passed timestamp-zero and out-of-range timestamp regression tests, full unit/regression suite, browser smoke tests and build.",
+    "coverage_after_merge": {
+      "typescript_runtime_pairs": 160,
+      "src_javascript_modules": 201,
+      "unpaired_src_javascript_modules": 41,
+      "file_count_coverage_percent": 79.6
+    }
   }
 }
