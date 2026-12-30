@@ -24,6 +24,7 @@ export interface TimelineRepository {
   getLatest(conversationId: string, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessage[]>>;
   getBefore(conversationId: string, cursor: MessageCursor | null, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessage[]>>;
   getAfter(conversationId: string, cursor: MessageCursor | null, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessage[]>>;
+  getByIds(conversationId: string, messageIds: readonly (string | number)[]): Promise<TimelineResult<TimelineMessage[]>>;
   getAround(conversationId: string, target: TimelineMessage, options?: { readonly limit?: number }): Promise<TimelineResult<TimelineMessageWindow>>;
 }
 export interface MessageTimelineOptions {
@@ -531,7 +532,7 @@ export class MessageTimelineController {
 
     const sequenceAtStart = this.realtimeSequence;
     const currentRows = this.getMessages() || [];
-    const serverRows = currentRows.filter(row => row?._rimLocalOnly !== true);
+    const serverRows = currentRows.filter(row => row?._rimLocalOnly !== true && row?._rimPending !== true && row?._rimOutboxPending !== true && row?._rimOptimisticId == null);
     let cursor = messageCursor(serverRows.at(-1));
     const latest = await this.repository.getLatest(conversationId, { limit: this.pageSize });
     if (!isCurrent()) return;
@@ -540,7 +541,11 @@ export class MessageTimelineController {
     // getLatest refreshes the newest window (including edits); getAfter fills
     // every gap since the last visible server-backed message. A single latest
     // page is not sufficient after a long offline period.
-    const fetched: TimelineMessage[] = [...latest.value];
+    const currentIds = serverRows.map(row => row.id);
+    const refreshedCurrent = await this.repository.getByIds(conversationId, currentIds);
+    if (!isCurrent()) return;
+    if (!refreshedCurrent.ok) throw refreshedCurrent.error;
+    const fetched: TimelineMessage[] = [...latest.value, ...refreshedCurrent.value];
     let hasMore = false;
     if (cursor) {
       const maxCatchUpPages = 100;
