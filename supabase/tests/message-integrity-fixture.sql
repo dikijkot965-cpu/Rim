@@ -43,7 +43,9 @@ CREATE TABLE public.chat_messages (
   client_message_id text,
   forwarded_from_message_id uuid,
   forwarded_from_user_id uuid,
-  forwarded_hide_sender boolean NOT NULL DEFAULT false
+  forwarded_hide_sender boolean NOT NULL DEFAULT false,
+  encrypted_payload bytea,
+  encryption_version integer
 );
 CREATE UNIQUE INDEX chat_messages_sender_client_message_id_uq
   ON public.chat_messages(sender_id, client_message_id) WHERE client_message_id IS NOT NULL;
@@ -89,6 +91,24 @@ CREATE TABLE public.rim_e2e_relay_devices (
   enabled boolean NOT NULL,
   protocol_profile text NOT NULL
 );
+
+-- Seed E2E states before migration so recovery of impossible pending groups is tested.
+INSERT INTO public.conversations (id, created_by, type, is_private, e2e_mode, e2e_epoch)
+VALUES
+  ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
+  ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'group', true, 'off', 0),
+  ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
+  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
+  ('10000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', 'group', true, 'pending', 1);
+INSERT INTO public.conversation_members (conversation_id, user_id, role)
+VALUES
+  ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'owner'),
+  ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'owner'),
+  ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'member'),
+  ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 'owner'),
+  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', 'owner'),
+  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'member'),
+  ('10000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', 'owner');
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.chat_messages TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.chat_message_attachments TO authenticated;
