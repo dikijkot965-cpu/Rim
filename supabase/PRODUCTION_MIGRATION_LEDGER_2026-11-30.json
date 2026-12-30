@@ -3,12 +3,12 @@
   "captured_at": "2026-12-27T06:30:22Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 225,
-  "repository_migration_file_count": 227,
+  "repository_migration_file_count": 228,
   "exact_version_matches": 225,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "Two local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge) and 20261227183000 (channel daily analytics). Do not use supabase db push until both workstreams are independently reviewed, replayed and reconciled with production.",
+  "db_push_block_reason": "Two local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge) and 20261227183000 (channel daily analytics). Do not use supabase db push until those workstreams are independently reviewed, replayed and reconciled with production. The third local-only migration 20261230113000 hardens chat_messages mutations, Realtime tombstones, attachment cleanup, per-conversation rate limiting and E2E readiness. Its isolated PostgreSQL 17 replay and negative security tests pass; it remains unapplied pending a separate production migration review and approval. No production database schema or deployment was changed by this PR.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -1379,13 +1379,15 @@
   },
   "unregistered_local_versions": [
     "20261220003600",
-    "20261227183000"
+    "20261227183000",
+    "20261230113000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
-    "20261227183000"
+    "20261227183000",
+    "20261230113000"
   ],
-  "pending_local_migration_count": 2,
+  "pending_local_migration_count": 3,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1400,6 +1402,13 @@
       "source_path": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
       "source_status": "pending",
       "reason": "Protected channel view and daily aggregate tables plus event triggers are staged locally but not applied to production; isolated SQL replay, RLS verification and live event checks are required before deployment."
+    },
+    {
+      "version": "20261230113000",
+      "name": "rim_chat_message_soft_delete_and_immutable_fields",
+      "source_path": "supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql",
+      "source_status": "pending",
+      "reason": "Realtime tombstones, attachment-metadata cleanup, server-controlled timestamps, verified forwarding provenance, serialized per-conversation rate limiting, authenticated column-level mutation privileges and truthful E2E readiness are implemented locally. The isolated PostgreSQL 17 migration replay and negative security tests pass. The migration has not been applied to production and requires a separate production review and approval."
     }
   ]
 }

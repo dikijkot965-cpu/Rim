@@ -2,8 +2,8 @@ import { Err, Ok } from "../../core/result.js";
 import { createClientMessageId, normalizeClientMessageId } from "../../domain/message.js";
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
-const MESSAGE_FIELDS = "id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload";
-const SEARCH_FIELDS = "id,conversation_id,sender_id,body,created_at,edited_at";
+const MESSAGE_FIELDS = "id,conversation_id,sender_id,body,image_path,reply_to_message_id,created_at,edited_at,sticker_id,topic_id,forwarded_from_user_id,forwarded_from_message_id,forwarded_hide_sender,client_message_id,encryption_version,encrypted_payload,deleted_at";
+const SEARCH_FIELDS = "id,conversation_id,sender_id,body,created_at,edited_at,deleted_at";
 const MUTATION_FIELDS = [
   "conversation_id",
   "sender_id",
@@ -86,7 +86,8 @@ class MessageRepository {
   }
   async requestWithTimeout(query, timeoutMs = this.requestTimeoutMs) {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const request = controller && typeof query?.abortSignal === "function" ? query.abortSignal(controller.signal) : query;
+    const abortableQuery = query;
+    const request = controller && typeof abortableQuery?.abortSignal === "function" ? abortableQuery.abortSignal(controller.signal) : query;
     let timer;
     try {
       return await Promise.race([
@@ -94,7 +95,7 @@ class MessageRepository {
         new Promise((_resolve, reject) => {
           timer = setTimeout(() => {
             controller?.abort?.();
-            reject(new Error("\u0418\u0441\u0442\u0435\u043A\u043B\u043E \u0432\u0440\u0435\u043C\u044F \u043E\u0436\u0438\u0434\u0430\u043D\u0438\u044F \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043E\u043A. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443."));
+            reject(Object.assign(new Error("\u0418\u0441\u0442\u0435\u043A\u043B\u043E \u0432\u0440\u0435\u043C\u044F \u043E\u0436\u0438\u0434\u0430\u043D\u0438\u044F \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043E\u043A. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443."), { code: "TIMEOUT" }));
           }, timeoutMs);
         })
       ]);
@@ -129,6 +130,23 @@ class MessageRepository {
     }
     if (response.error) return Err(response.error);
     return Ok(rowsFrom(response.data).reverse());
+  }
+  async getByIds(conversationId, messageIds) {
+    try {
+      const ids = [...new Set(messageIds.map((value) => String(value)).filter(Boolean))];
+      if (!ids.length) return Ok([]);
+      const rows = [];
+      for (let offset = 0; offset < ids.length; offset += 100) {
+        const batch = ids.slice(offset, offset + 100);
+        const query = this.client.from("chat_messages").select(MESSAGE_FIELDS).eq("conversation_id", conversationId).in("id", batch);
+        const response = await this.requestWithTimeout(query);
+        if (response.error) return Err(response.error);
+        rows.push(...rowsFrom(response.data));
+      }
+      return Ok(rows);
+    } catch (error) {
+      return Err(asDatabaseError(error));
+    }
   }
   async getAfter(conversationId, cursor, { limit = this.pageSize } = {}) {
     if (!conversationId || !cursor?.created_at || !cursor?.id) return Err(new Error("A valid conversation and message cursor are required"));
@@ -255,9 +273,9 @@ class MessageRepository {
   }
   async update(messageId, userId, body, conversationId) {
     try {
-      let query = this.client.from("chat_messages").update({ body, edited_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", messageId).eq("sender_id", userId);
+      let query = this.client.from("chat_messages").update({ body }).eq("id", messageId).eq("sender_id", userId);
       if (conversationId) query = query.eq("conversation_id", conversationId);
-      const response = await this.requestWithTimeout(query.select("id,body,edited_at").maybeSingle());
+      const response = await this.requestWithTimeout(query.select("id,body,edited_at,deleted_at").maybeSingle());
       if (response.error) return Err(response.error);
       if (!response.data) return Err(new Error("Message was not found or cannot be edited"));
       return Ok(response.data);
@@ -267,12 +285,41 @@ class MessageRepository {
   }
   async remove(messageId, userId, conversationId) {
     try {
-      let query = this.client.from("chat_messages").delete().eq("id", messageId).eq("sender_id", userId);
+      let storagePaths = [];
+      if (this.client.storage?.from) {
+        let messageMetaQuery = this.client.from("chat_messages").select("image_path").eq("id", messageId).eq("sender_id", userId);
+        if (conversationId) messageMetaQuery = messageMetaQuery.eq("conversation_id", conversationId);
+        const messageMeta = await this.requestWithTimeout(messageMetaQuery.maybeSingle());
+        if (messageMeta.error) return Err(messageMeta.error);
+        const metadata = typeof messageMeta.data === "object" && messageMeta.data !== null ? messageMeta.data : null;
+        if (!metadata) return Err(new Error("Message was not found or cannot be deleted"));
+        const attachments = await this.requestWithTimeout(
+          this.client.from("chat_message_attachments").select("storage_path").eq("message_id", messageId)
+        );
+        if (attachments.error) return Err(attachments.error);
+        const rawPaths = [
+          metadata.image_path,
+          ...rowsFrom(attachments.data).map((row) => row.storage_path)
+        ];
+        storagePaths = [...new Set(rawPaths.filter(
+          (value) => typeof value === "string" && value.length > 0 && value.split("/")[0] === userId && !/^https?:\/\//i.test(value) && !value.split("/").includes("..")
+        ))];
+      }
+      let query = this.client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", messageId).eq("sender_id", userId);
       if (conversationId) query = query.eq("conversation_id", conversationId);
-      const response = await this.requestWithTimeout(query.select("id").maybeSingle());
+      const response = await this.requestWithTimeout(query.select("id,deleted_at").maybeSingle());
       if (response.error) return Err(response.error);
       if (!response.data) return Err(new Error("Message was not found or cannot be deleted"));
-      return Ok(response.data);
+      let storageCleanupPending = false;
+      if (storagePaths.length && this.client.storage?.from) {
+        try {
+          const cleanup = await this.requestWithTimeout(this.client.storage.from("chat-files").remove(storagePaths));
+          storageCleanupPending = Boolean(cleanup?.error);
+        } catch {
+          storageCleanupPending = true;
+        }
+      }
+      return Ok(storageCleanupPending ? { ...response.data, storageCleanupPending: true } : response.data);
     } catch (error) {
       return Err(asDatabaseError(error));
     }

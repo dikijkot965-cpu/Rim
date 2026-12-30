@@ -206,34 +206,43 @@ class MessageCommandService {
     if (allowed !== true) return Err(allowed instanceof Error ? allowed : new Error("\u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u0432 \u044D\u0442\u0443 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0443 \u0441\u0435\u0439\u0447\u0430\u0441 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430."));
     return context;
   }
-  async sendTextToConversation(rawBody, targetConversation, { expectedUserId = null } = {}) {
+  async sendTextToConversation(rawBody, targetConversation, {
+    expectedUserId = null,
+    clientMessageId = null,
+    replyToMessageId = null,
+    topicId = null,
+    optimisticId = null
+  } = {}) {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error("\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0432\u0445\u043E\u0434 \u0432 \u0420\u0418\u041C."));
     if (!targetConversation?.id || !["direct", "group"].includes(targetConversation.type)) {
-      return Err(new Error("\u041C\u043E\u0436\u043D\u043E \u043F\u0435\u0440\u0435\u0441\u044B\u043B\u0430\u0442\u044C \u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u0432 \u043B\u0438\u0447\u043D\u044B\u0435 \u0447\u0430\u0442\u044B \u0438 \u0433\u0440\u0443\u043F\u043F\u044B."));
+      return Err(new Error("\u041C\u043E\u0436\u043D\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u0432 \u043B\u0438\u0447\u043D\u044B\u0435 \u0447\u0430\u0442\u044B \u0438 \u0433\u0440\u0443\u043F\u043F\u044B."));
     }
     if (expectedUserId && String(user.id) !== String(expectedUserId)) {
-      return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F. \u041F\u0435\u0440\u0435\u0441\u044B\u043B\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430."));
+      return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F. \u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430."));
     }
     if (targetConversation.type === "group" && typeof targetConversation.is_private !== "boolean") {
       return Err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0442\u0438\u043F \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u043E\u0441\u0442\u0438 \u0446\u0435\u043B\u0435\u0432\u043E\u0439 \u0433\u0440\u0443\u043F\u043F\u044B; \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E."));
     }
     const policy = this.assertSendPolicy(targetConversation.id);
     if (!policy.ok) return policy;
-    let randomId;
+    let stableClientMessageId;
     try {
-      randomId = createClientMessageId();
+      stableClientMessageId = normalizeClientMessageId(clientMessageId || createClientMessageId(), 90);
     } catch (error) {
-      return Err(error);
+      return Err(error instanceof Error ? error : new Error(String(error)));
     }
     const result = await this.sendText(rawBody, {
       fromOutbox: true,
       conversationId: String(targetConversation.id),
       conversationType: targetConversation.type,
       ...targetConversation.type === "group" ? { conversationIsPrivate: targetConversation.is_private } : {},
-      outboxId: randomId,
-      clientMessageId: randomId,
-      expectedUserId: String(user.id)
+      outboxId: stableClientMessageId,
+      clientMessageId: stableClientMessageId,
+      expectedUserId: String(user.id),
+      replyToMessageId: replyToMessageId || void 0,
+      topicId: topicId || void 0,
+      optimisticId: optimisticId || void 0
     });
     if (result?.ok) this.noteSuccessfulSend(targetConversation.id);
     return result;
@@ -655,7 +664,12 @@ class MessageCommandService {
     if (this.isLocalE2EMessage(messageId)) return Err(new Error("E2E-\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u043E; \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u0447\u0435\u0440\u0435\u0437 \u0441\u0442\u0430\u0440\u044B\u0439 \u0441\u0435\u0440\u0432\u0435\u0440\u043D\u044B\u0439 API \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u043E."));
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.remove(messageId, context.value.user.id, context.value.conversation.id);
-      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
+      if (result.ok) {
+        const value = result.value;
+        const cleanupPending = typeof value === "object" && value !== null && "storageCleanupPending" in value && value.storageCleanupPending === true;
+        if (cleanupPending) this.notify("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E, \u043D\u043E \u0447\u0430\u0441\u0442\u044C \u0444\u0430\u0439\u043B\u043E\u0432 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0443\u0434\u0430\u043B\u0438\u0442\u044C.");
+        await this.refreshIfCurrent(context.value.conversation.id);
+      }
       return result;
     });
   }

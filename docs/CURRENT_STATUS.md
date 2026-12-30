@@ -1,3 +1,10 @@
+## Message integrity hardening — 2026-12-30
+
+- Source implementation is in PR #278; the PR verification, TypeScript/runtime compatibility, security regression, financial ledger integration, build package, and PostgreSQL 17 message-integrity migration checks passed.
+- The pending local migration is `20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql`; it is included in the repository ledger but has not been applied to production.
+- Production Supabase schema and Cloudflare deployment were not changed. Do not run `supabase db push`; the Telegram bridge and channel analytics migrations remain independently pending.
+- The implementation includes per-item outbox persistence, typed timeout retry, per-conversation FIFO sends, Realtime tombstones, paginated catch-up, restricted message mutation grants, server timestamps, forwarding provenance validation, server-side throttling, and fail-closed E2E readiness.
+
 ## Production migration reconciliation — 2026-12-27
 
 - Live Supabase `schema_migrations`: **225 applied migrations**.
@@ -63,7 +70,7 @@
 
 
 - Custom user-bot runtime delivery: production migration `20261218113046` is applied. Queue claims are leased, retries are bounded, and dead-lettering occurs after five failed attempts. Current production snapshot: 1 active custom bot, 19 pending updates, 0 running runtime rows and 0 dead-lettered updates. The dedicated runtime host is not provisioned, so queued updates are not currently being processed.
-- Production migration ledger: 225 applied production migrations; 227 local SQL sources; 225 exact version matches; 2 pending migrations; db push blocked.
+- Production migration ledger: 225 applied production migrations; 228 local SQL sources; 225 exact version matches; 3 pending migrations; db push blocked.
 - Production migration `20261220112534_rim_profile_realtime_publication` is applied and verified in `supabase_realtime`; only public `profiles` rows are published. The ledger and module map are reconciled.
 - Pending local migration: 1 (`20261220003600` bidirectional Telegram channel bridge), still awaiting isolated replay and production schema-equivalence checks.
 - Conversation-list startup no longer waits for preview hydration; the repository sorts by persisted activity and the client projection rejects stale timestamp regressions. Isolated PostgreSQL integration coverage now exercises the pending migration set; production remains unchanged until those checks and equivalence review complete.
