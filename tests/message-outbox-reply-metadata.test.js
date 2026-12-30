@@ -62,10 +62,16 @@ test('outbox enqueue during an in-flight flush is preserved', async () => {
       return { ok: true };
     }
   });
+  const secondTab = new MessageOutboxService({
+    storage,
+    getUserId: () => 'user-race',
+    windowRef: { navigator: { onLine: false } },
+    sendText: async () => ({ ok: true })
+  });
   outbox.enqueueText({ conversationId: 'c1', body: 'first' });
   const flushing = outbox.flush();
   await firstEntered;
-  const second = outbox.enqueueText({ conversationId: 'c1', body: 'second' });
+  const second = secondTab.enqueueText({ conversationId: 'c1', body: 'second' });
   assert.equal(second.ok, true);
   releaseFirst();
   const result = await flushing;
@@ -73,6 +79,7 @@ test('outbox enqueue during an in-flight flush is preserved', async () => {
   assert.deepEqual(sent, ['first']);
   assert.deepEqual(outbox.list().map(item => item.body), ['second']);
   outbox.dispose();
+  secondTab.dispose();
 });
 
 test('Russian repository timeout is classified as a retryable network failure', async () => {
@@ -92,8 +99,8 @@ test('separate tabs enqueue independent outbox records without replacing each ot
   });
   const firstTab = makeOutbox();
   const secondTab = makeOutbox();
-  assert.equal(firstTab.enqueueText({ conversationId: 'c1', body: 'from tab one' }).ok, true);
-  assert.equal(secondTab.enqueueText({ conversationId: 'c2', body: 'from tab two' }).ok, true);
+  assert.equal(firstTab.enqueueText({ conversationId: 'c1', body: 'from tab one', clientCreatedAt: 100 }).ok, true);
+  assert.equal(secondTab.enqueueText({ conversationId: 'c2', body: 'from tab two', clientCreatedAt: 200 }).ok, true);
   assert.deepEqual(firstTab.list().map(item => item.body), ['from tab one', 'from tab two']);
   assert.deepEqual(secondTab.list().map(item => item.body), ['from tab one', 'from tab two']);
 });
