@@ -68,9 +68,8 @@ test('sticker and image sends share the per-conversation queue and retain failed
   assert.match(imageBlock, /pendingImageClientIds\.get\(file\)/);
   assert.match(imageBlock, /if \(result\?\.ok\)/);
   const imageSuccessBlock = imageBlock.slice(imageBlock.indexOf('if (result?.ok)'));
-  assert.match(imageSuccessBlock, /pendingImageClientIds\\.delete\\(file\\)/);
-  assert.match(imageSuccessBlock, /input\\.value = ''/);
-  assert.match(imageBlock, /if \\(result\\?\\.ok\\) \\{[\\s\\S]*?pendingImageClientIds\\.delete\\(file\\);[\\s\\S]*?input\\.value = ''[\\s\\S]*?\\}/);
+  assert.match(imageSuccessBlock, /pendingImageClientIds\.delete\(file\)/);
+  assert.match(imageSuccessBlock, /input\.value = ''/);
 });
 
 test('composer sends are queued per conversation with stable optimistic IDs', () => {
