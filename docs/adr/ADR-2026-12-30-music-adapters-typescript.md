@@ -1,6 +1,6 @@
 # ADR-2026-12-30: TypeScript ownership for music feature adapters
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context
