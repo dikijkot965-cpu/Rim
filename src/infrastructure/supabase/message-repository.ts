@@ -81,7 +81,7 @@ interface QueryBuilder extends PromiseLike<DatabaseResponse> {
 
 export interface MessageRepositoryClient {
   from(table: 'chat_messages' | 'conversations' | 'message_reactions' | 'chat_message_attachments'): QueryBuilder;
-  storage?: { from(bucket: string): { remove(paths: readonly string[]): Promise<{ readonly error: Error | null }> } };
+  storage?: { from(bucket: string): { remove(paths: string[]): Promise<{ readonly error: Error | null }> } };
 }
 
 function normalizeLimit(value: unknown): number {
@@ -407,15 +407,17 @@ export class MessageRepository {
         if (conversationId) messageMetaQuery = messageMetaQuery.eq('conversation_id', conversationId);
         const messageMeta = await this.requestWithTimeout(messageMetaQuery.maybeSingle());
         if (messageMeta.error) return Err(messageMeta.error);
-        if (!messageMeta.data) return Err(new Error('Message was not found or cannot be deleted'));
+        const metadata = typeof messageMeta.data === 'object' && messageMeta.data !== null
+          ? messageMeta.data as Record<string, unknown> : null;
+        if (!metadata) return Err(new Error('Message was not found or cannot be deleted'));
 
         const attachments = await this.requestWithTimeout(
           this.client.from('chat_message_attachments').select('storage_path').eq('message_id', messageId)
         );
         if (attachments.error) return Err(attachments.error);
         const rawPaths = [
-          messageMeta.data.image_path,
-          messageMeta.data.attachment_path,
+          metadata.image_path,
+          metadata.attachment_path,
           ...rowsFrom(attachments.data).map(row => row.storage_path)
         ];
         storagePaths = [...new Set(rawPaths.filter((value): value is string =>
