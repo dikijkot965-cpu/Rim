@@ -9,6 +9,7 @@ const esbuild = require('esbuild');
 const checkOnly = process.argv.includes('--check');
 
 const modules = [
+  ['src/application/rim-mcp-oauth-bridge.ts', 'src/application/rim-mcp-oauth-bridge.js'],
   ['src/core/container.ts', 'src/core/container.js'],
   ['src/core/errors.ts', 'src/core/errors.js'],
   ['src/core/config.ts', 'src/core/config.js'],
