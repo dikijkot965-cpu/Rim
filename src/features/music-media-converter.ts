@@ -2,6 +2,14 @@ const cleanFilename = (value: unknown): string => String(value || 'audio')
   .replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, '_')
   .slice(0, 120) || 'audio';
 
+declare global {
+  var RIM_MUSIC_CONFIG: {
+    mediaConversionApiBase?: string;
+    youtubeMusicApiBase?: string;
+    mediaConversionEnabled?: boolean;
+  } | undefined;
+}
+
 export interface MusicMediaConverterOptions {
   fetchImpl?: typeof fetch | null;
   endpoint?: string | null;
