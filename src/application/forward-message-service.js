@@ -278,30 +278,26 @@ class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
-            const { data: deletedMessage, error: cleanupError } = await this.client.from("chat_messages").delete().eq("id", insertedMessageId).eq("sender_id", user.id).select("id").maybeSingle();
+            const attachmentCleanup = await this.client.from("chat_message_attachments").delete().eq("message_id", insertedMessageId);
+            if (attachmentCleanup.error) throw attachmentCleanup.error;
+            const { data: deletedMessage, error: cleanupError } = await this.client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", insertedMessageId).eq("sender_id", user.id).select("id").maybeSingle();
             if (cleanupError) throw cleanupError;
             if (!isRecord(deletedMessage) || String(deletedMessage.id || "") !== String(insertedMessageId)) {
-              throw new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u0447\u0430\u0441\u0442\u0438\u0447\u043D\u043E \u0441\u043E\u0437\u0434\u0430\u043D\u043D\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F; \u043A\u043E\u043F\u0438\u0438 \u0432\u043B\u043E\u0436\u0435\u043D\u0438\u0439 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B.");
+              throw new Error("\\u041D\\u0435 \\u0443\\u0434\\u0430\\u043B\\u043E\\u0441\\u044C \\u043F\\u043E\\u0434\\u0442\\u0432\\u0435\\u0440\\u0434\\u0438\\u0442\\u044C \\u0443\\u0434\\u0430\\u043B\\u0435\\u043D\\u0438\\u0435 \\u0447\\u0430\\u0441\\u0442\\u0438\\u0447\\u043D\\u043E \\u0441\\u043E\\u0437\\u0434\\u0430\\u043D\\u043D\\u043E\\u0433\\u043E \\u0441\\u043E\\u043E\\u0431\\u0449\\u0435\\u043D\\u0438\\u044F; \\u043A\\u043E\\u043F\\u0438\\u0438 \\u0432\\u043B\\u043E\\u0436\\u0435\\u043D\\u0438\\u0439 \\u0441\\u043E\\u0445\\u0440\\u0430\\u043D\\u0435\\u043D\\u044B.");
             }
             messageCleanupSucceeded = true;
           } catch (cleanupError) {
-            this.logger?.error?.("message.forward.rollback.failed", {
-              messageId: String(insertedMessageId),
-              message: errorText(cleanupError)
-            });
+            this.logger?.error?.("message.forward.rollback.failed", { messageId: String(insertedMessageId), message: errorText(cleanupError) });
           }
         }
         if (captionMessageId) {
           try {
-            const { data: deletedCaption, error: captionCleanupError } = await this.client.from("chat_messages").delete().eq("id", captionMessageId).eq("sender_id", user.id).select("id").maybeSingle();
+            const { data: deletedCaption, error: captionCleanupError } = await this.client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", captionMessageId).eq("sender_id", user.id).select("id").maybeSingle();
             if (captionCleanupError || !isRecord(deletedCaption) || String(deletedCaption.id || "") !== String(captionMessageId)) {
-              throw captionCleanupError || new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u043F\u043E\u0434\u043F\u0438\u0441\u0438.");
+              throw captionCleanupError || new Error("\\u041D\\u0435 \\u0443\\u0434\\u0430\\u043B\\u043E\\u0441\\u044C \\u043F\\u043E\\u0434\\u0442\\u0432\\u0435\\u0440\\u0434\\u0438\\u0442\\u044C \\u0443\\u0434\\u0430\\u043B\\u0435\\u043D\\u0438\\u0435 \\u043F\\u043E\\u0434\\u043F\\u0438\\u0441\\u0438.");
             }
           } catch (captionCleanupError) {
-            this.logger?.error?.("message.forward.caption_rollback.failed", {
-              messageId: String(captionMessageId),
-              message: errorText(captionCleanupError)
-            });
+            this.logger?.error?.("message.forward.caption_rollback.failed", { messageId: String(captionMessageId), message: errorText(captionCleanupError) });
           }
         }
         if (messageCleanupSucceeded && copiedPaths.length) {
