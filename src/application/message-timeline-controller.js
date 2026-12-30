@@ -436,12 +436,16 @@ class MessageTimelineController {
     if (!isCurrent()) return;
     const sequenceAtStart = this.realtimeSequence;
     const currentRows = this.getMessages() || [];
-    const serverRows = currentRows.filter((row) => row?._rimLocalOnly !== true);
+    const serverRows = currentRows.filter((row) => row?._rimLocalOnly !== true && row?._rimPending !== true && row?._rimOutboxPending !== true && row?._rimOptimisticId == null);
     let cursor = messageCursor(serverRows.at(-1));
     const latest = await this.repository.getLatest(conversationId, { limit: this.pageSize });
     if (!isCurrent()) return;
     if (!latest.ok) throw latest.error;
-    const fetched = [...latest.value];
+    const currentIds = serverRows.map((row) => row.id);
+    const refreshedCurrent = await this.repository.getByIds(conversationId, currentIds);
+    if (!isCurrent()) return;
+    if (!refreshedCurrent.ok) throw refreshedCurrent.error;
+    const fetched = [...latest.value, ...refreshedCurrent.value];
     let hasMore = false;
     if (cursor) {
       const maxCatchUpPages = 100;
