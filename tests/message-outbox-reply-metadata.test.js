@@ -40,3 +40,39 @@ test('offline outbox preserves reply and topic metadata through reconnection flu
   assert.equal(outbox.list().length, 0);
   outbox.dispose();
 });
+
+test('outbox enqueue during an in-flight flush is preserved', async () => {
+  const storage = memoryStorage();
+  let releaseFirst;
+  let enteredFirst;
+  const firstEntered = new Promise(resolve => { enteredFirst = resolve; });
+  const firstGate = new Promise(resolve => { releaseFirst = resolve; });
+  const sent = [];
+  const outbox = new MessageOutboxService({
+    storage,
+    getUserId: () => 'user-race',
+    windowRef: { navigator: { onLine: true } },
+    sendText: async body => {
+      sent.push(body);
+      if (body === 'first') { enteredFirst(); await firstGate; }
+      return { ok: true };
+    }
+  });
+  outbox.enqueueText({ conversationId: 'c1', body: 'first' });
+  const flushing = outbox.flush();
+  await firstEntered;
+  const second = outbox.enqueueText({ conversationId: 'c1', body: 'second' });
+  assert.equal(second.ok, true);
+  releaseFirst();
+  const result = await flushing;
+  assert.equal(result.ok, true);
+  assert.deepEqual(sent, ['first']);
+  assert.deepEqual(outbox.list().map(item => item.body), ['second']);
+  outbox.dispose();
+});
+
+test('Russian repository timeout is classified as a retryable network failure', async () => {
+  const error = Object.assign(new Error('Истекло время ожидания сервера переписок.'), { code: 'TIMEOUT' });
+  const { isNetworkLikeError } = await import('../src/domain/outbox.js');
+  assert.equal(isNetworkLikeError(error), true);
+});
