@@ -30,6 +30,27 @@ INSERT INTO public.chat_messages (
   'source message', 'source-message'
 );
 
+-- Simulate a trusted SECURITY DEFINER trigger (such as the Zlydya bot)
+-- creating a system reply in the same authenticated transaction.
+CREATE OR REPLACE FUNCTION public.test_nested_bot_reply()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public
+AS $nested$
+BEGIN
+  IF NEW.body = 'trigger-bot-test' THEN
+    INSERT INTO public.chat_messages (conversation_id, sender_id, body, client_message_id)
+    VALUES (
+      NEW.conversation_id,
+      '20000000-0000-4000-8000-000000000003',
+      'trigger bot response',
+      'bot-reply-test'
+    );
+  END IF;
+  RETURN NEW;
+END
+$nested$;
+CREATE TRIGGER test_nested_bot_reply AFTER INSERT ON public.chat_messages
+FOR EACH ROW EXECUTE FUNCTION public.test_nested_bot_reply();
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role', 'authenticated', false);
 SELECT set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', false);
@@ -146,6 +167,19 @@ BEGIN
     RAISE EXCEPTION 'expected sender identity denial';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+
+  -- Trusted nested bot/system inserts are permitted but remain server-stamped.
+  INSERT INTO public.chat_messages (conversation_id, sender_id, body, client_message_id)
+  VALUES (
+    '10000000-0000-4000-8000-000000000002',
+    auth.uid(), 'trigger-bot-test', 'trigger-bot-test'
+  );
+  SELECT count(*) INTO v_count
+  FROM public.chat_messages
+  WHERE conversation_id = '10000000-0000-4000-8000-000000000002'
+    AND sender_id = '20000000-0000-4000-8000-000000000003'
+    AND body = 'trigger bot response';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'trusted nested bot reply was blocked'; END IF;
 
   -- The one-member group stays fail-closed and is explicitly not ready.
   v_readiness := public.rim_e2e_request_scope_enable(
