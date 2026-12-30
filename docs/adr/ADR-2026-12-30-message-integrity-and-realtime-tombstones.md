@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed in PR #273. Application code and tests are committed to the PR branch. The SQL migration is pending and has not been applied to production.
+Proposed in PR #274. Application code and tests are committed to the PR branch. The SQL migration is pending and has not been applied to production.
 
 ## Context
 
@@ -19,6 +19,8 @@ The message audit identified four interacting correctness and security risks: ou
 7. Drop the legacy path-only `Chat members can view images` storage policy. Exact message-image, attachment, E2E, channel-post and owner-read policies remain responsible for legitimate access, so supported access is governed by explicit owner-read or message-reference policies rather than folder membership alone.
 8. E2E group activation readiness requires at least two members and an active registered E2E device for every member. A one-member private group remains pending; the system must not silently downgrade it to plaintext or auto-activate it.
 
+9. Serialize composer sends with a per-conversation FIFO queue. Add the optimistic bubble and capture the stable client ID/reply/topic metadata at enqueue time; serialize within a chat while allowing independent chats to progress concurrently.
+
 ## Consequences
 
 - Conversation-filtered Realtime subscriptions can receive deletion tombstones as UPDATE events.
@@ -29,7 +31,7 @@ The message audit identified four interacting correctness and security risks: ou
 
 ## Rollout and validation
 
-Current implementation branch: `fix/rim-message-integrity-pr273-20261230`. CI verification is required before merge.
+Current implementation branch: `fix/rim-message-send-queue-20261230`. CI verification is required before merge.
 
 - Replay migration 20261230113000 on an isolated PostgreSQL/Supabase branch.
 - Run negative tests for created_at, edited_at, sender_id, conversation_id, forwarding metadata, direct DELETE, and unauthorized attachment cleanup.
