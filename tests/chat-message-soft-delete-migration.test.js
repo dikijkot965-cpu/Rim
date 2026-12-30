@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql'), 'utf8');
+
+test('chat message deletion is an UPDATE tombstone visible to conversation Realtime subscriptions', () => {
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS deleted_at timestamptz/i);
+  assert.match(migration, /CREATE TRIGGER zz_rim_guard_chat_message_update BEFORE UPDATE/i);
+  assert.match(migration, /NEW\.body := ''/);
+  assert.match(migration, /NEW\.image_path := NULL/);
+  assert.match(migration, /NEW\.sticker_id := NULL/);
+});
+
+test('authenticated clients cannot mutate message identity, routing, timestamps or forwarding metadata', () => {
+  assert.match(migration, /current_user = 'authenticated'/);
+  assert.match(migration, /to_jsonb\(NEW\).*to_jsonb\(OLD\)/s);
+  assert.match(migration, /REVOKE UPDATE ON TABLE public\.chat_messages FROM PUBLIC, anon, authenticated/i);
+  assert.match(migration, /GRANT UPDATE \(body, deleted_at\) ON TABLE public\.chat_messages TO authenticated/i);
+});
