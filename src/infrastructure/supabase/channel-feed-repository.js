@@ -1,4 +1,3 @@
-(run npm run sync:typescript)
 import { Err, Ok } from "../../core/result.js";
 import { readChannelProfileDetails } from "./channel-profile-details.js";
 import { readChannelFeedEnrichment } from "./channel-feed-enrichment.js";
@@ -245,5 +244,3 @@ export {
   ChannelFeedRepository,
   escapeChannelSearchPattern
 };
-
-2026-12-30T05:57:01.8977674Z
