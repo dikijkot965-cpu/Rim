@@ -540,7 +540,7 @@ export class MessageCommandService {
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
       if (String(this.getUser?.()?.id || '') !== userId || String(this.getConversation?.()?.id || '') !== conversationId) {
-        return Err(new Error('Аккаунт или переписка изменились во время подготовки отправки. Стикер не отправлен.'));
+        return Err(new Error('Аккаунт изменился или переписка изменилась во время подготовки отправки. Стикер не отправлен.'));
       }
       const result = await this.repository.insert({
         conversation_id: conversation.id,
