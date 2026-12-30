@@ -176,7 +176,7 @@ export class MessageRepository {
         new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => {
             controller?.abort?.();
-            reject(new Error('Истекло время ожидания сервера переписок. Проверьте соединение и повторите попытку.'));
+            reject(Object.assign(new Error('Истекло время ожидания сервера переписок. Проверьте соединение и повторите попытку.'), { code: 'TIMEOUT' }));
           }, timeoutMs);
         })
       ]);
