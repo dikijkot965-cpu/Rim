@@ -180,7 +180,7 @@ try {
 
 // Cloudflare Pages deployment root: deliberately contains static assets only.
 // It must never contain wrangler config, package manifests, TypeScript or Supabase functions.
-fs.writeFileSync(path.join(pagesOutput, '_headers'), [
+const securityHeaders = [
   '/*',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
