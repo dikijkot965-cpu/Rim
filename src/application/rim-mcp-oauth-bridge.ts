@@ -163,6 +163,7 @@ export function installRimMcpOAuthBridge({
 }: RimMcpOAuthOptions = {}): RimMcpOAuthBridge {
   const auth = client?.auth;
   if (!auth || !windowRef || !documentRef) return { active: false, onAuthenticated: async () => false, destroy() {} };
+  const authClient = auth as OAuthAuth;
 
   let request: OAuthRequest | null = null;
   let overlay: HTMLDivElement | null = null;
@@ -327,8 +328,8 @@ export function installRimMcpOAuthBridge({
     try {
       let session = providedSession;
       if (!session) {
-        if (typeof auth.getSession !== 'function') return false;
-        const result = await auth.getSession();
+        if (typeof authClient.getSession !== 'function') return false;
+        const result = await authClient.getSession();
         session = result?.data?.session || null;
       }
       if (!session?.access_token) return false;
@@ -342,7 +343,7 @@ export function installRimMcpOAuthBridge({
 
   let authSubscription: { unsubscribe?: () => void } | null = null;
   try {
-    const subscription = auth.onAuthStateChange?.((_event: any, session: OAuthSession | null) => {
+    const subscription = authClient.onAuthStateChange?.((_event: any, session: OAuthSession | null) => {
       if (session?.access_token) queueMicrotask(() => { void onAuthenticated(session); });
     });
     authSubscription = subscription?.data?.subscription || null;
