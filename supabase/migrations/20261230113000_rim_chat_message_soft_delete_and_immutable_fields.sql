@@ -6,9 +6,10 @@ CREATE OR REPLACE FUNCTION public.rim_guard_chat_message_update()
 RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public
 AS $function$
 BEGIN
-  IF (to_jsonb(NEW) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id'])
-     IS DISTINCT FROM
-     (to_jsonb(OLD) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id']) THEN
+  IF current_user = 'authenticated'
+     AND (to_jsonb(NEW) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id'])
+         IS DISTINCT FROM
+         (to_jsonb(OLD) - ARRAY['body', 'edited_at', 'deleted_at', 'image_path', 'sticker_id']) THEN
     RAISE EXCEPTION 'Immutable chat message fields cannot be changed by clients' USING ERRCODE = '42501';
   END IF;
 
