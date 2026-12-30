@@ -1,3 +1,10 @@
+## RIM MCP OAuth bridge TypeScript and redirect hardening — 2026-12-30
+
+- Migrated the browser OAuth handoff implementation from JavaScript plus a declaration-only file to a typed TypeScript source of truth.
+- Kept the existing generated JavaScript runtime path and registered the source/runtime pair.
+- Tightened the final callback validation: exactly one state must match, and the callback must contain exactly one non-empty `code` or `error`; missing, duplicate or contradictory parameters are rejected.
+- Added compile-time public API coverage and redirect regression cases. No OAuth server, database schema, token format or production deployment was changed.
+
 ## Channel feed repository TypeScript ownership — 2026-12-30
 
 - Added a typed source boundary for channel shell reads, signed media, channel assets, scheduling, moderation/audit reads and existing server-authorized mutations.
