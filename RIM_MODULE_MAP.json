@@ -1854,7 +1854,7 @@
     "merge_commit": "19078f61dfb146173e4efdc341b76c20d781bf49"
   },
   "iteration_283": {
-    "status": "pull_request_pending",
+    "status": "merged_main",
     "typescript_source": "src/infrastructure/supabase/channel-feed-repository.ts",
     "runtime": "src/infrastructure/supabase/channel-feed-repository.js",
     "integration": "src/application/channel-feed-controller.js",
@@ -1863,8 +1863,10 @@
       "tests/types/channel-feed-repository.typecheck.ts"
     ],
     "compatibility": "Moves the channel feed orchestration boundary to typed TypeScript while retaining the existing generated JavaScript runtime path, read-model adapters, query ordering, signed-media behavior and RPC contracts. No SQL or RLS changes.",
-    "validation": "Pending PR CI. Do not merge until TypeScript, generated-runtime parity, channel-feed regression and full required checks pass.",
+    "validation": "Merged by squash to main on 2026-12-30. GitHub Actions passed: TypeScript/runtime compatibility (run 52690727167), full build/browser/unit/regression/package verification (run 52690727147), architecture and public asset build (run 52690727099), non-E2E security regression (run 52690727203), isolated PostgreSQL financial ledger integration (run 52690727176). Cloudflare Workers preview build records were skipped, not deployed; GitHub build and browser asset checks passed.",
     "typecheck": "tests/types/channel-feed-repository.typecheck.ts",
-    "adr": "docs/adr/ADR-2026-12-30-channel-feed-repository-typescript.md"
+    "adr": "docs/adr/ADR-2026-12-30-channel-feed-repository-typescript.md",
+    "pull_request": 253,
+    "merge_commit": "2db3ef43401671b91bab147cba6984473a1ef537"
   }
 }
