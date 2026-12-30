@@ -62,8 +62,7 @@ CREATE TABLE public.conversations (
   is_secret boolean NOT NULL DEFAULT false,
   e2e_mode text NOT NULL DEFAULT 'off',
   e2e_epoch bigint NOT NULL DEFAULT 0,
-  e2e_protocol text,
-  is_secret boolean NOT NULL DEFAULT false
+  e2e_protocol text
 );
 CREATE TABLE public.conversation_members (
   conversation_id uuid NOT NULL,
