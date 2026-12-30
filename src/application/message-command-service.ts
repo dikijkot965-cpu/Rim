@@ -103,6 +103,7 @@ export class MessageCommandService {
   private readonly getTopicId: () => string | null;
   private readonly getMessages: () => readonly MessageCommandMessage[];
   private readonly canSend: (context: MessageCommandContext) => boolean | Error | Promise<boolean | Error>;
+  private readonly pendingImageUploads = new WeakMap<Blob, { clientMessageId: string; userId: string; conversationId: string; path: string; uploaded: boolean; uploadAttempted: boolean }>();
   constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {}, reload = async () => {}, refreshReactions = null, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }: MessageCommandServiceOptions) {
     this.repository = repository;
     this.storage = storage;
@@ -349,7 +350,8 @@ export class MessageCommandService {
       ? (options.replyToMessageId ? { id: options.replyToMessageId } : null)
       : this.getReplyTarget();
     const topicId = fromOutbox ? (options.topicId || null) : this.getTopicId();
-    const exclusiveKey = fromOutbox ? `send-outbox:${options.outboxId || body.slice(0, 24)}` : 'send';
+    const activeConversationId = String(options.conversationId || this.getConversation?.()?.id || 'unknown');
+    const exclusiveKey = fromOutbox ? `send-outbox:${options.outboxId || body.slice(0, 24)}` : `send:${activeConversationId}`;
     return this.exclusive(exclusiveKey, async () => {
       let user;
       let conversationId;
@@ -508,28 +510,51 @@ export class MessageCommandService {
     });
   }
 
-  async sendSticker(sticker: any): Promise<any> {
+  async sendSticker(sticker: any, options: MessageCommandSendOptions = {}): Promise<any> {
     const value = String(sticker ?? '').trim();
     if (!value || value.length > 64) return Err(new Error('Некорректный стикер.'));
-    const topicId = this.getTopicId();
-    return this.exclusive('send', async () => {
+    let clientMessageId: string;
+    try { clientMessageId = normalizeClientMessageId(options.clientMessageId || createClientMessageId(), 90); }
+    catch (error: any) { return Err(error instanceof Error ? error : new Error(String(error))); }
+    const initial = this.context();
+    if (!initial.ok) return initial;
+    const userId = String(initial.value.user.id);
+    const conversationId = String(options.conversationId || initial.value.conversation.id);
+    if (conversationId !== String(initial.value.conversation.id) ||
+        (options.expectedUserId && String(options.expectedUserId) !== userId)) {
+      return Err(new Error('Аккаунт или переписка изменились до отправки стикера.'));
+    }
+    const replyToMessageId = options.replyToMessageId !== undefined
+      ? options.replyToMessageId
+      : (this.getReplyTarget()?.id || null);
+    const topicId = options.topicId !== undefined ? options.topicId : this.getTopicId();
+    return this.exclusive(`send:${conversationId}`, async () => {
       const context = await this.prepareSend();
       if (!context.ok) return context;
       const { user, conversation } = context.value;
+      if (String(user.id) !== userId || String(conversation.id) !== conversationId) {
+        return Err(new Error('Аккаунт изменился во время подготовки отправки или переписка изменилась. Стикер не отправлен.'));
+      }
       const policy = this.assertSendPolicy(conversation.id);
       if (!policy.ok) return policy;
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
-      if (String(this.getUser?.()?.id || '') !== String(user.id)) {
-        return Err(new Error('Аккаунт изменился во время подготовки отправки. Сообщение не отправлено.'));
+      if (String(this.getUser?.()?.id || '') !== userId || String(this.getConversation?.()?.id || '') !== conversationId) {
+        return Err(new Error('Аккаунт изменился во время подготовки отправки или переписка изменилась. Стикер не отправлен.'));
       }
       const result = await this.repository.insert({
-        conversation_id: conversation.id, sender_id: user.id, body: '', sticker_id: value,
+        conversation_id: conversation.id,
+        sender_id: user.id,
+        body: '',
+        sticker_id: value,
+        client_message_id: clientMessageId,
+        reply_to_message_id: replyToMessageId,
         ...(topicId ? { topic_id: topicId } : {})
       });
       if (!result.ok) return result;
       try { void this.notifyPush?.(result.value); } catch { /* best effort */ }
       this.noteSuccessfulSend(conversation.id);
+      this.clearReplyIfUnchanged(conversation.id, replyToMessageId);
       await this.refreshIfCurrent(conversation.id, result.value);
       return result;
     });
@@ -664,56 +689,117 @@ export class MessageCommandService {
     }
   }
 
-  async sendImage(file: Blob): Promise<any> {
+  async sendImage(file: Blob, options: MessageCommandSendOptions = {}): Promise<any> {
     if (!file) return Ok(null);
     if (!IMAGE_EXTENSIONS[file.type]) return Err(new Error('Поддерживаются JPG, PNG, WEBP и GIF.'));
     if (file.size > MAX_IMAGE_BYTES) return Err(new Error('Максимальный размер фотографии — 5 МБ.'));
-    const reply = this.getReplyTarget();
-    const topicId = this.getTopicId();
-    return this.exclusive('send', async () => {
+    const initial = this.context();
+    if (!initial.ok) return initial;
+    const { user: initialUser, conversation: initialConversation } = initial.value;
+    const userId = String(initialUser.id);
+    const conversationId = String(options.conversationId || initialConversation.id);
+    if (conversationId !== String(initialConversation.id) ||
+        (options.expectedUserId && String(options.expectedUserId) !== userId)) {
+      return Err(new Error('Аккаунт или переписка изменились до отправки фотографии.'));
+    }
+    const replyToMessageId = options.replyToMessageId !== undefined
+      ? options.replyToMessageId
+      : (this.getReplyTarget()?.id || null);
+    const topicId = options.topicId !== undefined ? options.topicId : this.getTopicId();
+    return this.exclusive(`send:${conversationId}`, async () => {
       const context = await this.prepareSend();
       if (!context.ok) return context;
       if (!this.storage?.from) return Err(new Error('Хранилище файлов недоступно.'));
       const { user, conversation } = context.value;
-      const userId = String(user.id);
-      const conversationId = String(conversation.id);
+      if (String(user.id) !== userId || String(conversation.id) !== conversationId) {
+        return Err(new Error('Аккаунт или переписка изменились во время подготовки отправки. Фотография не отправлена.'));
+      }
       const contextIsCurrent = () => String(this.getUser?.()?.id || '') === userId
         && String(this.getConversation?.()?.id || '') === conversationId;
       const scopeResult = await this.inspectE2EScope(conversation, user);
       if (!scopeResult.ok) return Err(scopeResult.error);
       if (scopeResult.value?.enabled) {
         return this.sendE2EImageFile(file, {
-          user, conversation, reply, topicId, contextIsCurrent, protectedScope: scopeResult.value
+          user, conversation,
+          reply: replyToMessageId ? { id: replyToMessageId } : null,
+          topicId, contextIsCurrent, protectedScope: scopeResult.value
         });
       }
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
       if (!contextIsCurrent()) return Err(new Error('Аккаунт или переписка изменились во время проверки E2E. Фотография не отправлена.'));
-      const path = `${userId}/${conversationId}/${crypto.randomUUID()}.${IMAGE_EXTENSIONS[file.type]}`;
+
+      const previous = this.pendingImageUploads.get(file);
+      let clientMessageId: string;
+      try {
+        clientMessageId = normalizeClientMessageId(
+          options.clientMessageId ||
+            (previous?.userId === userId && previous?.conversationId === conversationId ? previous.clientMessageId : createClientMessageId()),
+          90
+        );
+      } catch (error: any) {
+        return Err(error instanceof Error ? error : new Error(String(error)));
+      }
+      let pending = previous;
+      if (!pending || pending.userId !== userId || pending.conversationId !== conversationId || pending.clientMessageId !== clientMessageId) {
+        pending = {
+          clientMessageId,
+          userId,
+          conversationId,
+          path: `${userId}/${conversationId}/${clientMessageId}.${IMAGE_EXTENSIONS[file.type]}`,
+          uploaded: false,
+          uploadAttempted: false
+        };
+        this.pendingImageUploads.set(file, pending);
+      }
+
       this.notify('Загружаю фотографию...');
-      const upload = await this.storage.from('chat-files').upload(path, file, { contentType: file.type, upsert: false });
-      if (upload.error) return Err(upload.error);
+      if (!pending.uploaded) {
+        const upsert = pending.uploadAttempted;
+        pending.uploadAttempted = true;
+        const upload = await this.storage.from('chat-files').upload(pending.path, file, {
+          contentType: file.type,
+          upsert
+        });
+        if (upload.error) return Err(upload.error);
+        pending.uploaded = true;
+      }
       if (!contextIsCurrent()) {
-        try { await this.storage.from('chat-files').remove([path]); } catch { /* best-effort orphan cleanup */ }
-        return Err(new Error('Аккаунт или переписка изменились во время загрузки. Фотография удалена из очереди отправки.'));
+        try {
+          const cleanup = await this.storage.from('chat-files').remove([pending.path]);
+          if (!cleanup.error) {
+            pending.uploaded = false;
+            pending.uploadAttempted = false;
+          }
+        } catch { /* preserve upload state so a same-file retry does not overwrite blindly */ }
+        return Err(new Error('Аккаунт или переписка изменились во время загрузки. Фотография не отправлена.'));
       }
       const result = await this.repository.insert({
-        conversation_id: conversation.id, sender_id: user.id, body: '', image_path: path,
-        reply_to_message_id: reply?.id || null,
+        conversation_id: conversation.id,
+        sender_id: user.id,
+        body: '',
+        image_path: pending.path,
+        client_message_id: clientMessageId,
+        reply_to_message_id: replyToMessageId,
         ...(topicId ? { topic_id: topicId } : {})
       });
       if (!result.ok) {
         try {
-          const cleanup = await this.storage.from('chat-files').remove([path]);
-          if (cleanup.error) return Err(new Error(`${(result.error as any)?.message || 'Не удалось создать сообщение.'}; файл остался в хранилище: ${path}`, { cause: result.error }));
+          const cleanup = await this.storage.from('chat-files').remove([pending.path]);
+          if (cleanup.error) {
+            return Err(new Error(`${(result.error as any)?.message || 'Не удалось создать сообщение.'}; файл остался в хранилище: ${pending.path}`, { cause: result.error }));
+          }
+          pending.uploaded = false;
+          pending.uploadAttempted = false;
         } catch (cleanupError: any) {
           return Err(new Error(`${(result.error as any)?.message || 'Не удалось создать сообщение.'}; автоматическая очистка файла также завершилась ошибкой: ${cleanupError?.message || cleanupError}`, { cause: result.error }));
         }
         return result;
       }
+      this.pendingImageUploads.delete(file);
       try { void this.notifyPush?.(result.value); } catch { /* best effort */ }
-      this.clearReplyIfUnchanged(conversation.id, reply?.id);
-      await this.refreshIfCurrent(conversation.id);
+      this.clearReplyIfUnchanged(conversation.id, replyToMessageId);
+      await this.refreshIfCurrent(conversation.id, result.value);
       return result;
     });
   }
