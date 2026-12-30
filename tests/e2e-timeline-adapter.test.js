@@ -95,3 +95,15 @@ test('E2E timeline marks encrypted queued messages as pending without server del
   assert.equal(row._rimE2EOutboxPending, true);
   assert.equal(row._rimLocalOnly, true);
 });
+
+test('E2E timeline adapter preserves epoch zero and normalizes out-of-range timestamps', () => {
+  const epoch = toRimE2ETimelineMessage({
+    messageId: 'epoch-zero', conversationId: 'direct-1', senderId: 'user-a', timestamp: 0
+  }, 'user-a');
+  assert.equal(epoch.created_at, '1970-01-01T00:00:00.000Z');
+
+  const outOfRange = toRimE2ETimelineMessage({
+    messageId: 'invalid-date', conversationId: 'direct-1', senderId: 'user-a', timestamp: Number.MAX_VALUE
+  }, 'user-a');
+  assert.ok(Number.isFinite(Date.parse(outOfRange.created_at)));
+});

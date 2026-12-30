@@ -1888,5 +1888,22 @@
     "typecheck": "Passed with the pinned TypeScript compiler; existing AuthClientPort optional session method and async closure narrowing were explicitly typed.",
     "runtime_sync": "Passed committed JS/TS parity, generated runtime checks and generated TypeScript entrypoint tests.",
     "regressions": "Passed OAuth redirect tests for mismatched origin/state, absent code/error, duplicate state, contradictory or empty code/error and invalid S256 challenge lengths; full 2564-test suite passed."
+  },
+  "iteration_285": {
+    "status": "pull_request_pending",
+    "typescript_source": "src/security/e2e/e2e-timeline-adapter.ts",
+    "runtime": "src/security/e2e/e2e-timeline-adapter.js",
+    "tests": [
+      "tests/e2e-timeline-adapter.test.js",
+      "tests/types/e2e-timeline-adapter.typecheck.ts"
+    ],
+    "integration": "src/application/message-timeline-controller.js",
+    "compatibility": "Typed conversion and merge of decrypted device-local E2E records into the existing RIM timeline shape; preserves local-only/encrypted markers, outbox flags and local-record precedence. No cryptographic primitive or server mutation path changed.",
+    "bug_fixes": [
+      "Timestamp zero is preserved as the Unix epoch instead of being replaced by Date.now().",
+      "Finite but out-of-range timestamps are normalized to a valid current timestamp before ISO conversion."
+    ],
+    "validation": "Pending PR CI: pinned TypeScript, generated runtime parity, E2E timeline regression, full unit/build/security suite.",
+    "adr": "docs/adr/ADR-2026-12-30-e2e-timeline-adapter-typescript.md"
   }
 }
