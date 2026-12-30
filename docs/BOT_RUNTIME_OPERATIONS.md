@@ -37,7 +37,6 @@ The host must be treated as an execution boundary. Keep the Supabase service-rol
 ## Current release boundary
 
 This repository contains the runtime source and tests, not a provisioned host. Production deployment, monitoring, backups, incident response, multi-instance load tests and real user acceptance remain outstanding.
-
 ## Production queue snapshot — 2026-12-30
 
 A read-only check of the connected production project on 2026-12-30 found:
