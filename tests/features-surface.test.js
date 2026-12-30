@@ -47,12 +47,15 @@ test('features surface restores its prior browser routes on teardown', () => {
   };
   const windowRef = { ...prior };
   const cleanups = [];
+  const documentRef = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = documentRef;
 
   const surface = bindFeaturesSurface({
     client: {},
     getUser: () => ({ id: 'user-1' }),
     getMessages: () => [],
-    documentRef: fakeDocument(),
+    documentRef,
     windowRef,
     lifecycle: { add: cleanup => cleanups.push(cleanup) },
     logger: { info() {} }
@@ -64,6 +67,8 @@ test('features surface restores its prior browser routes on teardown', () => {
   assert.equal(cleanups.length, 1);
   assert.notEqual(windowRef.loadMusic, prior.loadMusic);
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, true);
+  if (previousDocument === undefined) delete globalThis.document;
+  else globalThis.document = previousDocument;
 
   cleanups[0]();
   for (const key of Object.keys(prior)) assert.equal(windowRef[key], prior[key], key);
@@ -72,16 +77,21 @@ test('features surface restores its prior browser routes on teardown', () => {
 test('features surface teardown does not overwrite a route installed by a later owner', () => {
   const windowRef = {};
   const cleanups = [];
+  const documentRef = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = documentRef;
   bindFeaturesSurface({
     client: {},
     getUser: () => ({ id: 'user-1' }),
     getMessages: () => [],
-    documentRef: fakeDocument(),
+    documentRef,
     windowRef,
     lifecycle: { add: cleanup => cleanups.push(cleanup) },
     logger: { info() {} }
   });
 
+  if (previousDocument === undefined) delete globalThis.document;
+  else globalThis.document = previousDocument;
   const laterOwner = () => 'later-owner';
   windowRef.loadMusic = laterOwner;
   cleanups[0]();
