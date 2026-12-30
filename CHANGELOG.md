@@ -1,3 +1,9 @@
+## E2E scope and device repositories — 2026-12-30
+
+- Promoted E2E scope normalization/readiness, Supabase scope authorization, and public device/prekey registration to typed TypeScript sources.
+- Preserved fail-closed handling for secret direct chats, pending E2E scopes, stale scope epochs, membership revocation, and invalid signed prekeys.
+- Added compile-time contract coverage and focused device repository regression tests; generated JavaScript remains the browser/runtime compatibility surface.
+
 ## Message integrity and per-conversation delivery — 2026-12-30
 
 - Fixed outbox lost updates during concurrent enqueue/flush and classified typed/localized server timeouts as retryable while preserving the original client message ID.
