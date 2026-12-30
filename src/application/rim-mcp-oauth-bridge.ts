@@ -122,7 +122,7 @@ function validateAuthorizationRedirect(value: string, request: OAuthRequest): st
   if (states.length !== 1 || states[0] !== request.state) {
     throw new Error('Сервер авторизации вернул несовпадающий OAuth state.');
   }
-  if (hasCode === hasError || codes.length > 1 || errors.length > 1) {
+  if ((codes.length > 0 && !hasCode) || (errors.length > 0 && !hasError) || hasCode === hasError) {
     throw new Error('Сервер авторизации вернул неполный или неоднозначный OAuth-ответ.');
   }
   return destination.href;
