@@ -873,6 +873,6 @@ test('message deletion reports deferred storage cleanup without undoing the tomb
   });
   const result = await service.remove('m1');
   assert.equal(result.ok, true);
-  assert.deepEqual(state.notices, ['Сообщение удалено, но часть файлов ещё очищается.']);
+  assert.deepEqual(state.notices, ['Сообщение удалено, но часть файлов не удалось удалить.']);
   assert.equal(state.reloads, 1);
 });
