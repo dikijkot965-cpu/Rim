@@ -63,7 +63,6 @@ test('message edit and delete queries are scoped by message, author and conversa
   const calls = [];
   const query = {
     update(value) { calls.push(['update', value]); return this; },
-    delete() { calls.push(['delete']); return this; },
     eq(key, value) { calls.push(['eq', key, value]); return this; },
     select(value) { calls.push(['select', value]); return this; },
     maybeSingle() { return Promise.resolve({ data: { id: 'm1' }, error: null }); }
@@ -76,6 +75,10 @@ test('message edit and delete queries are scoped by message, author and conversa
     ['eq', 'id', 'm1'], ['eq', 'sender_id', 'u1'], ['eq', 'conversation_id', 'c1'],
     ['eq', 'id', 'm1'], ['eq', 'sender_id', 'u1'], ['eq', 'conversation_id', 'c1']
   ]);
+  const updates = calls.filter(call => call[0] === 'update').map(call => call[1]);
+  assert.deepEqual(updates[0], { body: 'edited' });
+  assert.ok(updates[1].deleted_at, 'delete must write a server-managed tombstone request');
+  assert.ok(calls.some(call => call[0] === 'select' && call[1] === 'id,deleted_at'));
 });
 
 
@@ -212,4 +215,72 @@ test('message repository applies its configured timeout to write operations', as
 test('message repository falls back to the default timeout for invalid timeout configuration', async () => {
   const repository = new MessageRepository({}, { requestTimeoutMs: 0 });
   assert.equal(repository.requestTimeoutMs, 12000);
+});
+
+
+test('getByIds refreshes all requested rows in conversation-scoped batches of at most 100', async () => {
+  const calls = [];
+  const query = {
+    select(value) { calls.push(['select', value]); return this; },
+    eq(key, value) { calls.push(['eq', key, value]); return this; },
+    in(key, values) {
+      calls.push(['in', key, [...values]]);
+      return Promise.resolve({ data: values.map(id => ({ id, conversation_id: 'c1', body: 'fresh', created_at: '2026-11-12T10:00:00Z' })), error: null });
+    }
+  };
+  const repository = new MessageRepository({ from: table => {
+    assert.equal(table, 'chat_messages');
+    return query;
+  } });
+  const ids = Array.from({ length: 101 }, (_, index) => 'm' + index);
+  const result = await repository.getByIds('c1', ids);
+  assert.equal(result.ok, true);
+  assert.equal(result.value.length, 101);
+  const batches = calls.filter(call => call[0] === 'in');
+  assert.equal(batches.length, 2);
+  assert.equal(batches[0][2].length, 100);
+  assert.equal(batches[1][2].length, 1);
+  assert.ok(calls.filter(call => call[0] === 'eq').every(call => call[1] === 'conversation_id' && call[2] === 'c1'));
+});
+
+
+test('remove tombstones a message and deletes its owned chat-file objects after capturing paths', async () => {
+  const calls = [];
+  const client = {
+    from(table) {
+      if (table === 'chat_messages') {
+        return {
+          select(columns) { calls.push(['select-message', columns]); return this; },
+          update(values) { calls.push(['update-message', values]); return this; },
+          eq() { return this; },
+          maybeSingle() {
+            if (calls.some(call => call[0] === 'update-message')) {
+              return Promise.resolve({ data: { id: 'm1', deleted_at: '2026-12-30T10:00:00Z' }, error: null });
+            }
+            return Promise.resolve({ data: { image_path: 'u1/c1/image.jpg' }, error: null });
+          }
+        };
+      }
+      if (table === 'chat_message_attachments') {
+        return {
+          select() { return this; },
+          eq() { return Promise.resolve({ data: [{ storage_path: 'u1/c1/file.pdf' }, { storage_path: 'u1/c1/voice.ogg' }], error: null }); }
+        };
+      }
+      throw new Error('unexpected table ' + table);
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'chat-files');
+        return { remove: async paths => { calls.push(['storage-remove', [...paths]]); return { data: [], error: null }; } };
+      }
+    }
+  };
+  const repository = new MessageRepository(client);
+  const result = await repository.remove('m1', 'u1', 'c1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls.find(call => call[0] === 'update-message')[1] && Object.keys(calls.find(call => call[0] === 'update-message')[1]), ['deleted_at']);
+  assert.deepEqual(calls.find(call => call[0] === 'storage-remove')[1].sort(), [
+    'u1/c1/file.pdf', 'u1/c1/image.jpg', 'u1/c1/voice.ogg'
+  ]);
 });
