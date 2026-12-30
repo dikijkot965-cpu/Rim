@@ -37,7 +37,10 @@ test('authenticated message inserts receive server timestamps and verified forwa
   assert.match(migration, /Idempotent retries of an already accepted client_message_id/);
   assert.match(migration, /chat_messages_sender_conversation_created_idx/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.rim_e2e_request_scope_enable/);
-  assert.match(migration, /'ready', v_total >= 2 AND v_total = v_ready/);
+  assert.match(migration, /'ready', v_mode = 'pending' AND v_total >= 2 AND v_total = v_ready/);
+  assert.match(migration, /IF v_mode = 'off' AND v_total >= 2 AND v_ready = v_total THEN/);
+  assert.match(migration, /coalesce\(c\.is_secret, false\) IS FALSE/);
+  assert.match(migration, /m\.encrypted_payload IS NOT NULL OR m\.encryption_version IS NOT NULL/);
   assert.match(migration, /'activation_block_reason', v_block_reason/);
   assert.match(migration, /insufficient_members/);
 });
