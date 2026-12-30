@@ -286,7 +286,10 @@ class ForwardMessageService {
             }
             messageCleanupSucceeded = true;
           } catch (cleanupError) {
-            this.logger?.error?.("message.forward.rollback.failed", { messageId: String(insertedMessageId), message: errorText(cleanupError) });
+            this.logger?.error?.("message.forward.rollback.failed", {
+              messageId: String(insertedMessageId),
+              message: errorText(cleanupError)
+            });
           }
         }
         if (captionMessageId) {
@@ -296,7 +299,10 @@ class ForwardMessageService {
               throw captionCleanupError || new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u043F\u043E\u0434\u043F\u0438\u0441\u0438.");
             }
           } catch (captionCleanupError) {
-            this.logger?.error?.("message.forward.caption_rollback.failed", { messageId: String(captionMessageId), message: errorText(captionCleanupError) });
+            this.logger?.error?.("message.forward.caption_rollback.failed", {
+              messageId: String(captionMessageId),
+              message: errorText(captionCleanupError)
+            });
           }
         }
         if (messageCleanupSucceeded && copiedPaths.length) {
