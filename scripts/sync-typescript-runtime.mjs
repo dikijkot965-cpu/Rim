@@ -204,7 +204,13 @@ for (const [sourcePath, outputPath] of modules) {
     if (current !== javascript) {
       failed = true;
       console.error(`Generated JavaScript is stale: ${outputPath} (run npm run sync:typescript)`);
-      if (process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT === '1') console.error(javascript);
+      if (process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT === '1') {
+        let firstDifference = 0;
+        while (firstDifference < Math.min(current.length, javascript.length) &&
+          current.charCodeAt(firstDifference) === javascript.charCodeAt(firstDifference)) firstDifference += 1;
+        console.error(`[typescript-runtime] parity diagnostic ${outputPath}: current=${current.length}, generated=${javascript.length}, firstDifference=${firstDifference}, currentCode=${current.charCodeAt(firstDifference)}, generatedCode=${javascript.charCodeAt(firstDifference)}`);
+        console.error(javascript);
+      }
     }
   } else {
     fs.writeFileSync(destination, javascript);
