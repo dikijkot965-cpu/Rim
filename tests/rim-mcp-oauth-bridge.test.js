@@ -94,7 +94,8 @@ test('RIM Auth MCP bridge stores the request, displays consent, and returns an O
 });
 
 test('invalid PKCE request is not persisted as a RIM MCP authorization', () => {
-  const bad = { ...requestPayload(), code_challenge: 'short' };
+  const bad = { ...requestPayload(), code_challenge: 'short' },
+    { ...requestPayload(), code_challenge: 'A'.repeat(44) };
   const encoded = Buffer.from(JSON.stringify(bad), 'utf8').toString('base64url');
   const storageValues = new Map();
   const windowRef = {
