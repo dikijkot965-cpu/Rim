@@ -528,18 +528,53 @@ export class MessageTimelineController {
       && String(this.getConversation()?.id) === String(conversationId)
       && String(this.getUser?.()?.id ?? '') === userId;
     if (!isCurrent()) return;
+
     const sequenceAtStart = this.realtimeSequence;
-    const result = await this.repository.getLatest(conversationId, { limit: this.pageSize });
+    const currentRows = this.getMessages() || [];
+    const serverRows = currentRows.filter(row => row?._rimLocalOnly !== true);
+    let cursor = messageCursor(serverRows.at(-1));
+    const latest = await this.repository.getLatest(conversationId, { limit: this.pageSize });
     if (!isCurrent()) return;
-    if (!result.ok) throw result.error;
-    const current = this.getMessages() || [];
-    const byId = new Map(current.map(row => [String(row.id), row]));
-    for (const row of result.value) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
-    const merged = [...byId.values()].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || String(a.id).localeCompare(String(b.id)));
+    if (!latest.ok) throw latest.error;
+
+    // getLatest refreshes the newest window (including edits); getAfter fills
+    // every gap since the last visible server-backed message. A single latest
+    // page is not sufficient after a long offline period.
+    const fetched: TimelineMessage[] = [...latest.value];
+    let hasMore = false;
+    if (cursor) {
+      const maxCatchUpPages = 100;
+      let page = 0;
+      while (page < maxCatchUpPages) {
+        const result = await this.repository.getAfter(conversationId, cursor, { limit: this.pageSize });
+        if (!isCurrent()) return;
+        if (!result.ok) throw result.error;
+        if (!result.value.length) break;
+        fetched.push(...result.value);
+        const nextCursor = messageCursor(result.value.at(-1));
+        if (!nextCursor || (nextCursor.id === cursor.id && nextCursor.created_at === cursor.created_at)) {
+          this.logger?.warn?.('messages.realtime.catchup.cursor_stalled', { conversationId, cursor });
+          break;
+        }
+        cursor = nextCursor;
+        page += 1;
+        if (result.value.length < this.pageSize) break;
+      }
+      hasMore = page >= maxCatchUpPages;
+    }
+
+    const byId = new Map(currentRows.map(row => [String(row.id), row]));
+    for (const row of fetched) byId.set(String(row.id), { ...byId.get(String(row.id)), ...row });
+    const merged = [...byId.values()].sort((a, b) =>
+      new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      || String(a.id).localeCompare(String(b.id)));
     const withLocal = await this.mergeLocalRows(this.applyJournal(merged, sequenceAtStart), this.getConversation());
     if (!isCurrent()) return;
     this.setMessages(withLocal);
+    this.hasOlder = this.hasOlder || latest.value.length === this.pageSize;
+    this.hasNewer = hasMore;
     this.rememberRows(this.getConversation(), withLocal);
+    this.rememberHistoryWindow(this.getConversation(), withLocal, { hasOlder: this.hasOlder, hasNewer: this.hasNewer }, userId);
     await this.render();
   }
 
