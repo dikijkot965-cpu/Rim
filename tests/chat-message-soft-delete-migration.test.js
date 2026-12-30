@@ -9,7 +9,7 @@ const migration = fs.readFileSync(path.join(root, 'supabase/migrations/202612301
 
 test('chat message deletion is an UPDATE tombstone visible to conversation Realtime subscriptions', () => {
   assert.match(migration, /ADD COLUMN IF NOT EXISTS deleted_at timestamptz/i);
-  assert.match(migration, /CREATE TRIGGER zz_rim_guard_chat_message_update BEFORE UPDATE/i);
+  assert.match(migration, /CREATE TRIGGER zzz_rim_guard_chat_message_update BEFORE UPDATE/i);
   assert.match(migration, /NEW\.body := ''/);
   assert.match(migration, /NEW\.image_path := NULL/);
   assert.match(migration, /NEW\.sticker_id := NULL/);
@@ -18,6 +18,14 @@ test('chat message deletion is an UPDATE tombstone visible to conversation Realt
 test('authenticated clients cannot mutate message identity, routing, timestamps or forwarding metadata', () => {
   assert.match(migration, /current_user = 'authenticated'/);
   assert.match(migration, /to_jsonb\(NEW\).*to_jsonb\(OLD\)/s);
-  assert.match(migration, /REVOKE UPDATE ON TABLE public\.chat_messages FROM PUBLIC, anon, authenticated/i);
   assert.match(migration, /GRANT UPDATE \(body, deleted_at\) ON TABLE public\.chat_messages TO authenticated/i);
+  assert.match(migration, /REVOKE UPDATE ON TABLE public\.chat_messages FROM PUBLIC, anon, authenticated/i);
+  assert.match(migration, /REVOKE DELETE ON TABLE public\.chat_messages FROM PUBLIC, anon, authenticated/i);
+});
+
+test('authenticated message inserts receive server timestamps and verified forwarding provenance', () => {
+  assert.match(migration, /CREATE TRIGGER zzz_rim_guard_chat_message_insert BEFORE INSERT/i);
+  assert.match(migration, /auth\.role\(\) = 'authenticated'/);
+  assert.match(migration, /NEW\.created_at := clock_timestamp\(\)/);
+  assert.match(migration, /source_sender IS DISTINCT FROM NEW\.forwarded_from_user_id/);
 });
