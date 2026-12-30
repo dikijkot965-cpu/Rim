@@ -141,6 +141,7 @@ UPDATE public.conversations c
 SET e2e_mode = 'off',
     e2e_protocol = NULL
 WHERE c.type = 'group'
+  AND coalesce(c.is_secret, false) IS FALSE
   AND c.e2e_mode = 'pending'
   AND (
     SELECT count(*) FROM public.conversation_members cm
