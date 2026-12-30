@@ -83,7 +83,7 @@ class MessageCommandService {
       }
       await this.reload();
     } catch (error) {
-        if (cleanupPending) this.notify("Сообщение удалено, но часть файлов не удалось удалить.");
+      this.notify(`Сообщение сохранено, но обновить переписку не удалось: ${error?.message || error}`);
     }
   }
   messageInCurrentConversation(messageId, conversationId) {
@@ -658,7 +658,7 @@ class MessageCommandService {
       if (result.ok) {
         const value = result.value;
         const cleanupPending = typeof value === "object" && value !== null && "storageCleanupPending" in value && value.storageCleanupPending === true;
-        if (cleanupPending) this.notify("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E, \u043D\u043E \u0447\u0430\u0441\u0442\u044C \u0444\u0430\u0439\u043B\u043E\u0432 \u0435\u0449\u0451 \u043E\u0447\u0438\u0449\u0430\u0435\u0442\u0441\u044F.");
+        if (cleanupPending) this.notify("Сообщение удалено, но часть файлов не удалось удалить.");
         await this.refreshIfCurrent(context.value.conversation.id);
       }
       return result;
