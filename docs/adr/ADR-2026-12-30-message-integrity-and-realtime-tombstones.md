@@ -22,7 +22,7 @@ The message audit identified four interacting correctness and security risks: ou
 
 - Conversation-filtered Realtime subscriptions can receive deletion tombstones as UPDATE events.
 - Existing legacy outbox arrays are migrated to independent item records on read.
-- Storage object cleanup can be deferred if the Storage API fails; the user is notified while the message tombstone remains committed.
+- Storage object cleanup can fail if the Storage API is unavailable; the user is notified while the message tombstone remains committed. Automatic retry of failed object cleanup is not yet implemented.
 - Existing single-member pending E2E groups remain fail-closed until another member joins and completes device registration.
 - Any trusted SECURITY DEFINER RPC that mutates chat_messages still requires its own authorization audit; column grants do not replace RPC-level checks.
 
