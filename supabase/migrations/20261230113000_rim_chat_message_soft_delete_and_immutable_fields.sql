@@ -48,7 +48,7 @@ AS $function$
 DECLARE
   source_sender uuid;
 BEGIN
-  IF current_user = 'authenticated' THEN
+  IF auth.role() = 'authenticated' THEN
     NEW.created_at := clock_timestamp();
     NEW.edited_at := NULL;
     NEW.deleted_at := NULL;
