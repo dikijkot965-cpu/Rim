@@ -33,6 +33,8 @@ test('authenticated message inserts receive server timestamps and verified forwa
   assert.match(migration, /pg_advisory_xact_lock\(hashtextextended\(auth\.uid\(\)::text, 0\)\)/);
   assert.match(migration, /recent_message_count >= 12/);
   assert.match(migration, /Maximum 12 messages per 10 seconds/);
+  assert.match(migration, /client_message_id = NEW\.client_message_id/);
+  assert.match(migration, /Idempotent retries of an already accepted client_message_id/);
   assert.match(migration, /chat_messages_sender_created_idx/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.rim_e2e_request_scope_enable/);
   assert.match(migration, /'ready', v_total >= 2 AND v_total = v_ready/);
