@@ -1,3 +1,12 @@
+## TypeScript migration snapshot — 2026-12-30
+
+- The runtime synchronization manifest now registers **172 TypeScript-owned runtime modules**. The `src/` inventory has 203 JavaScript runtime entrypoints, of which 172 have authoritative TypeScript sources; 31 remain JavaScript-only. Runtime TypeScript ownership is therefore **84.7% by unique runtime module count**. This metric is not a line-of-code percentage or a feature-completion percentage.
+- The source inventory also contains 186 `.ts` files. Some additional TypeScript files are type-only contracts and do not emit runtime modules; do not add them to the runtime ownership numerator.
+- `src/composition/features-surface.ts` now owns the typed browser route, message identity, logger, lifecycle and conversation-list activity contracts for Favorites, Lite Writer and local music. Its generated `.js` entrypoint preserves the existing runtime import path.
+- Feature composition teardown now restores only routes still owned by that composition instance and preserves a route installed later by another owner. The prior ownership marker is restored rather than unconditionally cleared.
+- The Favorites, Lite Writer and local music implementation files remain JavaScript-only. This migration types their composition boundary and does not claim their feature internals are fully migrated.
+- The pinned TypeScript compiler and generated-runtime parity checks run in GitHub Actions. No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes are part of this increment.
+
 # RIM 2.1 — architecture and operating model
 
 ## TypeScript migration continuation — channel read boundaries — 2026-12-29
