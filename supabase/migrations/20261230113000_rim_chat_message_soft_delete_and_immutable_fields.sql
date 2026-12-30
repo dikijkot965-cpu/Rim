@@ -134,8 +134,24 @@ CREATE INDEX IF NOT EXISTS chat_messages_sender_conversation_created_idx
   ON public.chat_messages (sender_id, conversation_id, created_at DESC);
 
 
--- A one-member private group is not ready for group E2E activation. Keep it
--- pending, report readiness=false, and tell the UI exactly why it cannot activate.
+-- A pending one-member group cannot complete group E2E activation.
+-- If it has no encrypted rows, return it to plaintext mode so it remains usable.
+-- Preserve groups with encrypted content; those require explicit recovery instead.
+UPDATE public.conversations c
+SET e2e_mode = 'off',
+    e2e_protocol = NULL
+WHERE c.type = 'group'
+  AND c.e2e_mode = 'pending'
+  AND (
+    SELECT count(*) FROM public.conversation_members cm
+    WHERE cm.conversation_id = c.id
+  ) < 2
+  AND NOT EXISTS (
+    SELECT 1 FROM public.chat_messages m
+    WHERE m.conversation_id = c.id
+      AND (m.encrypted_payload IS NOT NULL OR m.encryption_version IS NOT NULL)
+  );
+
 CREATE OR REPLACE FUNCTION public.rim_e2e_request_scope_enable(p_scope_type text, p_scope_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -174,6 +190,9 @@ BEGIN
     END IF;
     IF v_mode = 'required' THEN RAISE EXCEPTION 'e2e_scope_already_required' USING ERRCODE = '23514'; END IF;
 
+    IF v_mode IS DISTINCT FROM 'off' AND v_mode IS DISTINCT FROM 'pending' THEN
+      RAISE EXCEPTION 'invalid_e2e_scope_state' USING ERRCODE = '23514';
+    END IF;
     SELECT count(DISTINCT user_id) INTO v_total
     FROM public.conversation_members WHERE conversation_id = p_scope_id;
     SELECT count(DISTINCT m.user_id) INTO v_ready
@@ -183,15 +202,14 @@ BEGIN
       WHERE d.user_id = m.user_id AND d.status = 'active' AND d.registered IS TRUE
         AND d.enabled IS TRUE AND d.protocol_profile = 'OPEN-E2EE-SP1'
     );
-
-    IF v_mode = 'off' THEN
+    -- Enter pending mode only when every member can complete activation.
+    IF v_mode = 'off' AND v_total >= 2 AND v_ready = v_total THEN
       UPDATE public.conversations
       SET e2e_mode = 'pending', e2e_protocol = 'OPEN-E2EE-SP1',
           e2e_epoch = coalesce(e2e_epoch, 0) + 1
       WHERE id = p_scope_id AND e2e_mode = 'off'
       RETURNING e2e_epoch INTO v_epoch;
-    ELSIF v_mode IS DISTINCT FROM 'pending' THEN
-      RAISE EXCEPTION 'invalid_e2e_scope_state' USING ERRCODE = '23514';
+      v_mode := 'pending';
     END IF;
   ELSE
     SELECT
@@ -211,6 +229,9 @@ BEGIN
     END IF;
     IF v_mode = 'required' THEN RAISE EXCEPTION 'e2e_scope_already_required' USING ERRCODE = '23514'; END IF;
 
+    IF v_mode IS DISTINCT FROM 'off' AND v_mode IS DISTINCT FROM 'pending' THEN
+      RAISE EXCEPTION 'invalid_e2e_scope_state' USING ERRCODE = '23514';
+    END IF;
     SELECT count(DISTINCT user_id) INTO v_total
     FROM public.channel_members WHERE channel_id = p_scope_id;
     SELECT count(DISTINCT m.user_id) INTO v_ready
@@ -220,15 +241,13 @@ BEGIN
       WHERE d.user_id = m.user_id AND d.status = 'active' AND d.registered IS TRUE
         AND d.enabled IS TRUE AND d.protocol_profile = 'OPEN-E2EE-SP1'
     );
-
-    IF v_mode = 'off' THEN
+    IF v_mode = 'off' AND v_total >= 2 AND v_ready = v_total THEN
       UPDATE public.channels
       SET e2e_mode = 'pending', e2e_protocol = 'OPEN-E2EE-SP1',
           e2e_epoch = coalesce(e2e_epoch, 0) + 1
       WHERE id = p_scope_id AND e2e_mode = 'off'
       RETURNING e2e_epoch INTO v_epoch;
-    ELSIF v_mode IS DISTINCT FROM 'pending' THEN
-      RAISE EXCEPTION 'invalid_e2e_scope_state' USING ERRCODE = '23514';
+      v_mode := 'pending';
     END IF;
   END IF;
 
@@ -240,9 +259,9 @@ BEGIN
   END IF;
 
   RETURN jsonb_build_object(
-    'scope_type', p_scope_type, 'scope_id', p_scope_id, 'mode', 'pending',
+    'scope_type', p_scope_type, 'scope_id', p_scope_id, 'mode', v_mode,
     'epoch', v_epoch, 'members_total', v_total, 'members_ready', v_ready,
-    'ready', v_total >= 2 AND v_total = v_ready,
+    'ready', v_mode = 'pending' AND v_total >= 2 AND v_total = v_ready,
     'activation_block_reason', v_block_reason,
     'note', CASE
       WHEN v_total < 2 THEN 'At least two members are required before group E2E can activate.'
