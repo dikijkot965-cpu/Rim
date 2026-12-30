@@ -59,7 +59,11 @@ class MessageOutboxService {
     return `${this.#itemStoragePrefix(ownerId)}${encodeURIComponent(itemId)}`;
   }
   #supportsItemStorage() {
-    return typeof this.storage?.key === "function" && typeof this.storage?.removeItem === "function" && Number.isFinite(Number(this.storage?.length));
+    try {
+      return typeof this.storage?.key === "function" && typeof this.storage?.removeItem === "function" && Number.isFinite(Number(this.storage?.length));
+    } catch {
+      return false;
+    }
   }
   #normalizeStoredItem(value, ownerId) {
     if (!isRecord(value) || value.userId !== ownerId || !value.id || !value.conversationId || !value.body || value.status === "sent") return null;
@@ -101,7 +105,13 @@ class MessageOutboxService {
     const prefix = this.#itemStoragePrefix(ownerId);
     const length = Number(this.storage?.length || 0);
     for (let index = 0; index < length; index += 1) {
-      const key = this.storage?.key?.(index);
+      let key;
+      try {
+        key = this.storage?.key?.(index);
+      } catch (error) {
+        this.logger?.warn?.("outbox.keys.read.failed", { ownerId, message: error instanceof Error ? error.message : String(error) });
+        break;
+      }
       if (!key?.startsWith(prefix)) continue;
       try {
         const raw = this.storage?.getItem?.(key);
