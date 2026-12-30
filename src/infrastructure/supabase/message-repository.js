@@ -358,4 +358,3 @@ export {
   mergeMessageEvent,
   messageCursor
 };
-
