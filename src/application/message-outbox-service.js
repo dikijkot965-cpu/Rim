@@ -140,8 +140,12 @@ class MessageOutboxService {
   #removeItem(itemId, ownerId = this.#ownerId()) {
     if (!ownerId) return false;
     try {
-      if (this.#supportsItemStorage()) this.storage.removeItem(this.#itemStorageKey(ownerId, itemId));
-      else {
+      if (this.#supportsItemStorage()) {
+        const legacyKey = this.#storageKey(ownerId);
+        const hasLegacyCopy = Boolean(legacyKey && this.storage?.getItem?.(legacyKey));
+        if (hasLegacyCopy) this.storage.setItem(this.#itemStorageKey(ownerId, itemId), JSON.stringify({ id: itemId, userId: ownerId, status: "sent" }));
+        else this.storage.removeItem(this.#itemStorageKey(ownerId, itemId));
+      } else {
         const key = this.#storageKey(ownerId);
         if (!key || !this.storage?.setItem) return false;
         const items = this.#readLegacy(ownerId).filter((item) => item.id !== itemId);
