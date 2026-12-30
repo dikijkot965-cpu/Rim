@@ -51,7 +51,7 @@ class E2EMessageOutboxService {
   #online() {
     return this.windowRef?.navigator?.onLine !== false;
   }
-  async enqueueText({ conversationId, body, scopeType, scopeEpoch, replyToMessageId = null, clientMessageId: requestedClientMessageId = null }) {
+  async enqueueText({ conversationId, body, scopeType, scopeEpoch, replyToMessageId = null, clientMessageId: requestedClientMessageId = null, clientCreatedAt = null }) {
     const userId = this.#userId();
     let id;
     let type;
@@ -78,6 +78,8 @@ class E2EMessageOutboxService {
       }
       if (!/^[A-Za-z0-9_-]{1,90}$/.test(clientMessageId)) return err(new Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 ID E2E-\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F."));
       const messageId = `${userId}:${clientMessageId}`;
+      const requestedTimestamp = Number(clientCreatedAt);
+      const timestamp = Number.isSafeInteger(requestedTimestamp) && requestedTimestamp > 0 ? requestedTimestamp : Date.now();
       const queued = await this.store.putPendingOutgoing({
         messageId,
         clientMessageId,
@@ -89,7 +91,7 @@ class E2EMessageOutboxService {
         scopeType: type,
         scopeEpoch: epoch,
         replyTo: replyToMessageId,
-        timestamp: Date.now()
+        timestamp
       }, { expectedUserId: userId });
       if (this.#userId() !== userId) return err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F; E2E-\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0432 \u043E\u0447\u0435\u0440\u0435\u0434\u044C \u043D\u043E\u0432\u043E\u0433\u043E \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430."));
       return ok(queued);
