@@ -164,8 +164,8 @@ export class E2EScopeRepository {
       peerExchangeVerified,
       transportReady
     });
-    const peerUserId = scope.type === 'direct' ? (members.data || []).map(row => String(row.user_id)).find(id => id !== String(userId)) || null : null;
-    return Ok({ scope: { ...scope, ...result.data }, enabled: result.data.e2e_mode === 'required', readiness, peerUserId, memberUserIds: [...new Set((members.data || []).map(row => String(row.user_id)).filter(Boolean))] });
+    const peerUserId = scope.type === 'direct' ? (members.data || []).map((row: { user_id?: string | number | null }) => String(row.user_id)).find((id: string) => id !== String(userId)) || null : null;
+    return Ok({ scope: { ...scope, ...result.data }, enabled: result.data.e2e_mode === 'required', readiness, peerUserId, memberUserIds: [...new Set((members.data || []).map((row: { user_id?: string | number | null }) => String(row.user_id)).filter(Boolean))] });
   }
 
   /**
@@ -215,7 +215,7 @@ export class E2EScopeRepository {
       if (value?.enabled !== true || value?.pendingActivation === true || value?.scope?.e2e_mode !== 'required') {
         return Err(new Error('Входящее E2E-сообщение относится к переписке, в которой E2E сейчас не активно.'));
       }
-      const members = new Set((value.memberUserIds || []).map(member => String(member)));
+      const members = new Set((value.memberUserIds || []).map((member: unknown) => String(member)));
       if (!members.has(local) || !members.has(sender)) {
         return Err(new Error('Отправитель больше не является участником этой E2E-переписки.'));
       }
