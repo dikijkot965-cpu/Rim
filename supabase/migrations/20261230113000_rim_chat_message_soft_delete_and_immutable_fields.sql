@@ -123,6 +123,126 @@ FOR EACH ROW EXECUTE FUNCTION public.rim_cleanup_deleted_chat_message_attachment
 CREATE INDEX IF NOT EXISTS chat_messages_sender_created_idx
   ON public.chat_messages (sender_id, created_at DESC);
 
+
+-- A one-member private group is not ready for group E2E activation. Keep it
+-- pending, report readiness=false, and tell the UI exactly why it cannot activate.
+CREATE OR REPLACE FUNCTION public.rim_e2e_request_scope_enable(p_scope_type text, p_scope_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'auth'
+AS $function$
+DECLARE
+  v_user uuid := auth.uid();
+  v_total integer := 0;
+  v_ready integer := 0;
+  v_is_manager boolean := false;
+  v_epoch bigint := 0;
+  v_mode text;
+  v_block_reason text;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'authentication_required' USING ERRCODE = '28000'; END IF;
+  IF p_scope_id IS NULL OR p_scope_type IS NULL OR p_scope_type NOT IN ('group', 'private_channel') THEN
+    RAISE EXCEPTION 'use_secret_direct_chat_for_direct_scope' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_scope_type = 'group' THEN
+    SELECT
+      (c.created_by = v_user OR EXISTS (
+        SELECT 1 FROM public.conversation_members m
+        WHERE m.conversation_id = c.id AND m.user_id = v_user AND m.role IN ('owner', 'admin')
+      )),
+      c.e2e_epoch, c.e2e_mode
+    INTO v_is_manager, v_epoch, v_mode
+    FROM public.conversations c
+    WHERE c.id = p_scope_id AND c.type = 'group' AND c.is_private IS TRUE
+    FOR UPDATE;
+
+    IF NOT FOUND OR NOT v_is_manager THEN RAISE EXCEPTION 'e2e_requires_private_group_manager' USING ERRCODE = '42501'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.conversation_members WHERE conversation_id = p_scope_id AND user_id = v_user) THEN
+      RAISE EXCEPTION 'conversation_access_denied' USING ERRCODE = '42501';
+    END IF;
+    IF v_mode = 'required' THEN RAISE EXCEPTION 'e2e_scope_already_required' USING ERRCODE = '23514'; END IF;
+
+    SELECT count(DISTINCT user_id) INTO v_total
+    FROM public.conversation_members WHERE conversation_id = p_scope_id;
+    SELECT count(DISTINCT m.user_id) INTO v_ready
+    FROM public.conversation_members m
+    WHERE m.conversation_id = p_scope_id AND EXISTS (
+      SELECT 1 FROM public.rim_e2e_relay_devices d
+      WHERE d.user_id = m.user_id AND d.status = 'active' AND d.registered IS TRUE
+        AND d.enabled IS TRUE AND d.protocol_profile = 'OPEN-E2EE-SP1'
+    );
+
+    IF v_mode = 'off' THEN
+      UPDATE public.conversations
+      SET e2e_mode = 'pending', e2e_protocol = 'OPEN-E2EE-SP1',
+          e2e_epoch = coalesce(e2e_epoch, 0) + 1
+      WHERE id = p_scope_id AND e2e_mode = 'off'
+      RETURNING e2e_epoch INTO v_epoch;
+    ELSIF v_mode IS DISTINCT FROM 'pending' THEN
+      RAISE EXCEPTION 'invalid_e2e_scope_state' USING ERRCODE = '23514';
+    END IF;
+  ELSE
+    SELECT
+      (c.owner_id = v_user OR EXISTS (
+        SELECT 1 FROM public.channel_members m
+        WHERE m.channel_id = c.id AND m.user_id = v_user AND m.role IN ('owner', 'admin', 'moderator')
+      )),
+      c.e2e_epoch, c.e2e_mode
+    INTO v_is_manager, v_epoch, v_mode
+    FROM public.channels c
+    WHERE c.id = p_scope_id AND c.is_public IS FALSE
+    FOR UPDATE;
+
+    IF NOT FOUND OR NOT v_is_manager THEN RAISE EXCEPTION 'e2e_requires_private_channel_manager' USING ERRCODE = '42501'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id = p_scope_id AND user_id = v_user) THEN
+      RAISE EXCEPTION 'channel_access_denied' USING ERRCODE = '42501';
+    END IF;
+    IF v_mode = 'required' THEN RAISE EXCEPTION 'e2e_scope_already_required' USING ERRCODE = '23514'; END IF;
+
+    SELECT count(DISTINCT user_id) INTO v_total
+    FROM public.channel_members WHERE channel_id = p_scope_id;
+    SELECT count(DISTINCT m.user_id) INTO v_ready
+    FROM public.channel_members m
+    WHERE m.channel_id = p_scope_id AND EXISTS (
+      SELECT 1 FROM public.rim_e2e_relay_devices d
+      WHERE d.user_id = m.user_id AND d.status = 'active' AND d.registered IS TRUE
+        AND d.enabled IS TRUE AND d.protocol_profile = 'OPEN-E2EE-SP1'
+    );
+
+    IF v_mode = 'off' THEN
+      UPDATE public.channels
+      SET e2e_mode = 'pending', e2e_protocol = 'OPEN-E2EE-SP1',
+          e2e_epoch = coalesce(e2e_epoch, 0) + 1
+      WHERE id = p_scope_id AND e2e_mode = 'off'
+      RETURNING e2e_epoch INTO v_epoch;
+    ELSIF v_mode IS DISTINCT FROM 'pending' THEN
+      RAISE EXCEPTION 'invalid_e2e_scope_state' USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  IF v_epoch IS NULL THEN RAISE EXCEPTION 'e2e_request_state_changed' USING ERRCODE = '40001'; END IF;
+  IF v_total < 2 THEN
+    v_block_reason := 'insufficient_members';
+  ELSIF v_ready <> v_total THEN
+    v_block_reason := 'members_missing_devices';
+  END IF;
+
+  RETURN jsonb_build_object(
+    'scope_type', p_scope_type, 'scope_id', p_scope_id, 'mode', 'pending',
+    'epoch', v_epoch, 'members_total', v_total, 'members_ready', v_ready,
+    'ready', v_total >= 2 AND v_total = v_ready,
+    'activation_block_reason', v_block_reason,
+    'note', CASE
+      WHEN v_total < 2 THEN 'At least two members are required before group E2E can activate.'
+      WHEN v_ready <> v_total THEN 'Every member must have an active registered E2E device before activation.'
+      ELSE 'Ready for explicit E2E activation.'
+    END
+  );
+END
+$function$;
+
 REVOKE UPDATE ON TABLE public.chat_messages FROM PUBLIC, anon, authenticated;
 REVOKE DELETE ON TABLE public.chat_messages FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (body, deleted_at) ON TABLE public.chat_messages TO authenticated;
