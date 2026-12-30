@@ -1,4 +1,5 @@
 name: Temporary TypeScript runtime sync
+# One-off generator sync for the media command service.
 on:
   push:
     branches:
