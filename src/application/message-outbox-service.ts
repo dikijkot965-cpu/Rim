@@ -44,7 +44,7 @@ type SendTextPort = (
   options: OutboxSendOptions
 ) => Promise<OutboxSendResult | null | undefined>;
 
-type StoragePort = Pick<Storage, 'getItem' | 'setItem'>;
+type StoragePort = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem' | 'key'>> & { readonly length?: number };
 
 type LockPort = {
   request<T>(
@@ -147,7 +147,27 @@ export class MessageOutboxService {
     return ownerId ? `${STORAGE_PREFIX}${encodeURIComponent(ownerId)}` : null;
   }
 
-  #read(ownerId = this.#ownerId()): OutboxItem[] {
+  #itemStoragePrefix(ownerId: string): string {
+    return `${this.#storageKey(ownerId)}.item.`;
+  }
+
+  #itemStorageKey(ownerId: string, itemId: string): string {
+    return `${this.#itemStoragePrefix(ownerId)}${encodeURIComponent(itemId)}`;
+  }
+
+  #supportsItemStorage(): boolean {
+    return typeof this.storage?.key === 'function'
+      && typeof this.storage?.removeItem === 'function'
+      && Number.isFinite(Number(this.storage?.length));
+  }
+
+  #normalizeStoredItem(value: unknown, ownerId: string): OutboxItem | null {
+    if (!isRecord(value) || value.userId !== ownerId || !value.id || !value.conversationId || !value.body) return null;
+    if (value.status === 'sent') return null;
+    return (value.status === 'sending' ? { ...value, status: 'pending' } : value) as unknown as OutboxItem;
+  }
+
+  #readLegacy(ownerId: string): OutboxItem[] {
     const key = this.#storageKey(ownerId);
     if (!key) return [];
     try {
@@ -155,27 +175,89 @@ export class MessageOutboxService {
       if (!raw) return [];
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed)) throw new Error('Некорректный формат очереди сообщений.');
-      return parsed
-        .filter((item): item is Record<string, unknown> =>
-          isRecord(item) && item.userId === ownerId && Boolean(item.id) && Boolean(item.conversationId) && Boolean(item.body)
-        )
-        .map(item => item.status === 'sending' ? { ...item, status: 'pending' } : item) as unknown as OutboxItem[];
+      return parsed.map(item => this.#normalizeStoredItem(item, ownerId)).filter((item): item is OutboxItem => item !== null);
     } catch (error: unknown) {
       this.logger?.warn?.('outbox.read.failed', { ownerId, message: error instanceof Error ? error.message : String(error) });
       return [];
     }
   }
 
-  #write(items: readonly OutboxItem[], ownerId = this.#ownerId()): boolean {
-    const key = this.#storageKey(ownerId);
-    if (!key) return false;
+  #read(ownerId = this.#ownerId()): OutboxItem[] {
+    if (!ownerId) return [];
+    if (!this.#supportsItemStorage()) return this.#readLegacy(ownerId);
+    const items = new Map<string, OutboxItem>();
+    const legacy = this.#readLegacy(ownerId);
+    let migrated = true;
+    for (const item of legacy) {
+      try {
+        this.storage!.setItem(this.#itemStorageKey(ownerId, item.id), JSON.stringify(item));
+        items.set(item.id, item);
+      } catch (error: unknown) {
+        migrated = false;
+        this.logger?.warn?.('outbox.migrate.item.failed', { ownerId, id: item.id, message: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    const legacyKey = this.#storageKey(ownerId);
+    if (migrated && legacyKey && legacy.length) {
+      try { this.storage!.removeItem!(legacyKey); } catch { /* legacy copy remains recoverable */ }
+    }
+    const prefix = this.#itemStoragePrefix(ownerId);
+    const length = Number(this.storage?.length || 0);
+    for (let index = 0; index < length; index += 1) {
+      const key = this.storage?.key?.(index);
+      if (!key?.startsWith(prefix)) continue;
+      try {
+        const raw = this.storage?.getItem?.(key);
+        if (!raw) continue;
+        const parsed: unknown = JSON.parse(raw);
+        if (isRecord(parsed) && parsed.userId === ownerId && parsed.id && parsed.status === 'sent') {
+          items.delete(String(parsed.id));
+          continue;
+        }
+        const item = this.#normalizeStoredItem(parsed, ownerId);
+        if (item) items.set(item.id, item);
+      } catch (error: unknown) {
+        this.logger?.warn?.('outbox.item.read.failed', { ownerId, key, message: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return [...items.values()].sort((left, right) =>
+      left.clientCreatedAt - right.clientCreatedAt || left.id.localeCompare(right.id));
+  }
+
+  #writeItem(item: OutboxItem, ownerId = this.#ownerId()): boolean {
+    if (!ownerId || item.userId !== ownerId) return false;
     try {
-      const live = items.filter(item => item.userId === ownerId && item.status !== 'sent');
       if (!this.storage?.setItem) throw new Error('Локальное хранилище недоступно.');
-      this.storage.setItem(key, JSON.stringify(live));
+      if (this.#supportsItemStorage()) {
+        this.storage.setItem(this.#itemStorageKey(ownerId, item.id), JSON.stringify(item));
+      } else {
+        const items = this.#readLegacy(ownerId).filter(candidate => candidate.id !== item.id);
+        if (item.status !== 'sent') items.push(item);
+        const key = this.#storageKey(ownerId);
+        if (!key) return false;
+        this.storage.setItem(key, JSON.stringify(items));
+      }
       return true;
     } catch (error: unknown) {
-      this.logger?.warn?.('outbox.persist.failed', { ownerId, message: error instanceof Error ? error.message : String(error) });
+      this.logger?.warn?.('outbox.persist.failed', { ownerId, id: item.id, message: error instanceof Error ? error.message : String(error) });
+      return false;
+    }
+  }
+
+  #removeItem(itemId: string, ownerId = this.#ownerId()): boolean {
+    if (!ownerId) return false;
+    try {
+      if (this.#supportsItemStorage()) {
+        this.storage!.removeItem!(this.#itemStorageKey(ownerId, itemId));
+      } else {
+        const key = this.#storageKey(ownerId);
+        if (!key || !this.storage?.setItem) return false;
+        const items = this.#readLegacy(ownerId).filter(item => item.id !== itemId);
+        this.storage.setItem(key, JSON.stringify(items));
+      }
+      return true;
+    } catch (error: unknown) {
+      this.logger?.warn?.('outbox.remove.failed', { ownerId, id: itemId, message: error instanceof Error ? error.message : String(error) });
       return false;
     }
   }
@@ -225,9 +307,7 @@ export class MessageOutboxService {
       clientMessageId
     });
     if (!created.ok) return err(new Error(created.error));
-    const items = this.#read();
-    items.push(created.value);
-    if (!this.#write(items, String(userId))) return err(new Error('Не удалось сохранить сообщение на устройстве. Освободите место и повторите отправку.'));
+    if (!this.#writeItem(created.value, String(userId))) return err(new Error('Не удалось сохранить сообщение на устройстве. Освободите место и повторите отправку.'));
     this.logger?.info?.('outbox.enqueued', { id: created.value.id, conversationId });
     return ok(created.value);
   }
@@ -268,11 +348,7 @@ export class MessageOutboxService {
       if (!current || !listRetryable([current]).length) continue;
       const sending = markOutboxSending(current);
       if (!sending.ok) continue;
-      const latestBeforeSend = this.#read(ownerId);
-      const sendingIndex = latestBeforeSend.findIndex(item => item.id === id);
-      if (sendingIndex < 0) continue;
-      latestBeforeSend[sendingIndex] = sending.value;
-      if (!this.#write(latestBeforeSend, ownerId)) return err(new Error('Не удалось обновить локальную очередь. Отправка остановлена.'));
+      if (!this.#writeItem(sending.value, ownerId)) return err(new Error('Не удалось обновить локальную очередь. Отправка остановлена.'));
       try {
         const result = await this.sendText!(current.body, {
           conversationId: current.conversationId,
@@ -286,19 +362,14 @@ export class MessageOutboxService {
           expectedUserId: ownerId
         });
         if (result && result.ok === false) throw result.error || new Error('Не удалось отправить из outbox.');
-        const latest = this.#read(ownerId).filter(candidate => candidate.id !== id);
-        if (!this.#write(latest, ownerId)) return err(new Error('Сообщение отправлено, но локальную очередь не удалось обновить.'));
+        if (!this.#removeItem(id, ownerId)) return err(new Error('Сообщение отправлено, но локальную очередь не удалось обновить.'));
         sent += 1;
         this.logger?.info?.('outbox.sent', { id });
       } catch (error: unknown) {
-        const latest = this.#read(ownerId);
-        const index = latest.findIndex(candidate => candidate.id === id);
-        if (index >= 0) {
-          const failed = markOutboxFailed(latest[index], error instanceof Error ? error.message : error);
-          if (failed.ok) {
-            latest[index] = failed.value;
-            this.#write(latest, ownerId);
-          }
+        const latest = this.#read(ownerId).find(candidate => candidate.id === id);
+        if (latest) {
+          const failed = markOutboxFailed(latest, error instanceof Error ? error.message : error);
+          if (failed.ok) this.#writeItem(failed.value, ownerId);
         }
         this.logger?.warn?.('outbox.item.failed', { id, message: error instanceof Error ? error.message : String(error) });
         if (isNetworkLikeError(error)) break;
