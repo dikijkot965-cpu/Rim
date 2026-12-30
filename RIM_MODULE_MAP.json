@@ -317,7 +317,8 @@
       "supabase/migrations/20261227062847_rim_market_completion_v1.sql",
       "supabase/migrations/20261227062849_rim_market_shipment_tracking_v1.sql",
       "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql",
-      "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql"
+      "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
+      "supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -421,14 +422,14 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 225,
-      "repository_sources": 227,
+      "repository_sources": 228,
       "exact_matches": 225,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 2,
+      "unregistered_local_versions": 3,
       "db_push_allowed": false,
       "latest_version": "20261227063022",
-      "pending_local_versions": 2
+      "pending_local_versions": 3
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1179,14 +1180,14 @@
   },
   "production_migration_ledger": {
     "applied": 225,
-    "repository_sources": 227,
+    "repository_sources": 228,
     "exact_matches": 225,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 2,
+    "unregistered_local_versions": 3,
     "db_push_allowed": false,
     "latest_version": "20261227063022",
-    "pending_local_versions": 2
+    "pending_local_versions": 3
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and the integrated Exchanges workspace. RIM Market v1 now has a dedicated Tools entry, moderated catalogue, internal-Ledger escrow checkout, seller inventory/dashboard, verified-purchase reviews, order lifecycle, disputes and seller-provided shipment tracking. External payments, carrier verification and multi-item carts remain future work. The RIM Market production schema is now applied; its public catalogue is empty until approved sellers publish real listings.",
@@ -1840,7 +1841,7 @@
     "merge_commit": "c9fec872f5787b4de8f0ddfe367aa74f7f0ff3db"
   },
   "iteration_282": {
-    "status": "merged_main",
+    "status": "pull_request_open",
     "typescript_source": "src/infrastructure/supabase/channel-posts-search-read-model.ts",
     "runtime": "src/infrastructure/supabase/channel-posts-search-read-model.js",
     "integration": "src/infrastructure/supabase/channel-feed-repository.js",
@@ -1848,73 +1849,54 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted channel post search and older-post cursor reads into a typed boundary. Preserves search escaping, cursor validation, stable timestamp/id ordering, result limits and signed-media hydration; query and signing failures return Result errors.",
-    "validation": "PR #250 merged into main at 19078f61dfb146173e4efdc341b76c20d781bf49 on 2026-12-29. The corresponding RIM TypeScript migration, runtime compatibility and outbox workflow completed successfully (run 52603604129).",
+    "validation": "Pull request pending; GitHub Actions required before merge.",
     "typecheck": "tests/types/channel-posts-search-read-model.typecheck.ts",
-    "adr": "docs/adr/ADR-2026-12-30-channel-posts-search-read-typescript.md",
-    "merge_commit": "19078f61dfb146173e4efdc341b76c20d781bf49"
+    "adr": "docs/adr/ADR-2026-12-30-channel-posts-search-read-typescript.md"
   },
   "iteration_283": {
-    "status": "merged_main",
-    "typescript_source": "src/infrastructure/supabase/channel-feed-repository.ts",
-    "runtime": "src/infrastructure/supabase/channel-feed-repository.js",
-    "integration": "src/application/channel-feed-controller.js",
+    "status": "pull_request_open",
+    "typescript_sources": [
+      "src/infrastructure/supabase/message-repository.ts",
+      "src/application/message-list-renderer.ts",
+      "src/application/message-timeline-controller.ts",
+      "src/application/forward-message-service.ts",
+      "src/application/message-outbox-service.ts",
+      "src/domain/outbox.ts",
+      "src/application/message-command-service.ts",
+      "src/application/message-send-queue-service.ts",
+      "src/application/e2e-message-outbox-service.ts"
+    ],
+    "runtime": [
+      "src/infrastructure/supabase/message-repository.js",
+      "src/application/message-list-renderer.js",
+      "src/application/message-timeline-controller.js",
+      "src/application/forward-message-service.js",
+      "src/application/message-outbox-service.js",
+      "src/domain/outbox.js",
+      "src/application/message-command-service.js",
+      "src/application/message-send-queue-service.js",
+      "src/composition/message-commands-surface.js",
+      "src/application/e2e-message-outbox-service.js"
+    ],
+    "migration": "supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql",
     "tests": [
-      "tests/channel-feed-repository.test.js",
-      "tests/types/channel-feed-repository.typecheck.ts"
+      "tests/message-repository.test.js",
+      "tests/message-list-renderer.test.js",
+      "tests/message-timeline-controller.test.js",
+      "tests/forward-message-service.test.js",
+      "tests/chat-message-soft-delete-migration.test.js",
+      "tests/message-outbox-reply-metadata.test.js",
+      "tests/message-command-service.test.js",
+      "supabase/tests/message-integrity-fixture.sql",
+      "supabase/tests/message-integrity-migration.integration.sql",
+      "tests/message-send-queue-service.test.js",
+      "tests/types/message-send-queue-service.typecheck.ts",
+      "tests/e2e-message-outbox.test.js"
     ],
-    "compatibility": "Moves the channel feed orchestration boundary to typed TypeScript while retaining the existing generated JavaScript runtime path, read-model adapters, query ordering, signed-media behavior and RPC contracts. No SQL or RLS changes.",
-    "validation": "Merged by squash to main on 2026-12-30. GitHub Actions passed: TypeScript/runtime compatibility (run 52690727167), full build/browser/unit/regression/package verification (run 52690727147), architecture and public asset build (run 52690727099), non-E2E security regression (run 52690727203), isolated PostgreSQL financial ledger integration (run 52690727176). Cloudflare Workers preview build records were skipped, not deployed; GitHub build and browser asset checks passed.",
-    "typecheck": "tests/types/channel-feed-repository.typecheck.ts",
-    "adr": "docs/adr/ADR-2026-12-30-channel-feed-repository-typescript.md",
-    "pull_request": 253,
-    "merge_commit": "2db3ef43401671b91bab147cba6984473a1ef537"
-  },
-  "iteration_284": {
-    "status": "merged_main",
-    "typescript_source": "src/application/rim-mcp-oauth-bridge.ts",
-    "runtime": "src/application/rim-mcp-oauth-bridge.js",
-    "removed_declaration": "src/application/rim-mcp-oauth-bridge.d.ts",
-    "tests": [
-      "tests/rim-mcp-oauth-bridge.test.js",
-      "tests/types/rim-mcp-oauth-bridge.typecheck.ts"
-    ],
-    "integration": "RIM Auth browser entrypoint / RIM Studio MCP OAuth handoff",
-    "compatibility": "Replaces the JavaScript implementation plus declaration-only companion with a typed TypeScript source and generated JavaScript runtime. Preserves the fixed decision endpoint, PKCE S256 request validation, requested scope handling, in-memory/sessionStorage fallback, consent UI and Authorization-header token transport.",
-    "security_change": "Final redirect requires exactly one state matching the request and exactly one non-empty code or error; duplicate, empty or contradictory response fields are rejected. PKCE S256 challenges are restricted to the canonical 43-character base64url SHA-256 form.",
-    "validation": "Merged by squash to main on 2026-12-30. GitHub Actions passed: TypeScript/runtime compatibility and generated runtime entrypoints (run 52692174317), full architecture/syntax/unit/regression/browser/build/package verification (run 52692174371 and run 52692174377), non-E2E security regression (run 52692174409), isolated PostgreSQL financial ledger integration (run 52692174412). Cloudflare Workers preview builds were skipped, not deployed.",
-    "adr": "docs/adr/ADR-0006-mcp-oauth-redirect-validation.md",
-    "pull_request": 259,
-    "merge_commit": "60139848420a8d80e6b3d6d4f8199ae4e310ce7c",
-    "typecheck": "Passed with the pinned TypeScript compiler; existing AuthClientPort optional session method and async closure narrowing were explicitly typed.",
-    "runtime_sync": "Passed committed JS/TS parity, generated runtime checks and generated TypeScript entrypoint tests.",
-    "regressions": "Passed OAuth redirect tests for mismatched origin/state, absent code/error, duplicate state, contradictory or empty code/error and invalid S256 challenge lengths; full 2564-test suite passed."
-  },
-  "iteration_285": {
-    "status": "merged_main",
-    "typescript_source": "src/security/e2e/e2e-timeline-adapter.ts",
-    "runtime": "src/security/e2e/e2e-timeline-adapter.js",
-    "tests": [
-      "tests/e2e-timeline-adapter.test.js",
-      "tests/types/e2e-timeline-adapter.typecheck.ts"
-    ],
-    "integration": "src/application/message-timeline-controller.js",
-    "compatibility": "Typed conversion and merge of decrypted device-local E2E records into the existing RIM timeline shape; preserves local-only/encrypted markers, outbox flags and local-record precedence. No cryptographic primitive or server mutation path changed.",
-    "bug_fixes": [
-      "Timestamp zero is preserved as the Unix epoch instead of being replaced by Date.now().",
-      "Finite but out-of-range timestamps are normalized to a valid current timestamp before ISO conversion."
-    ],
-    "validation": "Merged by squash to main on 2026-12-30. Pinned TypeScript and generated-runtime parity passed (run 52692928003); browser, architecture, syntax, full unit/regression, bot image and package verification passed (run 52692928018); non-E2E security regression passed (run 52692928050); isolated PostgreSQL financial ledger integration passed (run 52692928069). The full Node suite reported 2,565 passed / 0 failed, followed by 6 Signal relay integration tests passed. Cloudflare Workers preview builds were skipped, not deployed.",
-    "adr": "docs/adr/ADR-2026-12-30-e2e-timeline-adapter-typescript.md",
-    "pull_request": 263,
-    "merge_commit": "6be4d062b28794955cdd53823ab13bad742b2e63",
-    "typecheck": "Passed; local E2E payloads are validated at the adapter boundary and output rows structurally satisfy MessageTimelineController's TimelineMessage contract.",
-    "runtime_sync": "Passed committed JS/TS parity, generated runtime checks and generated TypeScript entrypoint tests.",
-    "regressions": "Passed timestamp-zero and out-of-range timestamp regression tests, full unit/regression suite, browser smoke tests and build.",
-    "coverage_after_merge": {
-      "typescript_runtime_pairs": 160,
-      "src_javascript_modules": 201,
-      "unpaired_src_javascript_modules": 41,
-      "file_count_coverage_percent": 79.6
-    }
+    "compatibility": "Prevents client mutation of message identity, routing, timestamps and forwarding provenance; changes user deletion to a Realtime-compatible tombstone UPDATE, clears attachment metadata, paginates reconnect catch-up, enforces a serialized per-conversation 12-message/10-second server limit, preserves forwarding rollback, and reports single-member E2E groups as not ready until at least two members have active devices. The browser outbox now persists one queue record per localStorage key, preventing cross-tab enqueue operations from overwriting one another while preserving migration from the legacy array format. Message deletion also captures attachment paths before the tombstone and removes sender-owned chat-files through the Storage API; if object cleanup is deferred, the command service displays a warning. Composer sends now use a per-conversation FIFO queue: pending bubbles are rendered immediately, sends within a chat are serialized, and different chats can send independently with stable client message IDs. Encrypted offline outbox items now retain the composer enqueue timestamp so per-conversation FIFO order survives the E2E offline handoff.",
+    "validation": "PR #277. Unit and contract checks plus isolated PostgreSQL 17 migration replay (message integrity fixture + negative privilege/rate-limit/forwarding/E2E readiness assertions) are required. Production migration remains pending.",
+    "documentation": [
+      "docs/adr/ADR-2026-12-30-message-integrity-and-realtime-tombstones.md"
+    ]
   }
 }
