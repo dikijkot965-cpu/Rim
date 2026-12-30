@@ -1,3 +1,5 @@
+- Completed the music provider layer: Audius, YouTube Music and MusicBrainz catalog implementations now have typed sources and runtime parity entries; temporary declaration shims were retired.
+
 ## Music feature TypeScript migration — 2026-12-30
 
 - Added typed contracts for the Android native music bridge, provider registry and media conversion adapter.
