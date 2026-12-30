@@ -2,8 +2,11 @@
  * Typed composition boundary for Lite Writer, Favorites and the local music workspace.
  * Browser-global routes remain compatibility adapters; feature behavior stays in its owners.
  */
+// @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
 import { FavoritesWorkspace } from '../features/favorites-workspace.js';
+// @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
 import { LiteWriterWorkspace } from '../features/lite-writer.js';
+// @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
 import { LocalMusicLibrary } from '../features/local-music.js';
 
 export interface FeaturesSurfaceUser {
