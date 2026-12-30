@@ -796,13 +796,24 @@ test('targeted text send validates target and enforces the per-chat send policy'
   let sent = null;
   service.sendText = async (body, options) => { sent = { body, options }; return Ok({ id: 'sent-1' }); };
   const target = { id: 'target-chat', type: 'group', is_private: false };
-  const result = await service.sendTextToConversation('Forwarded channel post', target);
+  const result = await service.sendTextToConversation('Forwarded channel post', target, {
+    expectedUserId: 'user-1',
+    clientMessageId: 'stable-id',
+    replyToMessageId: 'reply-1',
+    topicId: 'topic-1',
+    optimisticId: 'pending-1'
+  });
   assert.equal(result.ok, true);
   assert.equal(sent.body, 'Forwarded channel post');
   assert.equal(sent.options.fromOutbox, true);
   assert.equal(sent.options.conversationId, 'target-chat');
   assert.equal(sent.options.conversationType, 'group');
   assert.equal(sent.options.conversationIsPrivate, false);
+  assert.equal(sent.options.outboxId, 'stable-id');
+  assert.equal(sent.options.clientMessageId, 'stable-id');
+  assert.equal(sent.options.replyToMessageId, 'reply-1');
+  assert.equal(sent.options.topicId, 'topic-1');
+  assert.equal(sent.options.optimisticId, 'pending-1');
   assert.equal(service.sendTimestampsByConversation.get('target-chat')?.length, 1);
   assert.equal((await service.sendTextToConversation('x', { id: 'bad', type: 'channel' })).ok, false);
   assert.equal((await service.sendTextToConversation('x', { id: 'private-group', type: 'group' })).ok, false);
