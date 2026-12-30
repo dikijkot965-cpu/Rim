@@ -1903,7 +1903,7 @@
       "Timestamp zero is preserved as the Unix epoch instead of being replaced by Date.now().",
       "Finite but out-of-range timestamps are normalized to a valid current timestamp before ISO conversion."
     ],
-    "validation": "Merged by squash to main on 2026-12-30. Pinned TypeScript and generated-runtime parity passed (run 52692928003); browser, architecture, syntax, full unit/regression, bot image and package verification passed (run 52692928018); non-E2E security regression passed (run 52692928050); isolated PostgreSQL financial ledger integration passed (run 52692928069). Cloudflare Workers preview builds were skipped, not deployed.",
+    "validation": "Merged by squash to main on 2026-12-30. Pinned TypeScript and generated-runtime parity passed (run 52692928003); browser, architecture, syntax, full unit/regression, bot image and package verification passed (run 52692928018); non-E2E security regression passed (run 52692928050); isolated PostgreSQL financial ledger integration passed (run 52692928069). The full Node suite reported 2,565 passed / 0 failed, followed by 6 Signal relay integration tests passed. Cloudflare Workers preview builds were skipped, not deployed.",
     "adr": "docs/adr/ADR-2026-12-30-e2e-timeline-adapter-typescript.md",
     "pull_request": 263,
     "merge_commit": "6be4d062b28794955cdd53823ab13bad742b2e63",
