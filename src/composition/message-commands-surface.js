@@ -332,6 +332,7 @@ export function bindMessageCommandsSurface({
                 clientCreatedAt
               });
               if (queued.ok) {
+                messageCommands.clearReplyIfUnchanged?.(conversationId, replyToMessageId);
                 notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
                 if (isCurrentConversation()) {
                   try { await win.renderMessages?.(); } catch { /* optional */ }
