@@ -205,7 +205,7 @@ export function installRimMcpOAuthBridge({
     }
   }
 
-  if (!request) return { active: false, onAuthenticated: async () => false };
+  if (!request) return { active: false, onAuthenticated: async () => false, destroy() {} };
 
   const fetcher: typeof fetch | undefined = typeof fetchRef === 'function'
     ? fetchRef
