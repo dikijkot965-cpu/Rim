@@ -11,7 +11,7 @@ function bindOwnedRoute(win, key, handler) {
   };
 }
 function errorMessage(error) {
-  return error instanceof Error ? error.message : String(error ?? "Неизвестная ошибка");
+  return error instanceof Error ? error.message : String(error ?? "\u041d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u0430\u044f \u043e\u0448\u0438\u0431\u043a\u0430");
 }
 function bindFeaturesSurface({
   client,
@@ -56,13 +56,13 @@ function bindFeaturesSurface({
       panel.setAttribute("role", "alert");
       panel.style.cssText = "min-height:220px;display:grid;align-content:center;justify-items:center;gap:10px;padding:24px;text-align:center";
       const title = doc.createElement("h2");
-      title.textContent = "Музыка временно недоступна";
+      title.textContent = "\u041c\u0443\u0437\u044b\u043a\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430";
       const detail = doc.createElement("p");
       detail.textContent = errorMessage(error).slice(0, 240);
       const retry = doc.createElement("button");
       retry.type = "button";
       retry.className = "action-btn";
-      retry.textContent = "Повторить загрузку";
+      retry.textContent = "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0443";
       retry.addEventListener("click", () => {
         void win.loadMusic?.();
       });
@@ -104,7 +104,7 @@ function bindFeaturesSurface({
       await writer.open();
     } catch (error) {
       logger?.error?.("writer.open.failed", error);
-      win.alert?.(`Не удалось открыть Lite Writer: ${errorMessage(error)}`);
+      win.alert?.(`\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c Lite Writer: ${errorMessage(error)}`);
     }
   };
   bindRoute("rimOpenWriter", openWriter);
@@ -121,7 +121,7 @@ function bindFeaturesSurface({
     const messages = getMessages?.() || [];
     const message = messages.find((item) => String(item.id) === String(id));
     if (!message) {
-      win.alert?.("Сообщение не найдено в текущей переписке.");
+      win.alert?.("\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e \u0432 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u043f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0435.");
       return;
     }
     await favorites.saveMessage(message);
