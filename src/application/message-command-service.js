@@ -48,6 +48,7 @@ class MessageCommandService {
     this.notifyPush = notifyPush;
     this.inFlight = /* @__PURE__ */ new Set();
     this.sendTimestampsByConversation = /* @__PURE__ */ new Map();
+    this.pendingImageUploads = /* @__PURE__ */ new WeakMap();
   }
   async exclusive(key, operation) {
     if (this.inFlight.has(key)) return Err(new Error("\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u0443\u0436\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F."));
@@ -261,7 +262,8 @@ class MessageCommandService {
     const fromOutbox = Boolean(options.fromOutbox);
     const reply = fromOutbox ? options.replyToMessageId ? { id: options.replyToMessageId } : null : this.getReplyTarget();
     const topicId = fromOutbox ? options.topicId || null : this.getTopicId();
-    const exclusiveKey = fromOutbox ? `send-outbox:${options.outboxId || body.slice(0, 24)}` : "send";
+    const activeConversationId = String(options.conversationId || this.getConversation?.()?.id || "unknown");
+    const exclusiveKey = fromOutbox ? `send-outbox:${options.outboxId || body.slice(0, 24)}` : `send:${activeConversationId}`;
     return this.exclusive(exclusiveKey, async () => {
       let user;
       let conversationId;
@@ -414,26 +416,45 @@ class MessageCommandService {
       return result;
     });
   }
-  async sendSticker(sticker) {
+  async sendSticker(sticker, options = {}) {
     const value = String(sticker ?? "").trim();
     if (!value || value.length > 64) return Err(new Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0441\u0442\u0438\u043A\u0435\u0440."));
-    const topicId = this.getTopicId();
-    return this.exclusive("send", async () => {
+    let clientMessageId;
+    try {
+      clientMessageId = normalizeClientMessageId(options.clientMessageId || createClientMessageId(), 90);
+    } catch (error) {
+      return Err(error instanceof Error ? error : new Error(String(error)));
+    }
+    const initial = this.context();
+    if (!initial.ok) return initial;
+    const userId = String(initial.value.user.id);
+    const conversationId = String(options.conversationId || initial.value.conversation.id);
+    if (conversationId !== String(initial.value.conversation.id) || options.expectedUserId && String(options.expectedUserId) !== userId) {
+      return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0434\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438 \u0441\u0442\u0438\u043A\u0435\u0440\u0430."));
+    }
+    const replyToMessageId = options.replyToMessageId !== void 0 ? options.replyToMessageId : this.getReplyTarget()?.id || null;
+    const topicId = options.topicId !== void 0 ? options.topicId : this.getTopicId();
+    return this.exclusive(`send:${conversationId}`, async () => {
       const context = await this.prepareSend();
       if (!context.ok) return context;
       const { user, conversation } = context.value;
+      if (String(user.id) !== userId || String(conversation.id) !== conversationId) {
+        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u0421\u0442\u0438\u043A\u0435\u0440 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D."));
+      }
       const policy = this.assertSendPolicy(conversation.id);
       if (!policy.ok) return policy;
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
-      if (String(this.getUser?.()?.id || "") !== String(user.id)) {
-        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E."));
+      if (String(this.getUser?.()?.id || "") !== userId || String(this.getConversation?.()?.id || "") !== conversationId) {
+        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u0421\u0442\u0438\u043A\u0435\u0440 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D."));
       }
       const result = await this.repository.insert({
         conversation_id: conversation.id,
         sender_id: user.id,
         body: "",
         sticker_id: value,
+        client_message_id: clientMessageId,
+        reply_to_message_id: replyToMessageId,
         ...topicId ? { topic_id: topicId } : {}
       });
       if (!result.ok) return result;
@@ -442,6 +463,7 @@ class MessageCommandService {
       } catch {
       }
       this.noteSuccessfulSend(conversation.id);
+      this.clearReplyIfUnchanged(conversation.id, replyToMessageId);
       await this.refreshIfCurrent(conversation.id, result.value);
       return result;
     });
@@ -577,19 +599,28 @@ class MessageCommandService {
       ciphertextBlob = null;
     }
   }
-  async sendImage(file) {
+  async sendImage(file, options = {}) {
     if (!file) return Ok(null);
     if (!IMAGE_EXTENSIONS[file.type]) return Err(new Error("\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F JPG, PNG, WEBP \u0438 GIF."));
     if (file.size > MAX_IMAGE_BYTES) return Err(new Error("\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u044B\u0439 \u0440\u0430\u0437\u043C\u0435\u0440 \u0444\u043E\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u0438 \u2014 5 \u041C\u0411."));
-    const reply = this.getReplyTarget();
-    const topicId = this.getTopicId();
-    return this.exclusive("send", async () => {
+    const initial = this.context();
+    if (!initial.ok) return initial;
+    const { user: initialUser, conversation: initialConversation } = initial.value;
+    const userId = String(initialUser.id);
+    const conversationId = String(options.conversationId || initialConversation.id);
+    if (conversationId !== String(initialConversation.id) || options.expectedUserId && String(options.expectedUserId) !== userId) {
+      return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0434\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438 \u0444\u043E\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u0438."));
+    }
+    const replyToMessageId = options.replyToMessageId !== void 0 ? options.replyToMessageId : this.getReplyTarget()?.id || null;
+    const topicId = options.topicId !== void 0 ? options.topicId : this.getTopicId();
+    return this.exclusive(`send:${conversationId}`, async () => {
       const context = await this.prepareSend();
       if (!context.ok) return context;
       if (!this.storage?.from) return Err(new Error("\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u0444\u0430\u0439\u043B\u043E\u0432 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E."));
       const { user, conversation } = context.value;
-      const userId = String(user.id);
-      const conversationId = String(conversation.id);
+      if (String(user.id) !== userId || String(conversation.id) !== conversationId) {
+        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u0424\u043E\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u044F \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430."));
+      }
       const contextIsCurrent = () => String(this.getUser?.()?.id || "") === userId && String(this.getConversation?.()?.id || "") === conversationId;
       const scopeResult = await this.inspectE2EScope(conversation, user);
       if (!scopeResult.ok) return Err(scopeResult.error);
@@ -597,7 +628,7 @@ class MessageCommandService {
         return this.sendE2EImageFile(file, {
           user,
           conversation,
-          reply,
+          reply: replyToMessageId ? { id: replyToMessageId } : null,
           topicId,
           contextIsCurrent,
           protectedScope: scopeResult.value
@@ -606,40 +637,76 @@ class MessageCommandService {
       const e2ePolicy = await this.assertLegacyPayloadAllowed(conversation, user);
       if (!e2ePolicy.ok) return e2ePolicy;
       if (!contextIsCurrent()) return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 E2E. \u0424\u043E\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u044F \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430."));
-      const path = `${userId}/${conversationId}/${crypto.randomUUID()}.${IMAGE_EXTENSIONS[file.type]}`;
+      const previous = this.pendingImageUploads.get(file);
+      let clientMessageId;
+      try {
+        clientMessageId = normalizeClientMessageId(
+          options.clientMessageId || (previous?.userId === userId && previous?.conversationId === conversationId ? previous.clientMessageId : createClientMessageId()),
+          90
+        );
+      } catch (error) {
+        return Err(error instanceof Error ? error : new Error(String(error)));
+      }
+      let pending = previous;
+      if (!pending || pending.userId !== userId || pending.conversationId !== conversationId || pending.clientMessageId !== clientMessageId) {
+        pending = {
+          clientMessageId,
+          userId,
+          conversationId,
+          path: `${userId}/${conversationId}/${clientMessageId}.${IMAGE_EXTENSIONS[file.type]}`,
+          uploaded: false,
+          uploadAttempted: false
+        };
+        this.pendingImageUploads.set(file, pending);
+      }
       this.notify("\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044E \u0444\u043E\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u044E...");
-      const upload = await this.storage.from("chat-files").upload(path, file, { contentType: file.type, upsert: false });
-      if (upload.error) return Err(upload.error);
+      if (!pending.uploaded) {
+        const upsert = pending.uploadAttempted;
+        pending.uploadAttempted = true;
+        const upload = await this.storage.from("chat-files").upload(pending.path, file, { contentType: file.type, upsert });
+        if (upload.error) return Err(upload.error);
+        pending.uploaded = true;
+      }
       if (!contextIsCurrent()) {
         try {
-          await this.storage.from("chat-files").remove([path]);
+          const cleanup = await this.storage.from("chat-files").remove([pending.path]);
+          if (!cleanup.error) {
+            pending.uploaded = false;
+            pending.uploadAttempted = false;
+          }
         } catch {
         }
-        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438. \u0424\u043E\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u044F \u0443\u0434\u0430\u043B\u0435\u043D\u0430 \u0438\u0437 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438."));
+        return Err(new Error("\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0438\u0441\u044C \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438. \u0424\u043E\u0442\u043E\u0433\u0440\u0430\u0444\u0438\u044F \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430."));
       }
       const result = await this.repository.insert({
         conversation_id: conversation.id,
         sender_id: user.id,
         body: "",
-        image_path: path,
-        reply_to_message_id: reply?.id || null,
+        image_path: pending.path,
+        client_message_id: clientMessageId,
+        reply_to_message_id: replyToMessageId,
         ...topicId ? { topic_id: topicId } : {}
       });
       if (!result.ok) {
         try {
-          const cleanup = await this.storage.from("chat-files").remove([path]);
-          if (cleanup.error) return Err(new Error(`${result.error?.message || "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435."}; \u0444\u0430\u0439\u043B \u043E\u0441\u0442\u0430\u043B\u0441\u044F \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: ${path}`, { cause: result.error }));
+          const cleanup = await this.storage.from("chat-files").remove([pending.path]);
+          if (cleanup.error) {
+            return Err(new Error(`${result.error?.message || "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435."}; \u0444\u0430\u0439\u043B \u043E\u0441\u0442\u0430\u043B\u0441\u044F \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: ${pending.path}`, { cause: result.error }));
+          }
+          pending.uploaded = false;
+          pending.uploadAttempted = false;
         } catch (cleanupError) {
           return Err(new Error(`${result.error?.message || "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435."}; \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043E\u0447\u0438\u0441\u0442\u043A\u0430 \u0444\u0430\u0439\u043B\u0430 \u0442\u0430\u043A\u0436\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0430\u0441\u044C \u043E\u0448\u0438\u0431\u043A\u043E\u0439: ${cleanupError?.message || cleanupError}`, { cause: result.error }));
         }
         return result;
       }
+      this.pendingImageUploads.delete(file);
       try {
         void this.notifyPush?.(result.value);
       } catch {
       }
-      this.clearReplyIfUnchanged(conversation.id, reply?.id);
-      await this.refreshIfCurrent(conversation.id);
+      this.clearReplyIfUnchanged(conversation.id, replyToMessageId);
+      await this.refreshIfCurrent(conversation.id, result.value);
       return result;
     });
   }
