@@ -47,6 +47,7 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, 
 AS $function$
 DECLARE
   source_sender uuid;
+  source_conversation_id uuid;
   recent_message_count integer;
 BEGIN
   IF auth.role() = 'authenticated' THEN
@@ -77,11 +78,24 @@ BEGIN
       IF NEW.forwarded_from_message_id IS NULL AND NEW.forwarded_from_user_id IS NOT NULL THEN
         RAISE EXCEPTION 'Forward source message is required' USING ERRCODE = '42501';
       ELSIF NEW.forwarded_from_message_id IS NOT NULL THEN
-        SELECT sender_id INTO source_sender
-        FROM public.chat_messages
-        WHERE id = NEW.forwarded_from_message_id AND deleted_at IS NULL;
+        SELECT m.sender_id, m.conversation_id
+        INTO source_sender, source_conversation_id
+        FROM public.chat_messages m
+        JOIN public.conversations c ON c.id = m.conversation_id
+        WHERE m.id = NEW.forwarded_from_message_id
+          AND m.deleted_at IS NULL
+          AND coalesce(c.e2e_mode, 'off') = 'off'
+          AND coalesce(c.is_secret, false) IS FALSE;
         IF NOT FOUND OR source_sender IS DISTINCT FROM NEW.forwarded_from_user_id THEN
-          RAISE EXCEPTION 'Forward source does not match the original sender' USING ERRCODE = '42501';
+          RAISE EXCEPTION 'Forward source does not match an accessible original sender' USING ERRCODE = '42501';
+        END IF;
+        IF NOT EXISTS (
+          SELECT 1
+          FROM public.conversation_members source_member
+          WHERE source_member.conversation_id = source_conversation_id
+            AND source_member.user_id = auth.uid()
+        ) THEN
+          RAISE EXCEPTION 'Forward source conversation is not accessible' USING ERRCODE = '42501';
         END IF;
       ELSE
         NEW.forwarded_hide_sender := false;
