@@ -90,7 +90,7 @@ export function createAndroidMusicBridge(bridge: AndroidMusicBridgeTransport | n
 
 export function getAndroidMusicBridge(): AndroidMusicBridgeClient | CapacitorMusicPlugin | null {
   const native = globalThis.RIMNativeMusic;
-  if (native?.postMessage && native?.addEventListener) return createAndroidMusicBridge(native);
+  if (native) return createAndroidMusicBridge(native);
   const capacitor = globalThis.Capacitor?.Plugins?.RimMusic;
   if (capacitor && typeof capacitor.listAudio === 'function') return capacitor;
   return null;
