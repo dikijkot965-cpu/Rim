@@ -14,7 +14,8 @@ function fixture() {
     },
     async getLatest(id) { queries.push(id); return { ok: true, value: [{ id: 'm1', conversation_id: id, body: 'from-db', created_at: '2026-11-13T10:00:00Z' }] }; },
     async getBefore() { return { ok: true, value: [] }; },
-    async getAfter() { return { ok: true, value: [] }; }
+    async getAfter() { return { ok: true, value: [] }; },
+    async getByIds() { return { ok: true, value: [] }; }
   };
   const controller = new MessageTimelineController({ repository, getConversation: () => conversation, getMessages: () => rows, setMessages: value => { rows = value; }, render: async () => {}, logger: { warn() {} } });
   return { controller, get rows() { return rows; }, set conversation(value) { conversation = value; }, queries, emit(payload) { realtimeHandler?.(payload); } };
@@ -611,4 +612,29 @@ test('realtime catch-up stops safely when a cursor does not advance', async () =
   await f.controller.catchUp('c1');
   assert.equal(calls, 1);
   assert.equal(f.rows.length, 1);
+});
+
+
+test('reconnect refreshes every visible server row so older missed edits and tombstones reconcile', async () => {
+  const f = fixture();
+  f.controller.pageSize = 1;
+  f.controller.setMessages([
+    { id: 'm1', conversation_id: 'c1', body: 'old visible text', created_at: '2026-11-13T09:00:00Z' },
+    { id: 'm2', conversation_id: 'c1', body: 'newest', created_at: '2026-11-13T10:00:00Z' }
+  ]);
+  let refreshedIds = [];
+  f.controller.repository.getLatest = async () => ({ ok: true, value: [
+    { id: 'm2', conversation_id: 'c1', body: 'newest', created_at: '2026-11-13T10:00:00Z' }
+  ] });
+  f.controller.repository.getByIds = async (_conversationId, ids) => {
+    refreshedIds = [...ids];
+    return { ok: true, value: [
+      { id: 'm1', conversation_id: 'c1', body: '', deleted_at: '2026-11-13T10:01:00Z', created_at: '2026-11-13T09:00:00Z' },
+      { id: 'm2', conversation_id: 'c1', body: 'newest', created_at: '2026-11-13T10:00:00Z' }
+    ] };
+  };
+  await f.controller.catchUp('c1');
+  assert.deepEqual(refreshedIds, ['m1', 'm2']);
+  assert.equal(f.rows.find(row => row.id === 'm1').deleted_at, '2026-11-13T10:01:00Z');
+  assert.equal(f.rows.find(row => row.id === 'm1').body, '');
 });
