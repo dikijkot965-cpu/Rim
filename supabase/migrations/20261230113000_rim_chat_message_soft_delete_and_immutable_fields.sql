@@ -70,12 +70,19 @@ BEGIN
       RAISE EXCEPTION 'Message sender must match the authenticated user' USING ERRCODE = '42501';
     END IF;
     PERFORM pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
-    SELECT count(*) INTO recent_message_count
-    FROM public.chat_messages
-    WHERE sender_id = auth.uid()
-      AND created_at >= clock_timestamp() - interval '10 seconds';
-    IF recent_message_count >= 12 THEN
-      RAISE EXCEPTION 'RIM_RATE_LIMITED' USING ERRCODE = 'P0001', DETAIL = 'Maximum 12 messages per 10 seconds';
+    -- Idempotent retries of an already accepted client_message_id do not
+    -- consume another send slot and remain safe after an ambiguous timeout.
+    IF NOT EXISTS (
+      SELECT 1 FROM public.chat_messages
+      WHERE sender_id = auth.uid() AND client_message_id = NEW.client_message_id
+    ) THEN
+      SELECT count(*) INTO recent_message_count
+      FROM public.chat_messages
+      WHERE sender_id = auth.uid()
+        AND created_at >= clock_timestamp() - interval '10 seconds';
+      IF recent_message_count >= 12 THEN
+        RAISE EXCEPTION 'RIM_RATE_LIMITED' USING ERRCODE = 'P0001', DETAIL = 'Maximum 12 messages per 10 seconds';
+      END IF;
     END IF;
     NEW.created_at := clock_timestamp();
     NEW.edited_at := NULL;
