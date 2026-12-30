@@ -402,7 +402,7 @@ export class MessageRepository {
       let storagePaths: string[] = [];
       if (this.client.storage?.from) {
         let messageMetaQuery = this.client.from('chat_messages')
-          .select('image_path,attachment_path')
+          .select('image_path')
           .eq('id', messageId)
           .eq('sender_id', userId);
         if (conversationId) messageMetaQuery = messageMetaQuery.eq('conversation_id', conversationId);
@@ -418,7 +418,6 @@ export class MessageRepository {
         if (attachments.error) return Err(attachments.error);
         const rawPaths = [
           metadata.image_path,
-          metadata.attachment_path,
           ...rowsFrom(attachments.data).map(row => row.storage_path)
         ];
         storagePaths = [...new Set(rawPaths.filter((value): value is string =>
