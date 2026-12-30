@@ -185,7 +185,8 @@ test('MCP OAuth bridge refuses redirects with a different origin/state or malfor
     'https://grok.com/connectors-oauth-exchange-code/?code=one-time&state=wrong-state',
     'https://grok.com/connectors-oauth-exchange-code/?state=test-state',
     'https://grok.com/connectors-oauth-exchange-code/?code=one-time&state=test-state&state=duplicate',
-    'https://grok.com/connectors-oauth-exchange-code/?code=one-time&error=access_denied&state=test-state'
+    'https://grok.com/connectors-oauth-exchange-code/?code=one-time&error=access_denied&state=test-state',
+    'https://grok.com/connectors-oauth-exchange-code/?code=&error=access_denied&state=test-state'
   ]) {
     const payload = requestPayload();
     const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
