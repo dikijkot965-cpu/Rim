@@ -29,7 +29,7 @@ The message audit identified four interacting correctness and security risks: ou
 
 ## Rollout and validation
 
-Current implementation branch: `fix/rim-message-integrity-final-20261230`. CI verification is required before merge.
+Current implementation branch: `fix/rim-message-integrity-pr273-20261230`. CI verification is required before merge.
 
 - Replay migration 20261230113000 on an isolated PostgreSQL/Supabase branch.
 - Run negative tests for created_at, edited_at, sender_id, conversation_id, forwarding metadata, direct DELETE, and unauthorized attachment cleanup.
