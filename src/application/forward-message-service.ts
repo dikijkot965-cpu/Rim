@@ -399,11 +399,6 @@ export class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
-            const attachmentCleanup = await this.client!
-              .from('chat_message_attachments')
-              .delete()
-              .eq('message_id', insertedMessageId);
-            if (attachmentCleanup.error) throw attachmentCleanup.error;
             const { data: deletedMessage, error: cleanupError } = await this.client!
               .from('chat_messages')
               .update({ deleted_at: new Date().toISOString() })
