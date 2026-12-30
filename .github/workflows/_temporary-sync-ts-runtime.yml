@@ -1,4 +1,5 @@
 name: Temporary TypeScript runtime sync
+# Regenerate only the message command runtime for this branch.
 on:
   push:
     branches:
