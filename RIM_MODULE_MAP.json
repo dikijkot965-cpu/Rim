@@ -1901,7 +1901,7 @@
     ]
   },
   "iteration_286": {
-    "status": "implementation_pending_ci",
+    "status": "merged_main",
     "title": "E2E scope and device repositories TypeScript migration",
     "branch": "migration/typescript-e2e-repositories-20261230",
     "changes": [
@@ -1914,10 +1914,18 @@
       "Promoted the privacy-preserving E2E diagnostics reporter to TypeScript, including bounded metadata and asynchronous flush contracts."
     ],
     "security": "No cryptographic algorithm or wire format changed. In addition to preserving fail-closed behavior, the repository now rejects type mismatches and privacy flags that disagree with the persisted Supabase record before querying membership or device readiness.",
-    "validation": "Awaiting fresh GitHub Actions for generated runtime parity, TypeScript checks, E2E scope regression and full suite."
+    "validation": "Merged to main on 2026-12-30. Pinned TypeScript compiler and generated JavaScript runtime parity passed; compatibility entrypoints passed; full project verification passed with 2,597 tests and 0 failures; PostgreSQL 17 message-integrity migration integration passed; browser smoke, architecture/syntax, isolated bot runtime, full regression suite, Signal relay integration, package build, security regression, platform hardening and financial ledger integration passed. Cloudflare Workers Builds returned build_outcome=skipped; no Cloudflare deployment was performed.",
+    "pull_request": 279,
+    "merge_commit": "46884dd2cf5c799230fd307bba8cdea3d7c3cb6c",
+    "coverage_after_merge": {
+      "typescript_runtime_pairs": 170,
+      "src_javascript_modules": 202,
+      "unpaired_src_javascript_modules": 31,
+      "file_count_coverage_percent": 84.2
+    }
   },
   "iteration_287": {
-    "status": "implementation_pending_ci",
+    "status": "merged_main",
     "title": "Music feature adapters TypeScript migration",
     "changes": [
       "Typed Android native music bridge transport, request correlation and client API.",
@@ -1926,6 +1934,15 @@
       "Added Android bridge lifecycle tests, provider registry tests and TypeScript contract coverage.",
       "Promoted Audius, YouTube Music and MusicBrainz catalog implementations to typed sources, replacing temporary declaration-only boundaries."
     ],
-    "security": "No provider endpoint, native bridge method, media conversion API path or permission semantics changed. Existing 25 MiB upload cap, 64 MiB response cap, credential omission and HTTPS restriction are preserved."
+    "security": "No provider endpoint, native bridge method, media conversion API path or permission semantics changed. Existing 25 MiB upload cap, 64 MiB response cap, credential omission and HTTPS restriction are preserved.",
+    "pull_request": 279,
+    "merge_commit": "46884dd2cf5c799230fd307bba8cdea3d7c3cb6c",
+    "validation": "Merged to main on 2026-12-30. Pinned TypeScript compiler and generated JavaScript runtime parity passed; compatibility entrypoints passed; full project verification passed with 2,597 tests and 0 failures; PostgreSQL 17 message-integrity migration integration passed; browser smoke, architecture/syntax, isolated bot runtime, full regression suite, Signal relay integration, package build, security regression, platform hardening and financial ledger integration passed. Cloudflare Workers Builds returned build_outcome=skipped; no Cloudflare deployment was performed.",
+    "coverage_after_merge": {
+      "typescript_runtime_pairs": 170,
+      "src_javascript_modules": 202,
+      "unpaired_src_javascript_modules": 31,
+      "file_count_coverage_percent": 84.2
+    }
   }
 }
