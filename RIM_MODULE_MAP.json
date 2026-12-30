@@ -1899,5 +1899,18 @@
     "documentation": [
       "docs/adr/ADR-2026-12-30-message-integrity-and-realtime-tombstones.md"
     ]
+  },
+  "iteration_286": {
+    "status": "implementation_pending_ci",
+    "title": "E2E scope and device repositories TypeScript migration",
+    "branch": "migration/typescript-e2e-repositories-20261230",
+    "changes": [
+      "Typed E2E scope normalization, readiness evaluation and encrypted-envelope guard.",
+      "Typed Supabase E2E scope repository with explicit authorization input and callback contracts.",
+      "Typed public E2E device registration and signed-prekey bundle verification adapter.",
+      "Added runtime manifest entries, typecheck coverage and device repository regression tests."
+    ],
+    "security": "No protocol algorithm, key derivation, private key persistence, database schema, RPC name or wire format changed. Existing fail-closed behavior is preserved; device repository only publishes public key material.",
+    "validation": "Awaiting fresh GitHub Actions for generated runtime parity, TypeScript checks, E2E scope regression and full suite."
   }
 }
