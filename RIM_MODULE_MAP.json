@@ -1880,7 +1880,7 @@
     ],
     "integration": "RIM Auth browser entrypoint / RIM Studio MCP OAuth handoff",
     "compatibility": "Replaces the JavaScript implementation plus declaration-only companion with a typed TypeScript source and generated JavaScript runtime. Preserves the fixed decision endpoint, PKCE S256 request validation, requested scope handling, in-memory/sessionStorage fallback, consent UI and Authorization-header token transport.",
-    "security_change": "Final redirect now requires exactly one state matching the request and exactly one non-empty code or error; duplicate or contradictory OAuth response parameters are rejected.",
+    "security_change": "Final redirect requires exactly one state matching the request and exactly one non-empty code or error; duplicate, empty or contradictory response fields are rejected. PKCE S256 challenges are restricted to the canonical 43-character base64url SHA-256 form.",
     "validation": "Pending PR CI: pinned TypeScript compiler, committed runtime parity, generated runtime tests, MCP OAuth browser regression, full unit/build/security suite. No SQL or deployment changes.",
     "adr": "docs/adr/ADR-0006-mcp-oauth-redirect-validation.md"
   }
