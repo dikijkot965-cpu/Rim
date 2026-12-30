@@ -211,4 +211,3 @@ class E2EScopeRepository {
 export {
   E2EScopeRepository
 };
-
