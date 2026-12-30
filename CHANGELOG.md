@@ -1,3 +1,5 @@
+- Replaced source-comment assertions in direct-chat E2E guards with checks for the actual membership/device-readiness contract, so runtime generation does not depend on explanatory comments.
+
 ## E2E scope authorization hardening — 2026-12-30
 
 - Fixed scope authorization trusting caller-supplied group/channel privacy flags: E2E eligibility is now re-evaluated from persisted Supabase privacy state.
