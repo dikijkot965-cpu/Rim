@@ -36,6 +36,10 @@ class E2EScopeRepository {
       return Err(result.error);
     }
     if (!result.data) return Err(new Error("\u041F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430."));
+    if (scope.type !== "private_channel" && result.data.type !== scope.type) {
+      return Err(new Error("\u0422\u0438\u043F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438 \u043D\u0435 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0435\u0442 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043D\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u044C\u044E. \u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 E2E \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430."));
+    }
+    scope = normalizeE2EScope({ ...scopeInput, ...result.data, type: scope.type, id: scope.id });
     const mode = result.data.e2e_mode;
     if (!scope.eligible) {
       if (mode === "off") {
