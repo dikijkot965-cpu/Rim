@@ -317,7 +317,8 @@
       "supabase/migrations/20261227062847_rim_market_completion_v1.sql",
       "supabase/migrations/20261227062849_rim_market_shipment_tracking_v1.sql",
       "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql",
-      "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql"
+      "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
+      "supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -421,14 +422,14 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 225,
-      "repository_sources": 227,
+      "repository_sources": 228,
       "exact_matches": 225,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 2,
+      "unregistered_local_versions": 3,
       "db_push_allowed": false,
       "latest_version": "20261227063022",
-      "pending_local_versions": 2
+      "pending_local_versions": 3
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1179,14 +1180,14 @@
   },
   "production_migration_ledger": {
     "applied": 225,
-    "repository_sources": 227,
+    "repository_sources": 228,
     "exact_matches": 225,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 2,
+    "unregistered_local_versions": 3,
     "db_push_allowed": false,
     "latest_version": "20261227063022",
-    "pending_local_versions": 2
+    "pending_local_versions": 3
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and the integrated Exchanges workspace. RIM Market v1 now has a dedicated Tools entry, moderated catalogue, internal-Ledger escrow checkout, seller inventory/dashboard, verified-purchase reviews, order lifecycle, disputes and seller-provided shipment tracking. External payments, carrier verification and multi-item carts remain future work. The RIM Market production schema is now applied; its public catalogue is empty until approved sellers publish real listings.",
@@ -1851,5 +1852,30 @@
     "validation": "Pull request pending; GitHub Actions required before merge.",
     "typecheck": "tests/types/channel-posts-search-read-model.typecheck.ts",
     "adr": "docs/adr/ADR-2026-12-30-channel-posts-search-read-typescript.md"
+  },
+  "iteration_283": {
+    "status": "pull_request_open",
+    "typescript_sources": [
+      "src/infrastructure/supabase/message-repository.ts",
+      "src/application/message-list-renderer.ts",
+      "src/application/message-timeline-controller.ts",
+      "src/application/forward-message-service.ts"
+    ],
+    "runtime": [
+      "src/infrastructure/supabase/message-repository.js",
+      "src/application/message-list-renderer.js",
+      "src/application/message-timeline-controller.js",
+      "src/application/forward-message-service.js"
+    ],
+    "migration": "supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql",
+    "tests": [
+      "tests/message-repository.test.js",
+      "tests/message-list-renderer.test.js",
+      "tests/message-timeline-controller.test.js",
+      "tests/forward-message-service.test.js",
+      "tests/chat-message-soft-delete-migration.test.js"
+    ],
+    "compatibility": "Prevents client mutation of message identity, routing, timestamps and forwarding provenance; changes user deletion to a tombstone UPDATE so conversation-filtered Realtime can deliver it; paginates reconnect catch-up; keeps forwarding rollback compatible with soft deletion.",
+    "validation": "PR #254 open. Full CI and isolated PostgreSQL migration replay required. Production migration intentionally remains pending and db push remains blocked."
   }
 }
