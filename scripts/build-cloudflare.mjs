@@ -202,7 +202,7 @@ const securityHeaders = [
   '/assets/js/e2e/*.wasm',
   '  Content-Type: application/wasm',
   ''
-].join('\\n');
+].join('\n');
 fs.writeFileSync(path.join(output, '_headers'), securityHeaders);
 fs.writeFileSync(path.join(pagesOutput, '_headers'), securityHeaders);
 
