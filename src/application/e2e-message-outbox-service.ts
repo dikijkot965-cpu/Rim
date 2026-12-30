@@ -87,9 +87,9 @@ export class E2EMessageOutboxService {
   }
   #userId(): string { return String(this.getUser?.()?.id || ''); }
   #online(): boolean { return this.windowRef?.navigator?.onLine !== false; }
-  async enqueueText({ conversationId, body, scopeType, scopeEpoch, replyToMessageId = null, clientMessageId: requestedClientMessageId = null }: {
+  async enqueueText({ conversationId, body, scopeType, scopeEpoch, replyToMessageId = null, clientMessageId: requestedClientMessageId = null, clientCreatedAt = null }: {
     conversationId?: unknown; body?: unknown; scopeType?: unknown; scopeEpoch?: unknown;
-    replyToMessageId?: string | null; clientMessageId?: string | null;
+    replyToMessageId?: string | null; clientMessageId?: string | null; clientCreatedAt?: number | null;
   }): Promise<E2EOutboxResult<unknown>> {
     const userId = this.#userId();
     let id: string; let type: string; let epoch: number; let text: string;
@@ -106,10 +106,12 @@ export class E2EMessageOutboxService {
       catch (error) { return err(error); }
       if (!/^[A-Za-z0-9_-]{1,90}$/.test(clientMessageId)) return err(new Error('Некорректный ID E2E-сообщения.'));
       const messageId = `${userId}:${clientMessageId}`;
+      const requestedTimestamp = Number(clientCreatedAt);
+      const timestamp = Number.isSafeInteger(requestedTimestamp) && requestedTimestamp > 0 ? requestedTimestamp : Date.now();
       const queued = await this.store.putPendingOutgoing({
         messageId, clientMessageId, conversationId: id, body: text, senderId: userId, recipientId: '',
         direction: 'outgoing', scopeType: type as E2EScopeType, scopeEpoch: epoch,
-        replyTo: replyToMessageId, timestamp: Date.now()
+        replyTo: replyToMessageId, timestamp
       }, { expectedUserId: userId });
       if (this.#userId() !== userId) return err(new Error('Аккаунт изменился; E2E-сообщение не добавлено в очередь нового аккаунта.'));
       return ok(queued);
