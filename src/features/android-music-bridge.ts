@@ -15,11 +15,11 @@ export interface AndroidMusicSaveInput {
 export interface AndroidMusicBridgeClient {
   hasAudioPermission(): Promise<boolean>;
   requestAudioPermission(): Promise<unknown>;
-  listAudio?(): Promise<unknown>;
+  listAudio(): Promise<unknown>;
   saveAudio(input: AndroidMusicSaveInput): Promise<unknown>;
 }
 interface CapacitorMusicPlugin {
-  listAudio(): Promise<unknown>;
+  listAudio?(): Promise<unknown>;
   hasAudioPermission?(): Promise<unknown>;
   requestAudioPermission?(): Promise<unknown>;
   saveAudio?(input: AndroidMusicSaveInput): Promise<unknown>;
