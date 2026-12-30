@@ -1875,7 +1875,7 @@
       "tests/forward-message-service.test.js",
       "tests/chat-message-soft-delete-migration.test.js"
     ],
-    "compatibility": "Prevents client mutation of message identity, routing, timestamps and forwarding provenance; changes user deletion to a Realtime-compatible tombstone UPDATE, clears attachment metadata, paginates reconnect catch-up, enforces a serialized per-user 12-message/10-second server limit, and keeps forwarding rollback compatible with soft deletion.",
+    "compatibility": "Prevents client mutation of message identity, routing, timestamps and forwarding provenance; changes user deletion to a Realtime-compatible tombstone UPDATE, clears attachment metadata, paginates reconnect catch-up, enforces a serialized per-user 12-message/10-second server limit, preserves forwarding rollback, and reports single-member E2E groups as not ready until at least two members have active devices.",
     "validation": "PR #260 open. Full CI and isolated PostgreSQL migration replay required. Production migration intentionally remains pending and db push remains blocked."
   }
 }
