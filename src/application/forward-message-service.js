@@ -150,6 +150,7 @@ class ForwardMessageService {
     return this.exclusive(`forward:${messageId}:${conversationId}`, async () => {
       const source = (this.getMessages?.() || []).find((row) => String(row.id) === String(messageId));
       if (!source) return Err(new Error("\u0418\u0441\u0445\u043E\u0434\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E."));
+      if (source.deleted_at) return Err(new Error("\\u0423\\u0434\\u0430\\u043B\\u0451\\u043D\\u043D\\u043E\\u0435 \\u0441\\u043E\\u043E\\u0431\\u0449\\u0435\\u043D\\u0438\\u0435 \\u043D\\u0435\\u043B\\u044C\\u0437\\u044F \\u043F\\u0435\\u0440\\u0435\\u0441\\u043B\\u0430\\u0442\\u044C."));
       if (!this.client) return Err(new Error("\u0421\u0435\u0440\u0432\u0438\u0441 \u043F\u0435\u0440\u0435\u0441\u044B\u043B\u043A\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D."));
       const sourceConversation = this.getActiveConversation?.();
       if (!sourceConversation?.id || source.conversation_id != null && String(source.conversation_id) !== String(sourceConversation.id)) {
