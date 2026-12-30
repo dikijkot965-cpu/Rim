@@ -865,3 +865,14 @@ test('sticker send is cancelled when the authenticated account changes during E2
   assert.match(result.error.message, /Аккаунт изменился во время подготовки отправки/);
   assert.equal(state.inserted.length, 0);
 });
+
+
+test('message deletion reports deferred storage cleanup without undoing the tombstone', async () => {
+  const { service, state } = fixture({
+    remove: async id => Ok({ id, deleted_at: '2026-12-30T10:00:00Z', storageCleanupPending: true })
+  });
+  const result = await service.remove('m1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(state.notices, ['Сообщение удалено, но часть файлов ещё очищается.']);
+  assert.equal(state.reloads, 1);
+});
