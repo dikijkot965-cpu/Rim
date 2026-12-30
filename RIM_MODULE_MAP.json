@@ -217,7 +217,8 @@
       "src/security/e2e/signal-group-state-store.js",
       "src/security/e2e/signal-protocol-runtime.js",
       "src/security/e2e/supabase-e2e-device-link-client.js",
-      "src/security/e2e/supabase-signal-relay.js"
+      "src/security/e2e/supabase-signal-relay.js",
+      "src/security/e2e/crypto-engine.d.ts"
     ],
     "tests": [
       "tests/android-native-host.test.js",
@@ -1908,7 +1909,8 @@
       "Typed E2E scope normalization, readiness evaluation and encrypted-envelope guard.",
       "Typed Supabase E2E scope repository with explicit authorization input and callback contracts.",
       "Typed public E2E device registration and signed-prekey bundle verification adapter.",
-      "Added runtime manifest entries, typecheck coverage and device repository regression tests."
+      "Added runtime manifest entries, typecheck coverage and device repository regression tests.",
+      "Added a declaration boundary for the existing JavaScript crypto engine so TypeScript consumers can type its signed-prekey verification API without changing cryptographic runtime code."
     ],
     "security": "No protocol algorithm, key derivation, private key persistence, database schema, RPC name or wire format changed. Existing fail-closed behavior is preserved; device repository only publishes public key material.",
     "validation": "Awaiting fresh GitHub Actions for generated runtime parity, TypeScript checks, E2E scope regression and full suite."
