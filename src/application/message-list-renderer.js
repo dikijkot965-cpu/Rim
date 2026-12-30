@@ -52,20 +52,21 @@ function buildMessageArticleHtml(message, {
   const mine = message._rimOutboxPending || String(message.sender_id) === String(currentUserId);
   const profile = profiles[String(message.sender_id)] || { id: message.sender_id };
   const author = escapeHtml(profile.display_name || profile.username || "\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C");
-  const reply = message.reply_to_message_id == null ? null : messageById instanceof Map ? messageById.get(String(message.reply_to_message_id)) : messages.find((row) => String(row.id) === String(message.reply_to_message_id));
-  const body = renderMentionsHtml(message.body || "");
+  const deleted = Boolean(message.deleted_at);
+  const reply = deleted || message.reply_to_message_id == null ? null : messageById instanceof Map ? messageById.get(String(message.reply_to_message_id)) : messages.find((row) => String(row.id) === String(message.reply_to_message_id));
+  const body = deleted ? '<span class="message-deleted">\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E</span>' : renderMentionsHtml(message.body || "");
   const id = escapeHtml(message.id);
-  const image = imageUrls[message.id] || imageUrls[String(message.id)];
+  const image = deleted ? null : imageUrls[message.id] || imageUrls[String(message.id)];
   const e2eOutboxHint = message._rimE2EOutboxPending ? '<span class="rim-e2e-outbox-status" role="status"> \xB7 \u043E\u0436\u0438\u0434\u0430\u0435\u0442 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438</span>' : message._rimE2EOutboxFailed ? `<span class="rim-e2e-outbox-status" role="status" title="${escapeHtml(message.lastDeliveryError || "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C E2E-\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435")}"> \xB7 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E <button type="button" class="rim-e2e-outbox-retry" data-rim-e2e-outbox-retry="${id}">\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C</button></span>` : "";
-  return `<article class="message ${mine ? "mine" : ""}" data-id="${id}" data-rim-msg="1"${message._rimPending ? ' data-rim-pending="true"' : ""}${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ""}>
+  return `<article class="message ${mine ? "mine" : ""}" data-id="${id}" data-rim-msg="1"${deleted ? ' data-rim-deleted="true"' : ""}${message._rimPending ? ' data-rim-pending="true"' : ""}${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ""}>
     ${!mine ? `<div class="message-author">${author}</div>` : ""}
     ${reply ? `<div class="reply-preview">\u041E\u0442\u0432\u0435\u0442 \u043D\u0430: ${escapeHtml(reply.body || "\u0412\u043B\u043E\u0436\u0435\u043D\u0438\u0435")}</div>` : ""}
     <div class="message-body">${body}</div>
-    ${message._rimE2EMedia ? `<button type="button" class="rim-e2e-media-download" data-rim-e2e-media-id="${id}">${String(message._rimE2EMedia.mimeType || "").startsWith("image/") ? "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435" : String(message._rimE2EMedia.mimeType || "").startsWith("audio/") ? "\u041F\u0440\u043E\u0441\u043B\u0443\u0448\u0430\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0435 \u0430\u0443\u0434\u0438\u043E" : "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0435 \u0432\u043B\u043E\u0436\u0435\u043D\u0438\u0435"}</button>` : ""}
-    ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044F\u2026</span>` : ""}
-    ${message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ""}
+    ${!deleted && message._rimE2EMedia ? `<button type="button" class="rim-e2e-media-download" data-rim-e2e-media-id="${id}">${String(message._rimE2EMedia.mimeType || "").startsWith("image/") ? "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435" : String(message._rimE2EMedia.mimeType || "").startsWith("audio/") ? "\u041F\u0440\u043E\u0441\u043B\u0443\u0448\u0430\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0435 \u0430\u0443\u0434\u0438\u043E" : "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u043E\u0435 \u0432\u043B\u043E\u0436\u0435\u043D\u0438\u0435"}</button>` : ""}
+    ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : !deleted && message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044F\u2026</span>` : ""}
+    ${!deleted && message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ""}
     <div class="message-meta">
-      ${message.edited_at ? "\u0438\u0437\u043C. \xB7 " : ""}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${message._rimPending ? ' <span class="rim-message-pending" role="status">\u25CC \u041E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442\u0441\u044F</span>' : ""}${e2eOutboxHint}
+      ${!deleted && message.edited_at ? "\u0438\u0437\u043C. \xB7 " : ""}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${message._rimPending ? ' <span class="rim-message-pending" role="status">\u25CC \u041E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442\u0441\u044F</span>' : ""}${e2eOutboxHint}
       ${(() => {
     if (message._rimLocalOnly || message._rimPending || !shouldShowDeliveryTicks(message, currentUserId)) return "";
     const d = resolveDeliveryStatus(message, { peerReadAt, receiptsEnabled });
@@ -583,6 +584,7 @@ class MessageListRenderer {
       message?.created_at,
       message?.clientCreatedAt,
       message?.edited_at,
+      message?.deleted_at,
       message?.image_path,
       message?.sticker_id,
       message?.forwarded_from_user_id,
