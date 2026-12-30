@@ -25,6 +25,7 @@ The Supabase client remains an explicitly dynamic boundary until generated datab
 - Pending scopes remain quarantined from plaintext writes.
 - Incoming messages continue to require recipient binding, current membership, active E2E scope, and matching scope epoch.
 - Signed prekeys must be verified before a claimed bundle is returned.
+- E2E diagnostics metadata is allow-listed, bounded and excludes plaintext, ciphertext, private keys, tokens and QR material.
 - E2E eligibility is re-derived from persisted Supabase privacy flags; caller-provided type/privacy values cannot authorize a different scope.
 
 ## Verification
