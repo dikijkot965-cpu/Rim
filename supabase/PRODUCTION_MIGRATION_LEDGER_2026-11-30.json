@@ -8,7 +8,7 @@
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "Two local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge) and 20261227183000 (channel daily analytics). Do not use supabase db push until both workstreams are independently reviewed, replayed and reconciled with production. A third local-only migration (20261230113000) hardens chat_messages mutations and introduces Realtime tombstones; it remains unapplied pending isolated replay and negative security tests. The pending chat-message migration also adds attachment cleanup and a serialized 12-per-10-second per-conversation server-side send limit. The pending chat-message migration also fixes E2E readiness reporting for single-member private groups without weakening fail-closed encryption.",
+  "db_push_block_reason": "Two local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge) and 20261227183000 (channel daily analytics). Do not use supabase db push until those workstreams are independently reviewed, replayed and reconciled with production. The third local-only migration 20261230113000 hardens chat_messages mutations, Realtime tombstones, attachment cleanup, per-conversation rate limiting and E2E readiness. Its isolated PostgreSQL 17 replay and negative security tests pass; it remains unapplied pending a separate production migration review and approval. No production database schema or deployment was changed by this PR.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -1408,7 +1408,7 @@
       "name": "rim_chat_message_soft_delete_and_immutable_fields",
       "source_path": "supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql",
       "source_status": "pending",
-      "reason": "Realtime tombstone deletion, attachment-metadata cleanup, server-controlled message timestamps, verified forwarding provenance, serialized per-conversation server-side rate limiting, authenticated column-level mutation privileges and truthful E2E readiness for groups with fewer than two members are implemented locally but not applied to production. Validate on an isolated PostgreSQL/Supabase branch, including E2E and forwarding rollback paths, before production application."
+      "reason": "Realtime tombstones, attachment-metadata cleanup, server-controlled timestamps, verified forwarding provenance, serialized per-conversation rate limiting, authenticated column-level mutation privileges and truthful E2E readiness are implemented locally. The isolated PostgreSQL 17 migration replay and negative security tests pass. The migration has not been applied to production and requires a separate production review and approval."
     }
   ]
 }
