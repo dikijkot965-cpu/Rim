@@ -43,7 +43,7 @@ FOR EACH ROW EXECUTE FUNCTION public.rim_guard_chat_message_update();
 
 
 CREATE OR REPLACE FUNCTION public.rim_guard_chat_message_insert()
-RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public
 AS $function$
 DECLARE
   source_sender uuid;
