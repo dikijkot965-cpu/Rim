@@ -359,4 +359,3 @@ export {
   messageCursor
 };
 
-##[error]Process completed with exit code 1.
