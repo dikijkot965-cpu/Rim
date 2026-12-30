@@ -241,4 +241,10 @@ $function$;
 
 REVOKE UPDATE ON TABLE public.chat_messages FROM PUBLIC, anon, authenticated;
 REVOKE DELETE ON TABLE public.chat_messages FROM PUBLIC, anon, authenticated;
+
+-- Remove the legacy path-only read policy. The explicit message/attachment,
+-- E2E, channel-post and own-file policies below provide narrower access.
+-- This prevents an orphaned upload from remaining readable by every member
+-- of a conversation after its message metadata has been tombstoned.
+DROP POLICY IF EXISTS "Chat members can view images" ON storage.objects;
 GRANT UPDATE (body, deleted_at) ON TABLE public.chat_messages TO authenticated;
