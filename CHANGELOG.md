@@ -1,3 +1,27 @@
+- Promoted the privacy-preserving E2E diagnostics reporter to typed source, with explicit event, status, metadata and persisted-row contracts.
+
+- Completed the music provider layer: Audius, YouTube Music and MusicBrainz catalog implementations now have typed sources and runtime parity entries; temporary declaration shims were retired.
+
+## Music feature TypeScript migration — 2026-12-30
+
+- Added typed contracts for the Android native music bridge, provider registry and media conversion adapter.
+- Preserved request correlation, provider deduplication, first-page search behavior, HTTPS-only conversion endpoints, credential omission and file-size limits.
+- Added Android bridge and provider registry regression tests plus compile-time API coverage.
+
+- Replaced source-comment assertions in direct-chat E2E guards with checks for the actual membership/device-readiness contract, so runtime generation does not depend on explanatory comments.
+
+## E2E scope authorization hardening — 2026-12-30
+
+- Fixed scope authorization trusting caller-supplied group/channel privacy flags: E2E eligibility is now re-evaluated from persisted Supabase privacy state.
+- Rejects a caller-supplied scope type that differs from the stored conversation type before membership/device readiness queries.
+- Added regression coverage for public-group/public-channel flag spoofing and direct/group ID confusion.
+
+## E2E scope and device repositories — 2026-12-30
+
+- Promoted E2E scope normalization/readiness, Supabase scope authorization, and public device/prekey registration to typed TypeScript sources.
+- Preserved fail-closed handling for secret direct chats, pending E2E scopes, stale scope epochs, membership revocation, and invalid signed prekeys.
+- Added compile-time contract coverage and focused device repository regression tests; generated JavaScript remains the browser/runtime compatibility surface.
+
 ## Message integrity and per-conversation delivery — 2026-12-30
 
 - Fixed outbox lost updates during concurrent enqueue/flush and classified typed/localized server timeouts as retryable while preserving the original client message ID.

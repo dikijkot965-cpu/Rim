@@ -499,3 +499,45 @@ test('E2E scope repository accepts the legacy isScopeVerified callback alias wit
   assert.equal(repository.isPeerExchangeVerified({ type: 'direct', id: 'd1' }), true);
   assert.equal(repository.isTransportReady({ type: 'direct', id: 'd1' }), false);
 });
+
+test('scope eligibility is derived from persisted type and privacy, not caller flags', async () => {
+  const cases = [
+    {
+      input: { type: 'group', id: 'group-public', is_private: true },
+      row: { id: 'group-public', type: 'group', is_private: false, e2e_mode: 'required', e2e_epoch: 1 },
+      message: /Режим E2E конфликтует/
+    },
+    {
+      input: { type: 'private_channel', id: 'channel-public', is_public: false },
+      row: { id: 'channel-public', is_public: true, e2e_mode: 'required', e2e_epoch: 1 },
+      message: /Режим E2E конфликтует/
+    },
+    {
+      input: { type: 'direct', id: 'group-id' },
+      row: { id: 'group-id', type: 'group', is_private: true, is_secret: false, e2e_mode: 'off', e2e_epoch: 0 },
+      message: /Тип переписки не совпадает/
+    }
+  ];
+  for (const item of cases) {
+    let membershipReads = 0;
+    const client = {
+      from(table) {
+        const query = {
+          select() { return query; },
+          eq() { return query; },
+          maybeSingle: async () => ({ data: item.row, error: null }),
+          then(resolve, reject) {
+            membershipReads += 1;
+            return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+          }
+        };
+        return query;
+      },
+      rpc: async () => { throw new Error('ineligible scope must not query device readiness'); }
+    };
+    const result = await new E2EScopeRepository(client).getScope(item.input, 'user-1');
+    assert.equal(result.ok, false);
+    assert.match(result.error.message, item.message);
+    assert.equal(membershipReads, 0);
+  }
+});

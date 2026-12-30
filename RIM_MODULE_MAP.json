@@ -1899,5 +1899,33 @@
     "documentation": [
       "docs/adr/ADR-2026-12-30-message-integrity-and-realtime-tombstones.md"
     ]
+  },
+  "iteration_286": {
+    "status": "implementation_pending_ci",
+    "title": "E2E scope and device repositories TypeScript migration",
+    "branch": "migration/typescript-e2e-repositories-20261230",
+    "changes": [
+      "Typed E2E scope normalization, readiness evaluation and encrypted-envelope guard.",
+      "Typed Supabase E2E scope repository with explicit authorization input and callback contracts.",
+      "Typed public E2E device registration and signed-prekey bundle verification adapter.",
+      "Added runtime manifest entries, typecheck coverage and device repository regression tests.",
+      "Added a declaration boundary for the existing JavaScript crypto engine so TypeScript consumers can type its signed-prekey verification API without changing cryptographic runtime code.",
+      "Hardened E2E scope authorization: verify stored conversation type and re-evaluate group/channel privacy from Supabase instead of trusting caller-supplied flags.",
+      "Promoted the privacy-preserving E2E diagnostics reporter to TypeScript, including bounded metadata and asynchronous flush contracts."
+    ],
+    "security": "No cryptographic algorithm or wire format changed. In addition to preserving fail-closed behavior, the repository now rejects type mismatches and privacy flags that disagree with the persisted Supabase record before querying membership or device readiness.",
+    "validation": "Awaiting fresh GitHub Actions for generated runtime parity, TypeScript checks, E2E scope regression and full suite."
+  },
+  "iteration_287": {
+    "status": "implementation_pending_ci",
+    "title": "Music feature adapters TypeScript migration",
+    "changes": [
+      "Typed Android native music bridge transport, request correlation and client API.",
+      "Typed music provider registry search, metadata and Audius URL contracts.",
+      "Typed media conversion request, file and response boundary with explicit HTTPS endpoint policy.",
+      "Added Android bridge lifecycle tests, provider registry tests and TypeScript contract coverage.",
+      "Promoted Audius, YouTube Music and MusicBrainz catalog implementations to typed sources, replacing temporary declaration-only boundaries."
+    ],
+    "security": "No provider endpoint, native bridge method, media conversion API path or permission semantics changed. Existing 25 MiB upload cap, 64 MiB response cap, credential omission and HTTPS restriction are preserved."
   }
 }

@@ -10,6 +10,16 @@ const checkOnly = process.argv.includes('--check');
 
 const modules = [
   ['src/security/e2e/e2e-timeline-adapter.ts', 'src/security/e2e/e2e-timeline-adapter.js'],
+  ['src/security/e2e/scope-policy.ts', 'src/security/e2e/scope-policy.js'],
+  ['src/security/e2e/e2e-diagnostics-reporter.ts', 'src/security/e2e/e2e-diagnostics-reporter.js'],
+  ['src/infrastructure/supabase/e2e-scope-repository.ts', 'src/infrastructure/supabase/e2e-scope-repository.js'],
+  ['src/infrastructure/supabase/e2e-device-repository.ts', 'src/infrastructure/supabase/e2e-device-repository.js'],
+  ['src/features/android-music-bridge.ts', 'src/features/android-music-bridge.js'],
+  ['src/features/music-provider-registry.ts', 'src/features/music-provider-registry.js'],
+  ['src/features/music-media-converter.ts', 'src/features/music-media-converter.js'],
+  ['src/features/audius-catalog.ts', 'src/features/audius-catalog.js'],
+  ['src/features/youtube-music-catalog.ts', 'src/features/youtube-music-catalog.js'],
+  ['src/features/musicbrainz-metadata-catalog.ts', 'src/features/musicbrainz-metadata-catalog.js'],
   ['src/application/rim-mcp-oauth-bridge.ts', 'src/application/rim-mcp-oauth-bridge.js'],
   ['src/core/container.ts', 'src/core/container.js'],
   ['src/core/errors.ts', 'src/core/errors.js'],
@@ -201,7 +211,13 @@ for (const [sourcePath, outputPath] of modules) {
     if (current !== javascript) {
       failed = true;
       console.error(`Generated JavaScript is stale: ${outputPath} (run npm run sync:typescript)`);
-      if (process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT === '1') console.error(javascript);
+      if (process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT === '1') {
+        let firstDifference = 0;
+        while (firstDifference < Math.min(current.length, javascript.length) &&
+          current.charCodeAt(firstDifference) === javascript.charCodeAt(firstDifference)) firstDifference += 1;
+        console.error(`[typescript-runtime] parity diagnostic ${outputPath}: current=${current.length}, generated=${javascript.length}, firstDifference=${firstDifference}, currentCode=${current.charCodeAt(firstDifference)}, generatedCode=${javascript.charCodeAt(firstDifference)}`);
+        console.error(javascript);
+      }
     }
   } else {
     fs.writeFileSync(destination, javascript);

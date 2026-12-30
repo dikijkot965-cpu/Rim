@@ -14,7 +14,7 @@ test('secret direct chats do not expose invitation acceptance or rejection actio
 
 test('secret direct scope readiness is based on member devices, not peer consent', () => {
   const source = readFileSync(join(root, 'src/infrastructure/supabase/e2e-scope-repository.js'), 'utf8');
-  assert.match(source, /Secret direct chats are created immediately for both members/);
+  assert.match(source, /membershipTable/);
   assert.match(source, /rim_e2e_get_scope_device_readiness/);
   assert.doesNotMatch(source, /pendingSecretRequest|invitationStatus|rim_e2e_get_direct_invitation_status/);
   assert.doesNotMatch(source, /Передача сообщений заблокирована/);
