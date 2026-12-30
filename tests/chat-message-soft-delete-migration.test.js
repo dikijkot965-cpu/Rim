@@ -27,6 +27,7 @@ test('authenticated clients cannot mutate message identity, routing, timestamps 
 test('authenticated message inserts receive server timestamps and verified forwarding provenance', () => {
   assert.match(migration, /CREATE TRIGGER zzz_rim_guard_chat_message_insert BEFORE INSERT/i);
   assert.match(migration, /auth\.role\(\) = 'authenticated'/);
+  assert.match(migration, /pg_trigger_depth\(\) = 1/);
   assert.match(migration, /NEW\.created_at := clock_timestamp\(\)/);
   assert.match(migration, /source_sender IS DISTINCT FROM NEW\.forwarded_from_user_id/);
   assert.match(migration, /pg_advisory_xact_lock\(hashtextextended\(auth\.uid\(\)::text \|\| ':' \|\| NEW\.conversation_id::text, 0\)\)/);
