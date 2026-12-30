@@ -80,7 +80,7 @@ async function signPostMedia(client: ChannelFeedClient, posts: ChannelFeedPost[]
   const paths = [...new Set((posts || []).flatMap(post => [
     post?.image_path,
     ...(Array.isArray(post?.media_items) ? post.media_items.map(item => item?.path) : [])
-  ]).filter(path => typeof path === 'string' && path.length > 0))];
+  ]).filter((path): path is string => typeof path === 'string' && path.length > 0))];
   const signedByPath = new Map<string, string>();
   const batches: string[][] = [];
   for (let offset = 0; offset < paths.length; offset += 100) batches.push(paths.slice(offset, offset + 100));
@@ -175,7 +175,7 @@ export class ChannelFeedRepository {
         .limit(5)),
       channel.avatar_path
         ? Promise.resolve()
-          .then(() => this.client.storage.from('avatars').createSignedUrl(channel.avatar_path, 1800))
+          .then(() => this.client.storage.from('avatars').createSignedUrl(channel.avatar_path as string, 1800))
           .catch(() => ({ data: null, error: null }))
         : Promise.resolve({ data: null, error: null }),
       safeOptionalQuery(() => this.client.from('channel_members').select('user_id', { count: 'exact', head: true }).eq('channel_id', channelId)),
@@ -303,7 +303,7 @@ export class ChannelFeedRepository {
   }
 
   async searchPosts(channelId: string, query: string, { limit = 50 }: { limit?: number } = {}) {
-    return searchChannelPosts(this.client, channelId, query, limit, posts => signPostMedia(this.client, posts));
+    return searchChannelPosts(this.client, channelId, query, limit, posts => signPostMedia(this.client, posts as ChannelFeedPost[]));
   }
 
   async getChannelAssets(channelId: string, { limit = 60 }: { limit?: number } = {}) {
