@@ -1,3 +1,10 @@
+## Channel feed repository TypeScript ownership — 2026-12-30
+
+- Added a typed source boundary for channel shell reads, signed media, channel assets, scheduling, moderation/audit reads and existing server-authorized mutations.
+- Preserved the existing generated JavaScript runtime path and registered the TypeScript source in the runtime manifest.
+- Added a compile-time contract covering the repository's public methods and input shapes.
+- No SQL schema, RLS policy, RPC name or production configuration was changed.
+
 ## Channel post search and pagination TypeScript boundary — 2026-12-30
 
 - Extracted channel post search and older-post cursor reads into a typed TypeScript module with generated ESM runtime.

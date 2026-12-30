@@ -1840,7 +1840,7 @@
     "merge_commit": "c9fec872f5787b4de8f0ddfe367aa74f7f0ff3db"
   },
   "iteration_282": {
-    "status": "pull_request_open",
+    "status": "merged_main",
     "typescript_source": "src/infrastructure/supabase/channel-posts-search-read-model.ts",
     "runtime": "src/infrastructure/supabase/channel-posts-search-read-model.js",
     "integration": "src/infrastructure/supabase/channel-feed-repository.js",
@@ -1848,8 +1848,23 @@
       "tests/channel-feed-repository.test.js"
     ],
     "compatibility": "Extracted channel post search and older-post cursor reads into a typed boundary. Preserves search escaping, cursor validation, stable timestamp/id ordering, result limits and signed-media hydration; query and signing failures return Result errors.",
-    "validation": "Pull request pending; GitHub Actions required before merge.",
+    "validation": "PR #250 merged into main at 19078f61dfb146173e4efdc341b76c20d781bf49 on 2026-12-29. The corresponding RIM TypeScript migration, runtime compatibility and outbox workflow completed successfully (run 52603604129).",
     "typecheck": "tests/types/channel-posts-search-read-model.typecheck.ts",
-    "adr": "docs/adr/ADR-2026-12-30-channel-posts-search-read-typescript.md"
+    "adr": "docs/adr/ADR-2026-12-30-channel-posts-search-read-typescript.md",
+    "merge_commit": "19078f61dfb146173e4efdc341b76c20d781bf49"
+  },
+  "iteration_283": {
+    "status": "pull_request_pending",
+    "typescript_source": "src/infrastructure/supabase/channel-feed-repository.ts",
+    "runtime": "src/infrastructure/supabase/channel-feed-repository.js",
+    "integration": "src/application/channel-feed-controller.js",
+    "tests": [
+      "tests/channel-feed-repository.test.js",
+      "tests/types/channel-feed-repository.typecheck.ts"
+    ],
+    "compatibility": "Moves the channel feed orchestration boundary to typed TypeScript while retaining the existing generated JavaScript runtime path, read-model adapters, query ordering, signed-media behavior and RPC contracts. No SQL or RLS changes.",
+    "validation": "Pending PR CI. Do not merge until TypeScript, generated-runtime parity, channel-feed regression and full required checks pass.",
+    "typecheck": "tests/types/channel-feed-repository.typecheck.ts",
+    "adr": "docs/adr/ADR-2026-12-30-channel-feed-repository-typescript.md"
   }
 }
