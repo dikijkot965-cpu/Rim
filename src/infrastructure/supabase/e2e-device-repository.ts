@@ -2,15 +2,15 @@ import { RimE2ECryptoEngine } from '../../security/e2e/crypto-engine.js';
 
 export interface E2EDevicePreKey {
   keyId: string | number;
-  publicKey: string;
+  publicKey: JsonWebKey;
 }
 export interface E2EDeviceSignedPreKey extends E2EDevicePreKey {
   signature: string;
 }
 export interface E2EDeviceIdentity {
   deviceId: string;
-  publicKey: string;
-  signPublicKey: string;
+  publicKey: JsonWebKey;
+  signPublicKey: JsonWebKey;
   fingerprint: string;
   signedPrekey: E2EDeviceSignedPreKey;
   oneTimePrekeys?: E2EDevicePreKey[];
