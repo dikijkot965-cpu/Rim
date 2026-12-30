@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bindFeaturesSurface } from '../src/composition/features-surface.js';
+
+function fakeNode() {
+  return {
+    style: {},
+    classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
+    dataset: {},
+    value: '',
+    hidden: false,
+    paused: true,
+    addEventListener() {},
+    setAttribute() {},
+    removeAttribute() {},
+    append() {},
+    appendChild() {},
+    replaceChildren() {},
+    querySelector: () => fakeNode(),
+    querySelectorAll: () => [],
+    contains: () => false
+  };
+}
+
+function fakeDocument() {
+  const musicSection = fakeNode();
+  return {
+    createElement: () => fakeNode(),
+    getElementById: id => id === 'musicSection' ? musicSection : null,
+    body: { append() {} }
+  };
+}
+
+test('features surface restores its prior browser routes on teardown', () => {
+  const prior = {
+    loadMusic: () => 'prior-load',
+    rimOpenMusic: () => 'prior-open',
+    uploadMusic: () => 'prior-upload',
+    rimOpenWriter: () => 'prior-writer',
+    rimSaveDocument: () => 'prior-save',
+    rimNewDocument: () => 'prior-new',
+    rimSelectDocument: () => 'prior-select',
+    rimWriterBack: () => 'prior-back',
+    openFavorites: () => 'prior-favorites',
+    rimSaveMessageToFavorites: () => 'prior-message',
+    __RIM_FEATURES_SURFACE_OWNED: false
+  };
+  const windowRef = { ...prior };
+  const cleanups = [];
+
+  const surface = bindFeaturesSurface({
+    client: {},
+    getUser: () => ({ id: 'user-1' }),
+    getMessages: () => [],
+    documentRef: fakeDocument(),
+    windowRef,
+    lifecycle: { add: cleanup => cleanups.push(cleanup) },
+    logger: { info() {} }
+  });
+
+  assert.ok(surface.writer);
+  assert.ok(surface.favorites);
+  assert.ok(surface.music);
+  assert.equal(cleanups.length, 1);
+  assert.notEqual(windowRef.loadMusic, prior.loadMusic);
+  assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, true);
+
+  cleanups[0]();
+  for (const key of Object.keys(prior)) assert.equal(windowRef[key], prior[key], key);
+});
+
+test('features surface teardown does not overwrite a route installed by a later owner', () => {
+  const windowRef = {};
+  const cleanups = [];
+  bindFeaturesSurface({
+    client: {},
+    getUser: () => ({ id: 'user-1' }),
+    getMessages: () => [],
+    documentRef: fakeDocument(),
+    windowRef,
+    lifecycle: { add: cleanup => cleanups.push(cleanup) },
+    logger: { info() {} }
+  });
+
+  const laterOwner = () => 'later-owner';
+  windowRef.loadMusic = laterOwner;
+  cleanups[0]();
+  assert.equal(windowRef.loadMusic, laterOwner);
+  assert.equal(windowRef.rimOpenMusic, undefined);
+  assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, undefined);
+});
