@@ -83,7 +83,7 @@ function validateRequest(parsed: unknown): OAuthRequest {
   }
   if (request.scope !== undefined && typeof request.scope !== 'string') throw new Error('Некорректные разрешения MCP.');
   const rawScope = request.scope === undefined ? 'studio:read' : request.scope as string;
-  const scopes = rawScope.split(/\\s+/).filter(Boolean);
+  const scopes = rawScope.split(/\s+/).filter(Boolean);
   if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope as OAuthScope))) {
     throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
   }
