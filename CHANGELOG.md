@@ -4,6 +4,7 @@
 - Typed the user/message identity, browser route, logger, lifecycle and conversation-list activity ports.
 - Preserved the existing generated JavaScript ESM import path, browser-global names, DOM ownership and feature-module responsibilities.
 - Added compile-time API coverage and registered the source/runtime pair for deterministic generation.
+- Fixed stale browser-global ownership on teardown: routes are restored only while still owned by this composition instance, so later owners are not overwritten.
 - No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes.
 
 - Promoted the privacy-preserving E2E diagnostics reporter to typed source, with explicit event, status, metadata and persisted-row contracts.
