@@ -15,7 +15,7 @@ interface OAuthSession {
   readonly access_token?: string | null;
 }
 interface OAuthAuth {
-  getSession(): Promise<{ data?: { session?: OAuthSession | null } }>;
+  getSession?: () => Promise<{ data?: { session?: OAuthSession | null } }>;
   onAuthStateChange?: (callback: (event: any, session: OAuthSession | null) => void) => {
     data?: { subscription?: { unsubscribe?: () => void } };
   };
@@ -161,7 +161,8 @@ export function installRimMcpOAuthBridge({
   fetchRef = null,
   logger = console
 }: RimMcpOAuthOptions = {}): RimMcpOAuthBridge {
-  if (!client?.auth || !windowRef || !documentRef) return { active: false, onAuthenticated: async () => false, destroy() {} };
+  const auth = client?.auth;
+  if (!auth || !windowRef || !documentRef) return { active: false, onAuthenticated: async () => false, destroy() {} };
 
   let request: OAuthRequest | null = null;
   let overlay: HTMLDivElement | null = null;
@@ -226,6 +227,8 @@ export function installRimMcpOAuthBridge({
     const status = overlay?.querySelector<HTMLElement>('[data-rim-mcp-status]');
     if (status) status.textContent = approve ? 'Подтверждаем подключение…' : 'Отправляем отказ…';
     try {
+      const activeRequest = request;
+      if (!activeRequest) throw new Error('Запрос авторизации MCP больше не активен.');
       if (!session?.access_token) throw new Error('Сессия RIM не найдена. Выполните вход заново.');
       if (!fetcher) throw new Error('Браузер не поддерживает сетевые запросы.');
       const response = await fetcher(DECISION_URL, {
@@ -236,7 +239,7 @@ export function installRimMcpOAuthBridge({
           accept: 'application/json'
         },
         body: JSON.stringify({
-          ...request,
+          ...activeRequest,
           approve,
           approved_scope: approve ? approvedScopes.join(' ') : ''
         }),
@@ -248,7 +251,7 @@ export function installRimMcpOAuthBridge({
         const message = typeof data.error_description === 'string' ? data.error_description : typeof data.error === 'string' ? data.error : 'Не удалось завершить подключение RIM Studio.';
         throw new Error(message);
       }
-      const safeRedirectUrl = validateAuthorizationRedirect(data.redirectUrl, request);
+      const safeRedirectUrl = validateAuthorizationRedirect(data.redirectUrl, activeRequest);
       try { storage?.removeItem(STORAGE_KEY); } catch (error) {
         logger?.warn?.('[RIM MCP] Could not clear the completed request.', error);
       }
@@ -324,7 +327,8 @@ export function installRimMcpOAuthBridge({
     try {
       let session = providedSession;
       if (!session) {
-        const result = await client.auth.getSession();
+        if (typeof auth.getSession !== 'function') return false;
+        const result = await auth.getSession();
         session = result?.data?.session || null;
       }
       if (!session?.access_token) return false;
@@ -338,7 +342,7 @@ export function installRimMcpOAuthBridge({
 
   let authSubscription: { unsubscribe?: () => void } | null = null;
   try {
-    const subscription = client.auth.onAuthStateChange?.((_event: any, session: OAuthSession | null) => {
+    const subscription = auth.onAuthStateChange?.((_event: any, session: OAuthSession | null) => {
       if (session?.access_token) queueMicrotask(() => { void onAuthenticated(session); });
     });
     authSubscription = subscription?.data?.subscription || null;
