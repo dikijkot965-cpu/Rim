@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql'), 'utf8');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql'), 'utf8');
 
 test('chat message deletion is an UPDATE tombstone visible to conversation Realtime subscriptions', () => {
   assert.match(migration, /ADD COLUMN IF NOT EXISTS deleted_at timestamptz/i);
