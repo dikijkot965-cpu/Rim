@@ -1,3 +1,10 @@
+## Message integrity hardening — 2026-12-30
+
+- Source implementation is in PR #278; the PR verification, TypeScript/runtime compatibility, security regression, financial ledger integration, build package, and PostgreSQL 17 message-integrity migration checks passed.
+- The pending local migration is `20261230113000_rim_chat_message_soft_delete_and_immutable_fields.sql`; it is included in the repository ledger but has not been applied to production.
+- Production Supabase schema and Cloudflare deployment were not changed. Do not run `supabase db push`; the Telegram bridge and channel analytics migrations remain independently pending.
+- The implementation includes per-item outbox persistence, typed timeout retry, per-conversation FIFO sends, Realtime tombstones, paginated catch-up, restricted message mutation grants, server timestamps, forwarding provenance validation, server-side throttling, and fail-closed E2E readiness.
+
 ## Production migration reconciliation — 2026-12-27
 
 - Live Supabase `schema_migrations`: **225 applied migrations**.
