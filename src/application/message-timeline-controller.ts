@@ -550,22 +550,25 @@ export class MessageTimelineController {
     if (cursor) {
       const maxCatchUpPages = 100;
       let page = 0;
+      let exhausted = false;
+      let cursorStalled = false;
       while (page < maxCatchUpPages) {
         const result = await this.repository.getAfter(conversationId, cursor, { limit: this.pageSize });
         if (!isCurrent()) return;
         if (!result.ok) throw result.error;
-        if (!result.value.length) break;
+        if (!result.value.length) { exhausted = true; break; }
         fetched.push(...result.value);
         const nextCursor = messageCursor(result.value.at(-1));
         if (!nextCursor || (nextCursor.id === cursor.id && nextCursor.created_at === cursor.created_at)) {
           this.logger?.warn?.('messages.realtime.catchup.cursor_stalled', { conversationId, cursor });
+          cursorStalled = true;
           break;
         }
         cursor = nextCursor;
         page += 1;
-        if (result.value.length < this.pageSize) break;
+        if (result.value.length < this.pageSize) { exhausted = true; break; }
       }
-      hasMore = page >= maxCatchUpPages;
+      hasMore = cursorStalled || (!exhausted && page >= maxCatchUpPages);
     }
 
     const byId = new Map(currentRows.map(row => [String(row.id), row]));
