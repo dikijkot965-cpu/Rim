@@ -16,7 +16,7 @@ The message audit identified four interacting correctness and security risks: ou
 4. Represent user deletion as a server-stamped tombstone UPDATE. The database clears message body/media metadata, removes attachment metadata, and the sender's client attempts deletion of owned chat-file objects.
 5. Restrict authenticated UPDATE to message body and deleted_at. The database stamps created_at/edited_at, validates forwarding provenance on top-level client INSERT, rejects client mutation of immutable fields, and revokes authenticated physical DELETE. Trusted nested SECURITY DEFINER trigger inserts (for example, bot replies) are allowed at trigger depth greater than one, still receive server timestamps, and do not consume the human sender's rate-limit quota.
 6. Apply a serialized server-side per-user limit of 12 new messages per 10 seconds. Idempotent retries of an already accepted client_message_id do not consume another slot.
-7. Drop the legacy path-only `Chat members can view images` storage policy. Exact message-image, attachment, E2E, channel-post and owner-read policies remain responsible for legitimate access, so deleted/orphaned chat uploads are no longer readable by every conversation member.
+7. Drop the legacy path-only `Chat members can view images` storage policy. Exact message-image, attachment, E2E, channel-post and owner-read policies remain responsible for legitimate access, so supported access is governed by explicit owner-read or message-reference policies rather than folder membership alone.
 8. E2E group activation readiness requires at least two members and an active registered E2E device for every member. A one-member private group remains pending; the system must not silently downgrade it to plaintext or auto-activate it.
 
 ## Consequences
@@ -24,7 +24,7 @@ The message audit identified four interacting correctness and security risks: ou
 - Conversation-filtered Realtime subscriptions can receive deletion tombstones as UPDATE events.
 - Existing legacy outbox arrays are migrated to independent item records on read.
 - Storage object cleanup can fail if the Storage API is unavailable; the user is notified while the message tombstone remains committed. Automatic retry of failed object cleanup is not yet implemented.
-- Existing single-member pending E2E groups remain fail-closed until another member joins and completes device registration. Removing the broad Storage policy leaves only the explicit reference-based and owner/channel policies.
+- Existing single-member pending E2E groups remain fail-closed until another member joins and completes device registration. Removing the redundant Storage policy leaves the explicit reference-based and owner/channel policies.
 - Any trusted SECURITY DEFINER RPC that mutates chat_messages still requires its own authorization audit; column grants do not replace RPC-level checks.
 
 ## Rollout and validation
