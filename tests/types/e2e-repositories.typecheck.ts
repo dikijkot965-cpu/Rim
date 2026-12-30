@@ -1,6 +1,7 @@
 import { E2EDeviceRepository, type E2EDeviceIdentityVault } from '../../src/infrastructure/supabase/e2e-device-repository.ts';
 import { E2EScopeRepository, type E2EScopeRepositoryOptions, type IncomingE2EMessageAuthorizationInput } from '../../src/infrastructure/supabase/e2e-scope-repository.ts';
 import { evaluateE2EReadiness, normalizeE2EScope, type E2EScopeInput, type E2EReadiness } from '../../src/security/e2e/scope-policy.ts';
+import { E2EDiagnosticsReporter, type E2EDiagnosticRecordOptions, type E2EDiagnosticRow } from '../../src/security/e2e/e2e-diagnostics-reporter.ts';
 
 const scope: E2EScopeInput = { type: 'private_channel', id: 'channel-1', is_public: false };
 const readiness: E2EReadiness = evaluateE2EReadiness({ scope, members: [{ user_id: 'u1' }], devices: [{ user_id: 'u1', status: 'active', algorithm_suite: 'OPEN-E2EE-SP1' }], transportReady: true });
@@ -15,3 +16,8 @@ void normalized;
 void options;
 void authorization;
 void vault;
+void E2EDiagnosticsReporter;
+const diagnosticOptions: E2EDiagnosticRecordOptions = { status: 'info', metadata: { phase: 'runtime' } };
+const diagnosticRow = null as unknown as E2EDiagnosticRow;
+void diagnosticOptions;
+void diagnosticRow;
