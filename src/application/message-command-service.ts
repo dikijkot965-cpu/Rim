@@ -728,7 +728,7 @@ export class MessageCommandService {
         const value = result.value;
         const cleanupPending = typeof value === 'object' && value !== null
           && 'storageCleanupPending' in value && value.storageCleanupPending === true;
-        if (cleanupPending) this.notify('Сообщение удалено, но часть файлов ещё очищается.');
+        if (cleanupPending) this.notify('Сообщение удалено, но часть файлов не удалось удалить.');
         await this.refreshIfCurrent(context.value.conversation.id);
       }
       return result;
