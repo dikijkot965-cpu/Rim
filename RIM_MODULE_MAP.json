@@ -320,7 +320,7 @@
       "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql",
       "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
       "supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql",
-      "supabase/migrations/20261230130000_rim_revoke_public_chat_trigger_function_execute.sql"
+      "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -423,15 +423,15 @@
     "community_creation": "One shared surface and command facade supports public/private/secret groups and channels. Existing atomic Supabase RPCs are reused; separate creation modals and prompt-based ComposeChatService.newGroup are retired.",
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
-      "applied": 226,
+      "applied": 227,
       "repository_sources": 229,
-      "exact_matches": 226,
+      "exact_matches": 227,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 3,
-      "pending_local_versions": 3,
+      "unregistered_local_versions": 2,
+      "pending_local_versions": 2,
       "db_push_allowed": false,
-      "latest_version": "20261230101843"
+      "latest_version": "20261230123407"
     },
     "latest_ci": {
       "commit": "2133946160f9c738ebf9192a20aa057707281a4f",
@@ -1181,14 +1181,14 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 226,
+    "applied": 227,
     "repository_sources": 229,
-    "exact_matches": 226,
+    "exact_matches": 227,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 3,
-    "latest_version": "20261230101843",
-    "pending_local_versions": 3,
+    "unregistered_local_versions": 2,
+    "latest_version": "20261230123407",
+    "pending_local_versions": 2,
     "db_push_allowed": false
   },
   "channel_assets_marketplace": {

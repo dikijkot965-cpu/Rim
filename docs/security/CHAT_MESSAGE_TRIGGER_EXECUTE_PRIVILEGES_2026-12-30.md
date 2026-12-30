@@ -6,14 +6,14 @@ Supabase Security Advisor reported two public SECURITY DEFINER trigger functions
 
 ## Correction
 
-Migration 20261230130000 revokes EXECUTE from PUBLIC, anon and authenticated for both exact zero-argument signatures. It does not change trigger definitions, table privileges, message mutation grants, or the function bodies. PostgreSQL checks trigger-function permission when the trigger is created; revoking direct EXECUTE does not prevent an already-installed trigger from firing.
+Migration 20261230123407 revokes EXECUTE from PUBLIC, anon and authenticated for both exact zero-argument signatures. It does not change trigger definitions, table privileges, message mutation grants, or the function bodies. PostgreSQL checks trigger-function permission when the trigger is created; revoking direct EXECUTE does not prevent an already-installed trigger from firing.
 
 ## Verification
 
 - PostgreSQL 17 integration asserts anon and authenticated cannot execute either function.
 - The same integration asserts both triggers remain installed.
 - Existing authenticated message insert, server timestamp, forwarding, rate-limit and tombstone scenarios continue through the trigger path after the revokes.
-- Production application is performed only after the migration and integration tests pass in CI.
+- Applied to production on 2026-12-30 as migration version 20261230123407 after PR #288 passed PostgreSQL 17 integration and full CI. Live catalog verification confirms anon_execute=false and authenticated_execute=false for both functions, with both triggers still attached. Supabase Security Advisor no longer reports anonymous-executable SECURITY DEFINER functions.
 
 ## Scope boundary
 
