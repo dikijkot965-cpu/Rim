@@ -70,7 +70,7 @@ export function mergeRimE2ETimelineMessages(
 ): RimTimelineRow[] {
   const byId = new Map<string, RimTimelineRow>();
   for (const row of Array.isArray(serverRows) ? serverRows : []) {
-    if (isRecord(row) && row.id != null && typeof row.created_at === 'string') byId.set(String(row.id), row as RimTimelineRow);
+    if (isRecord(row) && row.id != null) byId.set(String(row.id), row as RimTimelineRow);
   }
   for (const raw of Array.isArray(localRows) ? localRows : []) {
     const row = toRimE2ETimelineMessage(isRecord(raw) ? raw as E2ELocalMessageInput : null, currentUserId);
