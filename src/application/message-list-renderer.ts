@@ -16,6 +16,7 @@ export interface MessageRendererMessage extends DeliveryMessage, MessagePreviewI
   reply_to_message_id?: string | number | null;
   clientCreatedAt?: string | number | Date | null;
   edited_at?: string | number | Date | null;
+  deleted_at?: string | null;
   image_path?: string | null;
   sticker_id?: string | number | null;
   forwarded_from_user_id?: string | number | null;
@@ -165,25 +166,26 @@ export function buildMessageArticleHtml(message: MessageRendererMessage, {
   const mine = message._rimOutboxPending || String(message.sender_id) === String(currentUserId);
   const profile: MessageRendererProfile = profiles[String(message.sender_id)] || { id: message.sender_id };
   const author = escapeHtml(profile.display_name || profile.username || 'Пользователь');
-  const reply = message.reply_to_message_id == null ? null : (messageById instanceof Map
+  const deleted = Boolean(message.deleted_at);
+  const reply = deleted || message.reply_to_message_id == null ? null : (messageById instanceof Map
     ? messageById.get(String(message.reply_to_message_id))
     : messages.find(row => String(row.id) === String(message.reply_to_message_id)));
-  const body = renderMentionsHtml(message.body || '');
+  const body = deleted ? '<span class="message-deleted">Сообщение удалено</span>' : renderMentionsHtml(message.body || '');
   const id = escapeHtml(message.id);
-  const image = imageUrls[message.id] || imageUrls[String(message.id)];
+  const image = deleted ? null : (imageUrls[message.id] || imageUrls[String(message.id)]);
   const e2eOutboxHint = message._rimE2EOutboxPending
     ? '<span class="rim-e2e-outbox-status" role="status"> · ожидает отправки</span>'
     : (message._rimE2EOutboxFailed ? `<span class="rim-e2e-outbox-status" role="status" title="${escapeHtml(message.lastDeliveryError || 'Не удалось отправить E2E-сообщение')}"> · не отправлено <button type="button" class="rim-e2e-outbox-retry" data-rim-e2e-outbox-retry="${id}">Повторить</button></span>` : '');
 
-  return `<article class="message ${mine ? 'mine' : ''}" data-id="${id}" data-rim-msg="1"${message._rimPending ? ' data-rim-pending="true"' : ''}${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ''}>
+  return `<article class="message ${mine ? 'mine' : ''}" data-id="${id}" data-rim-msg="1"${deleted ? ' data-rim-deleted="true"' : ''}${message._rimPending ? ' data-rim-pending="true"' : ''}${message._rimLocalOnly ? ' data-rim-local-only="true" data-rim-e2e="true"' : ''}>
     ${!mine ? `<div class="message-author">${author}</div>` : ''}
     ${reply ? `<div class="reply-preview">Ответ на: ${escapeHtml(reply.body || 'Вложение')}</div>` : ''}
     <div class="message-body">${body}</div>
-    ${message._rimE2EMedia ? `<button type="button" class="rim-e2e-media-download" data-rim-e2e-media-id="${id}">${String(message._rimE2EMedia.mimeType || '').startsWith('image/') ? 'Открыть защищённое изображение' : (String(message._rimE2EMedia.mimeType || '').startsWith('audio/') ? 'Прослушать защищённое аудио' : 'Скачать защищённое вложение')}</button>` : ''}
+    ${!deleted && message._rimE2EMedia ? `<button type="button" class="rim-e2e-media-download" data-rim-e2e-media-id="${id}">${String(message._rimE2EMedia.mimeType || '').startsWith('image/') ? 'Открыть защищённое изображение' : (String(message._rimE2EMedia.mimeType || '').startsWith('audio/') ? 'Прослушать защищённое аудио' : 'Скачать защищённое вложение')}</button>` : ''}
     ${image ? `<img class="message-image" src="${escapeHtml(image)}" loading="lazy">` : (message.image_path ? `<span class="rim-message-media-pending" data-rim-image-slot="${id}">Изображение загружается…</span>` : '')}
-    ${message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ''}
+    ${!deleted && message.sticker_id ? `<div class="message-sticker">${escapeHtml(message.sticker_id)}</div>` : ''}
     <div class="message-meta">
-      ${message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${message._rimPending ? ' <span class="rim-message-pending" role="status">◌ Отправляется</span>' : ''}${e2eOutboxHint}
+      ${!deleted && message.edited_at ? 'изм. · ' : ''}${escapeHtml(formatTime(message.created_at || message.clientCreatedAt))}${message._rimPending ? ' <span class="rim-message-pending" role="status">◌ Отправляется</span>' : ''}${e2eOutboxHint}
       ${(() => {
         if (message._rimLocalOnly || message._rimPending || !shouldShowDeliveryTicks(message, currentUserId)) return '';
         const d = resolveDeliveryStatus(message, { peerReadAt, receiptsEnabled });
@@ -668,7 +670,7 @@ export class MessageListRenderer {
   #messageSignature(message: MessageRendererMessage): string {
     return JSON.stringify([
       message?.id, message?.sender_id, message?.body, message?.reply_to_message_id, message?._rimPending, message?._rimOptimisticId,
-      message?.created_at, message?.clientCreatedAt, message?.edited_at,
+      message?.created_at, message?.clientCreatedAt, message?.edited_at, message?.deleted_at,
       message?.image_path, message?.sticker_id, message?.forwarded_from_user_id,
       message?.forwarded_from_message_id, message?.forwarded_hide_sender,
       message?._rimLocalOnly, message?._rimOutboxPending, message?._rimOutboxStatus,
