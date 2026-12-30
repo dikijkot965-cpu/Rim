@@ -50,41 +50,46 @@ DECLARE
   recent_message_count integer;
 BEGIN
   IF auth.role() = 'authenticated' THEN
-    IF auth.uid() IS NULL OR NEW.sender_id IS DISTINCT FROM auth.uid() THEN
-      RAISE EXCEPTION 'Message sender must match the authenticated user' USING ERRCODE = '42501';
-    END IF;
-    PERFORM pg_advisory_xact_lock(hashtextextended(auth.uid()::text || ':' || NEW.conversation_id::text, 0));
-    -- Idempotent retries of an already accepted client_message_id do not
-    -- consume another send slot and remain safe after an ambiguous timeout.
-    IF NOT EXISTS (
-      SELECT 1 FROM public.chat_messages
-      WHERE sender_id = auth.uid() AND client_message_id = NEW.client_message_id
-    ) THEN
-      SELECT count(*) INTO recent_message_count
-      FROM public.chat_messages
-      WHERE sender_id = auth.uid()
-        AND conversation_id = NEW.conversation_id
-        AND created_at >= clock_timestamp() - interval '10 seconds';
-      IF recent_message_count >= 12 THEN
-        RAISE EXCEPTION 'RIM_RATE_LIMITED' USING ERRCODE = 'P0001', DETAIL = 'Maximum 12 messages per 10 seconds';
+    -- A nested SECURITY DEFINER trigger may legitimately create a bot/system
+    -- reply. Validate the original client insert at depth 1; trusted nested
+    -- inserts still receive server timestamps but do not consume user quota.
+    IF pg_trigger_depth() = 1 THEN
+      IF auth.uid() IS NULL OR NEW.sender_id IS DISTINCT FROM auth.uid() THEN
+        RAISE EXCEPTION 'Message sender must match the authenticated user' USING ERRCODE = '42501';
+      END IF;
+      PERFORM pg_advisory_xact_lock(hashtextextended(auth.uid()::text || ':' || NEW.conversation_id::text, 0));
+      -- Idempotent retries of an already accepted client_message_id do not
+      -- consume another send slot and remain safe after an ambiguous timeout.
+      IF NOT EXISTS (
+        SELECT 1 FROM public.chat_messages
+        WHERE sender_id = auth.uid() AND client_message_id = NEW.client_message_id
+      ) THEN
+        SELECT count(*) INTO recent_message_count
+        FROM public.chat_messages
+        WHERE sender_id = auth.uid()
+          AND conversation_id = NEW.conversation_id
+          AND created_at >= clock_timestamp() - interval '10 seconds';
+        IF recent_message_count >= 12 THEN
+          RAISE EXCEPTION 'RIM_RATE_LIMITED' USING ERRCODE = 'P0001', DETAIL = 'Maximum 12 messages per 10 seconds';
+        END IF;
+      END IF;
+
+      IF NEW.forwarded_from_message_id IS NULL AND NEW.forwarded_from_user_id IS NOT NULL THEN
+        RAISE EXCEPTION 'Forward source message is required' USING ERRCODE = '42501';
+      ELSIF NEW.forwarded_from_message_id IS NOT NULL THEN
+        SELECT sender_id INTO source_sender
+        FROM public.chat_messages
+        WHERE id = NEW.forwarded_from_message_id AND deleted_at IS NULL;
+        IF NOT FOUND OR source_sender IS DISTINCT FROM NEW.forwarded_from_user_id THEN
+          RAISE EXCEPTION 'Forward source does not match the original sender' USING ERRCODE = '42501';
+        END IF;
+      ELSE
+        NEW.forwarded_hide_sender := false;
       END IF;
     END IF;
     NEW.created_at := clock_timestamp();
     NEW.edited_at := NULL;
     NEW.deleted_at := NULL;
-
-    IF NEW.forwarded_from_message_id IS NULL AND NEW.forwarded_from_user_id IS NOT NULL THEN
-      RAISE EXCEPTION 'Forward source message is required' USING ERRCODE = '42501';
-    ELSIF NEW.forwarded_from_message_id IS NOT NULL THEN
-      SELECT sender_id INTO source_sender
-      FROM public.chat_messages
-      WHERE id = NEW.forwarded_from_message_id AND deleted_at IS NULL;
-      IF NOT FOUND OR source_sender IS DISTINCT FROM NEW.forwarded_from_user_id THEN
-        RAISE EXCEPTION 'Forward source does not match the original sender' USING ERRCODE = '42501';
-      END IF;
-    ELSE
-      NEW.forwarded_hide_sender := false;
-    END IF;
   END IF;
   RETURN NEW;
 END;
