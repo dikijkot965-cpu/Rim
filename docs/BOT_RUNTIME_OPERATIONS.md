@@ -37,3 +37,26 @@ The host must be treated as an execution boundary. Keep the Supabase service-rol
 ## Current release boundary
 
 This repository contains the runtime source and tests, not a provisioned host. Production deployment, monitoring, backups, incident response, multi-instance load tests and real user acceptance remain outstanding.
+
+## Production queue snapshot — 2026-12-30
+
+A read-only check of the connected production project on 2026-12-30 found:
+
+- 1 active custom bot.
+- 24 queued message updates; all 24 remain unconsumed.
+- 0 dead-lettered updates and 0 active update leases.
+- Maximum attempt_count is 0, so these rows have not been claimed by the leased runtime.
+- 0 rows in rim_bot_runtime_state; no bot has an active runtime request/lease row.
+- The oldest queued update was created on 2026-11-27.
+
+This is an operational availability gap, not evidence that the queue worker is retrying and failing. The database queue and lease RPCs exist, but the dedicated isolated-vm runtime host is not provisioned. Do not mark the queued rows consumed, delete them, or set a runtime state to running as a workaround.
+
+### Recovery procedure
+
+1. Provision the dedicated Linux/Docker host described above and inject the service-role key and runtime shared secret through its secret manager. Do not put either secret in GitHub or client settings.
+2. Start the runtime and verify /ready succeeds after a successful database poll.
+3. In RIM, an authorized bot owner explicitly requests Run. Confirm that rim_bot_runtime_state now has a desired_state=running row and a fresh runtime heartbeat.
+4. Verify one known queued update is claimed and acknowledged, then confirm subsequent updates drain in order. Review runtime logs and dead-letter counts.
+5. Keep the queue at-least-once semantics in mind: handlers must be idempotent. Do not replay all pending updates blindly if side effects may already have occurred outside the queue transaction.
+
+Until a runtime host is provisioned and accepted, custom bot message handling remains unavailable even though queued updates are retained.
