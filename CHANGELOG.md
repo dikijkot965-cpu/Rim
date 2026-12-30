@@ -1,3 +1,9 @@
+## Music feature TypeScript migration — 2026-12-30
+
+- Added typed contracts for the Android native music bridge, provider registry and media conversion adapter.
+- Preserved request correlation, provider deduplication, first-page search behavior, HTTPS-only conversion endpoints, credential omission and file-size limits.
+- Added Android bridge and provider registry regression tests plus compile-time API coverage.
+
 - Replaced source-comment assertions in direct-chat E2E guards with checks for the actual membership/device-readiness contract, so runtime generation does not depend on explanatory comments.
 
 ## E2E scope authorization hardening — 2026-12-30
