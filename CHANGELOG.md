@@ -27,11 +27,12 @@
 - Fixed outbox lost updates during concurrent enqueue/flush and classified typed/localized server timeouts as retryable while preserving the original client message ID.
 - Added per-account/per-conversation FIFO composer queues: optimistic bubbles appear immediately, sends within a chat remain ordered, and different chats progress independently.
 - Preserved reply/topic metadata and monotonic enqueue timestamps across plaintext and encrypted offline-queue handoff.
+- Moved image and sticker sends onto the per-conversation queue with stable client IDs; image retry reuses the same ID and Storage path, and sticker replies retain their reply metadata.
 - Added server-side message tombstones, paginated reconnect catch-up, deleted-message rendering, and attachment metadata cleanup.
 - Restricted direct chat-message mutations, server-stamped message timestamps, verified forwarding provenance, and added a serialized per-conversation server-side send limit.
-- Preserved trusted nested SECURITY DEFINER bot replies and kept undersized E2E groups fail-closed with truthful readiness.
+- Preserved trusted nested SECURITY DEFINER bot replies. New E2E activation enters `pending` only after all members are ready; existing one-member pending groups without encrypted history are restored to `off`, while ciphertext-bearing groups remain unchanged.
 - Added PostgreSQL 17 migration replay and regression coverage for the security and delivery paths.
-- Production Supabase migration and deployment were not performed; the migration remains pending separate production review.
+- Applied the message-integrity migration to production Supabase as version `20261230101843`; verified server guards, column-level UPDATE grants, DELETE revocation, attachment cleanup and E2E group recovery. Repository filename alignment is in PR #285.
 
 ## Local E2E timeline adapter TypeScript ownership — 2026-12-30
 

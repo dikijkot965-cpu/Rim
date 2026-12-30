@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed in PR #278. Application code and tests are committed to the PR branch. The SQL migration is pending and has not been applied to production.
+Accepted and implemented. The message-integrity migration was applied to the connected Supabase project as version `20261230101843`. Media-send queue changes are merged in PR #283; E2E pending-group recovery and readiness gating are merged in PR #284. PR #285 aligns the repository migration filename and CI references with the applied version.
 
 ## Context
 
@@ -17,7 +17,7 @@ The message audit identified four interacting correctness and security risks: ou
 5. Restrict authenticated UPDATE to message body and deleted_at. The database stamps created_at/edited_at, validates forwarding provenance on top-level client INSERT, rejects client mutation of immutable fields, and revokes authenticated physical DELETE. Trusted nested SECURITY DEFINER trigger inserts (for example, bot replies) are allowed at trigger depth greater than one, still receive server timestamps, and do not consume the human sender's rate-limit quota.
 6. Apply a serialized server-side per-user limit of 12 new messages per 10 seconds. Idempotent retries of an already accepted client_message_id do not consume another slot.
 7. Drop the legacy path-only `Chat members can view images` storage policy. Exact message-image, attachment, E2E, channel-post and owner-read policies remain responsible for legitimate access, so supported access is governed by explicit owner-read or message-reference policies rather than folder membership alone.
-8. E2E group activation readiness requires at least two members and an active registered E2E device for every member. A one-member private group remains pending; the system must not silently downgrade it to plaintext or auto-activate it.
+8. E2E group activation enters `pending` only when at least two members exist and every member has an active, registered compatible E2E device. Existing one-member `pending` groups are restored to `off` only when `is_secret` is false and no encrypted payload/version exists. Groups with encrypted history are preserved and require explicit recovery; ciphertext-bearing data is never silently downgraded.
 
 9. Serialize composer sends with a per-conversation FIFO queue. Add the optimistic bubble and capture the stable client ID/reply/topic metadata at enqueue time; serialize within a chat while allowing independent chats to progress concurrently.
 
@@ -26,15 +26,16 @@ The message audit identified four interacting correctness and security risks: ou
 - Conversation-filtered Realtime subscriptions can receive deletion tombstones as UPDATE events.
 - Existing legacy outbox arrays are migrated to independent item records on read.
 - Storage object cleanup can fail if the Storage API is unavailable; the user is notified while the message tombstone remains committed. Automatic retry of failed object cleanup is not yet implemented.
-- Existing single-member pending E2E groups remain fail-closed until another member joins and completes device registration. Removing the redundant Storage policy leaves the explicit reference-based and owner/channel policies.
+- Pre-existing one-member pending groups without encrypted history are restored to `off`; groups with any encrypted payload/version remain untouched. New activation requests do not enter `pending` until all group members have compatible active devices. Storage reads remain governed by explicit owner, channel-member, conversation-member, or E2E-member policies.
 - Any trusted SECURITY DEFINER RPC that mutates chat_messages still requires its own authorization audit; column grants do not replace RPC-level checks.
 
 ## Rollout and validation
 
-Current implementation branch: `fix/rim-message-send-queue-complete-20261230`. CI verification is required before merge.
+Validation and rollout:
 
-- Replay migration 20261230113000 on an isolated PostgreSQL/Supabase branch.
-- Run negative tests for created_at, edited_at, sender_id, conversation_id, forwarding metadata, direct DELETE, and unauthorized attachment cleanup.
-- Test ordinary text, image/file forwarding rollback, deletion propagation across two clients, offline reconnect with more than 50 new messages, and timeout retry with the same client_message_id.
-- Verify E2E readiness with one member, two members with all devices ready, and two members with one device missing.
-- Apply to production only after isolated validation and explicit migration approval. Keep database push blocked until then.
+- Migration `20261230101843_rim_chat_message_soft_delete_and_immutable_fields` passed PostgreSQL 17 migration replay and was applied to the connected Supabase project on 2026-12-30.
+- Production verification confirmed `deleted_at`, the insert/update guard triggers, attachment cleanup trigger, UPDATE grants limited to `body` and `deleted_at`, and no authenticated DELETE grant.
+- Production verification found zero one-member pending groups after migration; groups with encrypted history were excluded from recovery.
+- CI covers negative mutation tests, forwarding provenance, server timestamps, direct DELETE denial, rate limits, E2E readiness and encrypted-history preservation.
+- Real two-account/two-device acceptance, offline deletion reconciliation for older history, automatic Storage-object cleanup retries, and 10,000-user load testing remain unverified.
+- Two older repository migrations remain absent from the production migration ledger (`20261220003600_rim_telegram_channel_bridge_bidirectional` and `20261227183000_rim_channel_daily_analytics_v1`). They were not applied as part of this message-integrity rollout; reconcile them separately before running a broad `supabase db push`.
