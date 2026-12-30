@@ -421,7 +421,7 @@ export class MessageRepository {
           ...rowsFrom(attachments.data).map(row => row.storage_path)
         ];
         storagePaths = [...new Set(rawPaths.filter((value): value is string =>
-          typeof value === 'string' && value.length > 0 && !/^https?:\/\//i.test(value) && !value.split('/').includes('..')
+          typeof value === 'string' && value.length > 0 && value.split('/')[0] === userId && !/^https?:\/\//i.test(value) && !value.split('/').includes('..')
         ))];
       }
 
