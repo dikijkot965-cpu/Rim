@@ -6,6 +6,7 @@ declare global {
   var RIM_MUSIC_CONFIG: {
     mediaConversionApiBase?: string;
     youtubeMusicApiBase?: string;
+    musicBrainzApiBase?: string;
     mediaConversionEnabled?: boolean;
   } | undefined;
 }
