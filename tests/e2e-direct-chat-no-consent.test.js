@@ -9,7 +9,8 @@ test('secret direct chat creation is not gated by recipient acceptance', async (
   const app = await read('src/app.js');
   assert.doesNotMatch(repository, /rim_e2e_get_direct_invitation_status|pendingSecretRequest|invitationStatus/);
   assert.doesNotMatch(app, /pendingSecretRequest/);
-  assert.match(repository, /Secret direct chats are created immediately for both members/);
+  assert.match(repository, /rim_e2e_get_scope_device_readiness/);
+  assert.match(repository, /membershipTable/);
 });
 
 test('secret chat search uses the device-local store and ordinary search stays conversation-scoped', async () => {
