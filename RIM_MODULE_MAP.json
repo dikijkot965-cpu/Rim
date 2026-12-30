@@ -320,7 +320,8 @@
       "supabase/migrations/20261227063022_rim_market_fk_indexes_v1.sql",
       "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
       "supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql",
-      "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql"
+      "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql",
+      "supabase/migrations/20261230150000_rim_admin_notification_policy_consolidation.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
