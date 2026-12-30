@@ -161,7 +161,7 @@ export function installRimMcpOAuthBridge({
   fetchRef = null,
   logger = console
 }: RimMcpOAuthOptions = {}): RimMcpOAuthBridge {
-  if (!client?.auth || !windowRef || !documentRef) return { active: false, onAuthenticated: async () => false };
+  if (!client?.auth || !windowRef || !documentRef) return { active: false, onAuthenticated: async () => false, destroy() {} };
 
   let request: OAuthRequest | null = null;
   let overlay: HTMLDivElement | null = null;
