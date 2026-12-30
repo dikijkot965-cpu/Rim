@@ -66,7 +66,8 @@ class MessageOutboxService {
     }
   }
   #normalizeStoredItem(value, ownerId) {
-    if (!isRecord(value) || value.userId !== ownerId || !value.id || !value.conversationId || !value.body || value.status === "sent") return null;
+    if (!isRecord(value) || value.userId !== ownerId || !value.id || !value.conversationId || !value.body) return null;
+    if (value.status === "sent") return null;
     return value.status === "sending" ? { ...value, status: "pending" } : value;
   }
   #readLegacy(ownerId) {
@@ -77,7 +78,7 @@ class MessageOutboxService {
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) throw new Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439.");
-      return parsed.map((item) => this.#normalizeStoredItem(item, ownerId)).filter(Boolean);
+      return parsed.map((item) => this.#normalizeStoredItem(item, ownerId)).filter((item) => item !== null);
     } catch (error) {
       this.logger?.warn?.("outbox.read.failed", { ownerId, message: error instanceof Error ? error.message : String(error) });
       return [];
@@ -86,7 +87,7 @@ class MessageOutboxService {
   #read(ownerId = this.#ownerId()) {
     if (!ownerId) return [];
     if (!this.#supportsItemStorage()) return this.#readLegacy(ownerId);
-    const items = new Map();
+    const items = /* @__PURE__ */ new Map();
     const legacy = this.#readLegacy(ownerId);
     let migrated = true;
     for (const item of legacy) {
@@ -100,7 +101,10 @@ class MessageOutboxService {
     }
     const legacyKey = this.#storageKey(ownerId);
     if (migrated && legacyKey && legacy.length) {
-      try { this.storage.removeItem(legacyKey); } catch { /* keep legacy copy */ }
+      try {
+        this.storage.removeItem(legacyKey);
+      } catch {
+      }
     }
     const prefix = this.#itemStoragePrefix(ownerId);
     const length = Number(this.storage?.length || 0);
@@ -133,8 +137,9 @@ class MessageOutboxService {
     if (!ownerId || item.userId !== ownerId) return false;
     try {
       if (!this.storage?.setItem) throw new Error("\u041B\u043E\u043A\u0430\u043B\u044C\u043D\u043E\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E.");
-      if (this.#supportsItemStorage()) this.storage.setItem(this.#itemStorageKey(ownerId, item.id), JSON.stringify(item));
-      else {
+      if (this.#supportsItemStorage()) {
+        this.storage.setItem(this.#itemStorageKey(ownerId, item.id), JSON.stringify(item));
+      } else {
         const items = this.#readLegacy(ownerId).filter((candidate) => candidate.id !== item.id);
         if (item.status !== "sent") items.push(item);
         const key = this.#storageKey(ownerId);
@@ -153,8 +158,15 @@ class MessageOutboxService {
       if (this.#supportsItemStorage()) {
         const legacyKey = this.#storageKey(ownerId);
         const hasLegacyCopy = Boolean(legacyKey && this.storage?.getItem?.(legacyKey));
-        if (hasLegacyCopy) this.storage.setItem(this.#itemStorageKey(ownerId, itemId), JSON.stringify({ id: itemId, userId: ownerId, status: "sent" }));
-        else this.storage.removeItem(this.#itemStorageKey(ownerId, itemId));
+        if (hasLegacyCopy) {
+          this.storage.setItem(this.#itemStorageKey(ownerId, itemId), JSON.stringify({
+            id: itemId,
+            userId: ownerId,
+            status: "sent"
+          }));
+        } else {
+          this.storage.removeItem(this.#itemStorageKey(ownerId, itemId));
+        }
       } else {
         const key = this.#storageKey(ownerId);
         if (!key || !this.storage?.setItem) return false;
@@ -199,7 +211,17 @@ class MessageOutboxService {
     clientCreatedAt
   }) {
     if (!userId || String(userId) !== this.#ownerId()) return err(new Error("\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u0435\u043A\u0443\u0449\u0435\u043C\u0443 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0443."));
-    const created = createOutboxItem({ userId, conversationId, conversationType, conversationIsPrivate, body, replyToMessageId, topicId, clientMessageId, clientCreatedAt });
+    const created = createOutboxItem({
+      userId,
+      conversationId,
+      conversationType,
+      conversationIsPrivate,
+      body,
+      replyToMessageId,
+      topicId,
+      clientMessageId,
+      clientCreatedAt
+    });
     if (!created.ok) return err(new Error(created.error));
     if (!this.#writeItem(created.value, String(userId))) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435. \u041E\u0441\u0432\u043E\u0431\u043E\u0434\u0438\u0442\u0435 \u043C\u0435\u0441\u0442\u043E \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443."));
     this.logger?.info?.("outbox.enqueued", { id: created.value.id, conversationId });
@@ -241,17 +263,22 @@ class MessageOutboxService {
       if (!this.#writeItem(sending.value, ownerId)) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u0443\u044E \u043E\u0447\u0435\u0440\u0435\u0434\u044C. \u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430."));
       try {
         const result = await this.sendText(current.body, {
-          conversationId: current.conversationId, conversationType: current.conversationType,
-          conversationIsPrivate: current.conversationIsPrivate, replyToMessageId: current.replyToMessageId,
-          topicId: current.topicId, fromOutbox: true, outboxId: current.id,
-          skipPolicy: true, expectedUserId: ownerId
+          conversationId: current.conversationId,
+          conversationType: current.conversationType,
+          conversationIsPrivate: current.conversationIsPrivate,
+          replyToMessageId: current.replyToMessageId,
+          topicId: current.topicId,
+          fromOutbox: true,
+          outboxId: current.id,
+          skipPolicy: true,
+          expectedUserId: ownerId
         });
         if (result && result.ok === false) throw result.error || new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0438\u0437 outbox.");
         if (!this.#removeItem(id, ownerId)) return err(new Error("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E, \u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u0443\u044E \u043E\u0447\u0435\u0440\u0435\u0434\u044C \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C."));
         sent += 1;
         this.logger?.info?.("outbox.sent", { id });
       } catch (error) {
-        const latest = this.#read(ownerId).find((item) => item.id === id);
+        const latest = this.#read(ownerId).find((candidate) => candidate.id === id);
         if (latest) {
           const failed = markOutboxFailed(latest, error instanceof Error ? error.message : error);
           if (failed.ok) this.#writeItem(failed.value, ownerId);
