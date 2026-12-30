@@ -1,7 +1,6 @@
 import {
   createOutboxItem,
   markOutboxSending,
-  markOutboxSent,
   markOutboxFailed,
   listRetryable,
   isNetworkLikeError
@@ -155,37 +154,45 @@ class MessageOutboxService {
     }
   }
   async #flushOwner(ownerId) {
-    const retryableIds = listRetryable(this.#read(ownerId)).map(item => item.id);
+    const retryableIds = listRetryable(this.#read(ownerId)).map((item) => item.id);
     let sent = 0;
     for (const id of retryableIds) {
       if (this.#ownerId() !== ownerId) break;
-      const current = this.#read(ownerId).find(item => item.id === id);
+      const current = this.#read(ownerId).find((item) => item.id === id);
       if (!current || !listRetryable([current]).length) continue;
       const sending = markOutboxSending(current);
       if (!sending.ok) continue;
       const latestBeforeSend = this.#read(ownerId);
-      const sendingIndex = latestBeforeSend.findIndex(item => item.id === id);
+      const sendingIndex = latestBeforeSend.findIndex((item) => item.id === id);
       if (sendingIndex < 0) continue;
       latestBeforeSend[sendingIndex] = sending.value;
-      if (!this.#write(latestBeforeSend, ownerId)) return err(new Error("Не удалось обновить локальную очередь. Отправка остановлена."));
+      if (!this.#write(latestBeforeSend, ownerId)) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u0443\u044E \u043E\u0447\u0435\u0440\u0435\u0434\u044C. \u041E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430."));
       try {
         const result = await this.sendText(current.body, {
-          conversationId: current.conversationId, conversationType: current.conversationType,
-          conversationIsPrivate: current.conversationIsPrivate, replyToMessageId: current.replyToMessageId,
-          topicId: current.topicId, fromOutbox: true, outboxId: current.id,
-          skipPolicy: true, expectedUserId: ownerId
+          conversationId: current.conversationId,
+          conversationType: current.conversationType,
+          conversationIsPrivate: current.conversationIsPrivate,
+          replyToMessageId: current.replyToMessageId,
+          topicId: current.topicId,
+          fromOutbox: true,
+          outboxId: current.id,
+          skipPolicy: true,
+          expectedUserId: ownerId
         });
-        if (result && result.ok === false) throw result.error || new Error("Не удалось отправить из outbox.");
-        const latest = this.#read(ownerId).filter(candidate => candidate.id !== id);
-        if (!this.#write(latest, ownerId)) return err(new Error("Сообщение отправлено, но локальную очередь не удалось обновить."));
+        if (result && result.ok === false) throw result.error || new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0438\u0437 outbox.");
+        const latest = this.#read(ownerId).filter((candidate) => candidate.id !== id);
+        if (!this.#write(latest, ownerId)) return err(new Error("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E, \u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u0443\u044E \u043E\u0447\u0435\u0440\u0435\u0434\u044C \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C."));
         sent += 1;
         this.logger?.info?.("outbox.sent", { id });
       } catch (error) {
         const latest = this.#read(ownerId);
-        const index = latest.findIndex(candidate => candidate.id === id);
+        const index = latest.findIndex((candidate) => candidate.id === id);
         if (index >= 0) {
           const failed = markOutboxFailed(latest[index], error instanceof Error ? error.message : error);
-          if (failed.ok) { latest[index] = failed.value; this.#write(latest, ownerId); }
+          if (failed.ok) {
+            latest[index] = failed.value;
+            this.#write(latest, ownerId);
+          }
         }
         this.logger?.warn?.("outbox.item.failed", { id, message: error instanceof Error ? error.message : String(error) });
         if (isNetworkLikeError(error)) break;
