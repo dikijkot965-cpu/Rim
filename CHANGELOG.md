@@ -1,3 +1,14 @@
+## Message integrity and per-conversation delivery — 2026-12-30
+
+- Fixed outbox lost updates during concurrent enqueue/flush and classified typed/localized server timeouts as retryable while preserving the original client message ID.
+- Added per-account/per-conversation FIFO composer queues: optimistic bubbles appear immediately, sends within a chat remain ordered, and different chats progress independently.
+- Preserved reply/topic metadata and monotonic enqueue timestamps across plaintext and encrypted offline-queue handoff.
+- Added server-side message tombstones, paginated reconnect catch-up, deleted-message rendering, and attachment metadata cleanup.
+- Restricted direct chat-message mutations, server-stamped message timestamps, verified forwarding provenance, and added a serialized per-conversation server-side send limit.
+- Preserved trusted nested SECURITY DEFINER bot replies and kept undersized E2E groups fail-closed with truthful readiness.
+- Added PostgreSQL 17 migration replay and regression coverage for the security and delivery paths.
+- Production Supabase migration and deployment were not performed; the migration remains pending separate production review.
+
 ## Local E2E timeline adapter TypeScript ownership — 2026-12-30
 
 - Added a typed source of truth for decrypted device-local E2E timeline records and their merge contract.
