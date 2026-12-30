@@ -10,6 +10,9 @@ const checkOnly = process.argv.includes('--check');
 
 const modules = [
   ['src/security/e2e/e2e-timeline-adapter.ts', 'src/security/e2e/e2e-timeline-adapter.js'],
+  ['src/security/e2e/scope-policy.ts', 'src/security/e2e/scope-policy.js'],
+  ['src/infrastructure/supabase/e2e-scope-repository.ts', 'src/infrastructure/supabase/e2e-scope-repository.js'],
+  ['src/infrastructure/supabase/e2e-device-repository.ts', 'src/infrastructure/supabase/e2e-device-repository.js'],
   ['src/application/rim-mcp-oauth-bridge.ts', 'src/application/rim-mcp-oauth-bridge.js'],
   ['src/core/container.ts', 'src/core/container.js'],
   ['src/core/errors.ts', 'src/core/errors.js'],
