@@ -1,4 +1,4 @@
--- Runs after message-integrity-fixture.sql, migration 20261230101843, and migration 20261230130000.
+-- Runs after message-integrity-fixture.sql, migration 20261230101843, and migration 20261230123407.
 DO $storage_policy$
 BEGIN
   IF EXISTS (
