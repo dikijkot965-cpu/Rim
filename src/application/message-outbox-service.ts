@@ -318,7 +318,8 @@ export class MessageOutboxService {
       body,
       replyToMessageId,
       topicId,
-      clientMessageId
+      clientMessageId,
+      clientCreatedAt
     });
     if (!created.ok) return err(new Error(created.error));
     if (!this.#writeItem(created.value, String(userId))) return err(new Error('Не удалось сохранить сообщение на устройстве. Освободите место и повторите отправку.'));
