@@ -291,30 +291,46 @@ export class MessageCommandService {
     return context;
   }
 
-  async sendTextToConversation(rawBody: unknown, targetConversation: MessageCommandConversation, { expectedUserId = null }: { expectedUserId?: string | null } = {}): Promise<any> {
+  async sendTextToConversation(rawBody: unknown, targetConversation: MessageCommandConversation, {
+    expectedUserId = null,
+    clientMessageId = null,
+    replyToMessageId = null,
+    topicId = null,
+    optimisticId = null
+  }: {
+    expectedUserId?: string | null;
+    clientMessageId?: string | null;
+    replyToMessageId?: string | null;
+    topicId?: string | null;
+    optimisticId?: string | null;
+  } = {}): Promise<any> {
     const user = this.getUser?.();
     if (!user?.id) return Err(new Error('Требуется вход в РИМ.'));
     if (!targetConversation?.id || !['direct', 'group'].includes(targetConversation.type)) {
-      return Err(new Error('Можно пересылать публикации только в личные чаты и группы.'));
+      return Err(new Error('Можно отправлять сообщения только в личные чаты и группы.'));
     }
     if (expectedUserId && String(user.id) !== String(expectedUserId)) {
-      return Err(new Error('Аккаунт изменился. Пересылка остановлена.'));
+      return Err(new Error('Аккаунт изменился. Отправка остановлена.'));
     }
     if (targetConversation.type === 'group' && typeof targetConversation.is_private !== 'boolean') {
       return Err(new Error('Не удалось подтвердить тип приватности целевой группы; сообщение не отправлено.'));
     }
     const policy = this.assertSendPolicy(targetConversation.id);
     if (!policy.ok) return policy;
-    let randomId;
-    try { randomId = createClientMessageId(); } catch (error: any) { return Err(error); }
+    let stableClientMessageId: string;
+    try { stableClientMessageId = normalizeClientMessageId(clientMessageId || createClientMessageId(), 90); }
+    catch (error: any) { return Err(error instanceof Error ? error : new Error(String(error))); }
     const result = await this.sendText(rawBody, {
       fromOutbox: true,
       conversationId: String(targetConversation.id),
       conversationType: targetConversation.type,
       ...(targetConversation.type === 'group' ? { conversationIsPrivate: targetConversation.is_private } : {}),
-      outboxId: randomId,
-      clientMessageId: randomId,
-      expectedUserId: String(user.id)
+      outboxId: stableClientMessageId,
+      clientMessageId: stableClientMessageId,
+      expectedUserId: String(user.id),
+      replyToMessageId,
+      topicId,
+      optimisticId
     });
     if (result?.ok) this.noteSuccessfulSend(targetConversation.id);
     return result;
