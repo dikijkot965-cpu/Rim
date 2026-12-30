@@ -32,14 +32,19 @@ function bindFeaturesSurface({
   const writer = new LiteWriterWorkspace({ db: client, getUser, logger });
   const musicRoot = doc.createElement("div");
   musicRoot.id = "rimLocalMusicRoot";
+  // Claim the section during composition, before the first navigation paint.
+  // This prevents the retired server-rendered music screen from flashing.
   const musicSection = doc.getElementById("musicSection");
   if (musicSection) musicSection.replaceChildren(musicRoot);
   else doc.body.append(musicRoot);
   const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser });
   const loadMusic = async () => {
     try {
+      // Mount modular player into music section if present.
       const section = doc.getElementById("musicSection");
       if (section && music.root && !section.contains(music.root)) {
+        // Replace the obsolete server-rendered music form/list atomically.
+        // The modular library is the sole owner of this section.
         section.replaceChildren(music.root);
       }
       await music.render?.();
@@ -124,9 +129,14 @@ function bindFeaturesSurface({
       conversationList?.touchFavoritesActivity?.();
       conversationList?.ensureFavoritesRow?.();
     } catch {
+      // Favorites persistence has already completed; list decoration is best-effort.
     }
   };
   bindRoute("rimSaveMessageToFavorites", saveMessageToFavorites);
+  // Favorite stars are no longer injected under every bubble (gray squares).
+  // Save-to-favorites lives in the message action sheet instead.
+  // NavigationSectionController owns tab switching and invokes win.loadMusic.
+  // Avoid a second capture-phase render, which caused the legacy UI to flash.
   const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
   win.__RIM_FEATURES_SURFACE_OWNED = true;
   lifecycle?.add?.(() => {
