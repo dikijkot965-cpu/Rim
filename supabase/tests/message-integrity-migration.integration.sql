@@ -1,4 +1,17 @@
 -- Runs after message-integrity-fixture.sql and migration 20261230113000.
+DO $storage_policy$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage'
+      AND tablename = 'objects'
+      AND policyname = 'Chat members can view images'
+  ) THEN
+    RAISE EXCEPTION 'legacy path-only chat-file read policy was not removed';
+  END IF;
+END
+$storage_policy$;
+
 INSERT INTO public.conversations (id, created_by, type, is_private, e2e_mode, e2e_epoch)
 VALUES
   ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'group', true, 'pending', 1),
