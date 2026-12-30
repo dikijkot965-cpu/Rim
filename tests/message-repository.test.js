@@ -257,14 +257,14 @@ test('remove tombstones a message and deletes its owned chat-file objects after 
             if (calls.some(call => call[0] === 'update-message')) {
               return Promise.resolve({ data: { id: 'm1', deleted_at: '2026-12-30T10:00:00Z' }, error: null });
             }
-            return Promise.resolve({ data: { image_path: 'u1/c1/image.jpg', attachment_path: 'u1/c1/file.pdf' }, error: null });
+            return Promise.resolve({ data: { image_path: 'u1/c1/image.jpg' }, error: null });
           }
         };
       }
       if (table === 'chat_message_attachments') {
         return {
           select() { return this; },
-          eq() { return Promise.resolve({ data: [{ storage_path: 'u1/c1/voice.ogg' }], error: null }); }
+          eq() { return Promise.resolve({ data: [{ storage_path: 'u1/c1/file.pdf' }, { storage_path: 'u1/c1/voice.ogg' }], error: null }); }
         };
       }
       throw new Error('unexpected table ' + table);
