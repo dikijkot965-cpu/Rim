@@ -63,7 +63,6 @@ test('message edit and delete queries are scoped by message, author and conversa
   const calls = [];
   const query = {
     update(value) { calls.push(['update', value]); return this; },
-    delete() { calls.push(['delete']); return this; },
     eq(key, value) { calls.push(['eq', key, value]); return this; },
     select(value) { calls.push(['select', value]); return this; },
     maybeSingle() { return Promise.resolve({ data: { id: 'm1' }, error: null }); }
@@ -76,6 +75,10 @@ test('message edit and delete queries are scoped by message, author and conversa
     ['eq', 'id', 'm1'], ['eq', 'sender_id', 'u1'], ['eq', 'conversation_id', 'c1'],
     ['eq', 'id', 'm1'], ['eq', 'sender_id', 'u1'], ['eq', 'conversation_id', 'c1']
   ]);
+  const updates = calls.filter(call => call[0] === 'update').map(call => call[1]);
+  assert.deepEqual(updates[0], { body: 'edited' });
+  assert.ok(updates[1].deleted_at, 'delete must write a server-managed tombstone request');
+  assert.ok(calls.some(call => call[0] === 'select' && call[1] === 'id,deleted_at'));
 });
 
 
