@@ -1909,9 +1909,10 @@
       "Typed Supabase E2E scope repository with explicit authorization input and callback contracts.",
       "Typed public E2E device registration and signed-prekey bundle verification adapter.",
       "Added runtime manifest entries, typecheck coverage and device repository regression tests.",
-      "Added a declaration boundary for the existing JavaScript crypto engine so TypeScript consumers can type its signed-prekey verification API without changing cryptographic runtime code."
+      "Added a declaration boundary for the existing JavaScript crypto engine so TypeScript consumers can type its signed-prekey verification API without changing cryptographic runtime code.",
+      "Hardened E2E scope authorization: verify stored conversation type and re-evaluate group/channel privacy from Supabase instead of trusting caller-supplied flags."
     ],
-    "security": "No protocol algorithm, key derivation, private key persistence, database schema, RPC name or wire format changed. Existing fail-closed behavior is preserved; device repository only publishes public key material.",
+    "security": "No cryptographic algorithm or wire format changed. In addition to preserving fail-closed behavior, the repository now rejects type mismatches and privacy flags that disagree with the persisted Supabase record before querying membership or device readiness.",
     "validation": "Awaiting fresh GitHub Actions for generated runtime parity, TypeScript checks, E2E scope regression and full suite."
   }
 }
