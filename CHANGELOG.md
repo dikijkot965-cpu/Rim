@@ -3,7 +3,7 @@
 - Added a strict TypeScript source for the composition boundary that connects Favorites, Lite Writer and the local music workspace.
 - Typed the user/message identity, browser route, logger, lifecycle and conversation-list activity ports.
 - Preserved the existing generated JavaScript ESM import path, browser-global names, DOM ownership and feature-module responsibilities.
-- Added compile-time API coverage and registered the source/runtime pair for deterministic generation.
+- Added compile-time API coverage, runtime teardown regressions and deterministic TS→JS runtime parity.
 - Fixed stale browser-global ownership on teardown: routes are restored only while still owned by this composition instance, so later owners are not overwritten.
 - No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes.
 
