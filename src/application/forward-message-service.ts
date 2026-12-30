@@ -27,6 +27,7 @@ export interface ForwardResponse { readonly data: unknown; readonly error: Error
 export interface ForwardQuery extends PromiseLike<ForwardResponse> {
   select(columns?: string): ForwardQuery; eq(column: string, value: unknown): ForwardQuery;
   maybeSingle(): ForwardQuery; insert(values: Record<string, unknown>): ForwardQuery;
+  update(values: Record<string, unknown>): ForwardQuery;
   single(): ForwardQuery; delete(): ForwardQuery;
 }
 export interface ForwardStorageBucket {
@@ -236,6 +237,7 @@ export class ForwardMessageService {
     return this.exclusive(`forward:${messageId}:${conversationId}`, async () => {
       const source = (this.getMessages?.() || []).find(row => String(row.id) === String(messageId));
       if (!source) return Err(new Error('Исходное сообщение не найдено.'));
+      if (source.deleted_at) return Err(new Error('Удалённое сообщение нельзя переслать.'));
       if (!this.client) return Err(new Error('Сервис пересылки недоступен.'));
       const sourceConversation = this.getActiveConversation?.();
       if (!sourceConversation?.id || (source.conversation_id != null && String(source.conversation_id) !== String(sourceConversation.id))) {
@@ -397,9 +399,14 @@ export class ForwardMessageService {
         let messageCleanupSucceeded = !insertedMessageId;
         if (insertedMessageId) {
           try {
+            const attachmentCleanup = await this.client!
+              .from('chat_message_attachments')
+              .delete()
+              .eq('message_id', insertedMessageId);
+            if (attachmentCleanup.error) throw attachmentCleanup.error;
             const { data: deletedMessage, error: cleanupError } = await this.client!
               .from('chat_messages')
-              .delete()
+              .update({ deleted_at: new Date().toISOString() })
               .eq('id', insertedMessageId)
               .eq('sender_id', user.id)
               .select('id')
@@ -420,7 +427,7 @@ export class ForwardMessageService {
           try {
             const { data: deletedCaption, error: captionCleanupError } = await this.client!
               .from('chat_messages')
-              .delete()
+              .update({ deleted_at: new Date().toISOString() })
               .eq('id', captionMessageId)
               .eq('sender_id', user.id)
               .select('id')

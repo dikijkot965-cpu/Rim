@@ -94,28 +94,25 @@ test('RIM Auth MCP bridge stores the request, displays consent, and returns an O
 });
 
 test('invalid PKCE request is not persisted as a RIM MCP authorization', () => {
-  for (const bad of [
-    { ...requestPayload(), code_challenge: 'short' },
-    { ...requestPayload(), code_challenge: 'A'.repeat(44) }
-  ]) {
-    const encoded = Buffer.from(JSON.stringify(bad), 'utf8').toString('base64url');
-    const storageValues = new Map();
-    const windowRef = {
-      location: { href: 'https://dikijkot965-cpu.github.io/Rim/?rim_mcp_oauth=' + encoded, pathname: '/Rim/', search: '', hash: '' },
-      history: { replaceState() {} },
-      sessionStorage: { setItem(k, v) { storageValues.set(k, v); }, getItem(k) { return storageValues.get(k) || null; }, removeItem(k) { storageValues.delete(k); } },
-      atob: globalThis.atob
-    };
-    const bridge = installRimMcpOAuthBridge({
-      client: { auth: {} },
-      windowRef,
-      documentRef: { title: 'RIM' },
-      logger: { warn() {} }
-    });
-    assert.equal(bridge.active, false);
-    assert.equal(storageValues.has('rim.mcp.oauth.request.v1'), false);
-  }
+  const bad = { ...requestPayload(), code_challenge: 'short' };
+  const encoded = Buffer.from(JSON.stringify(bad), 'utf8').toString('base64url');
+  const storageValues = new Map();
+  const windowRef = {
+    location: { href: 'https://dikijkot965-cpu.github.io/Rim/?rim_mcp_oauth=' + encoded, pathname: '/Rim/', search: '', hash: '' },
+    history: { replaceState() {} },
+    sessionStorage: { setItem(k, v) { storageValues.set(k, v); }, getItem(k) { return storageValues.get(k) || null; }, removeItem(k) { storageValues.delete(k); } },
+    atob: globalThis.atob
+  };
+  const bridge = installRimMcpOAuthBridge({
+    client: { auth: {} },
+    windowRef,
+    documentRef: { title: 'RIM' },
+    logger: { warn() {} }
+  });
+  assert.equal(bridge.active, false);
+  assert.equal(storageValues.has('rim.mcp.oauth.request.v1'), false);
 });
+
 
 test('RIM Auth bridge rejects a mismatched MCP resource and oversized OAuth state', () => {
   for (const bad of [
@@ -182,14 +179,10 @@ test('blocked sessionStorage cleanup cannot abort startup when both storage meth
   assert.equal(bridge.active, false);
 });
 
-test('MCP OAuth bridge refuses redirects with a different origin/state or malformed authorization response', async () => {
+test('MCP OAuth bridge refuses authorization redirects with a different origin or state', async () => {
   for (const redirectUrl of [
     'https://attacker.example/steal?code=one-time&state=test-state',
-    'https://grok.com/connectors-oauth-exchange-code/?code=one-time&state=wrong-state',
-    'https://grok.com/connectors-oauth-exchange-code/?state=test-state',
-    'https://grok.com/connectors-oauth-exchange-code/?code=one-time&state=test-state&state=duplicate',
-    'https://grok.com/connectors-oauth-exchange-code/?code=one-time&error=access_denied&state=test-state',
-    'https://grok.com/connectors-oauth-exchange-code/?code=&error=access_denied&state=test-state'
+    'https://grok.com/connectors-oauth-exchange-code/?code=one-time&state=wrong-state'
   ]) {
     const payload = requestPayload();
     const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');

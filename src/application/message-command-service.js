@@ -651,11 +651,16 @@ class MessageCommandService {
   async remove(messageId) {
     const context = this.context();
     if (!context.ok) return context;
-    if (!this.messageInCurrentConversation(messageId, context.value.conversation.id)) return Err(new Error("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u0432 \u043E\u0442\u043A\u0440\u044B\u0442\u043E\u0439 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0435."));
-    if (this.isLocalE2EMessage(messageId)) return Err(new Error("E2E-\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u043E; \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u0447\u0435\u0440\u0435\u0437 \u0441\u0442\u0430\u0440\u044B\u0439 \u0441\u0435\u0440\u0432\u0435\u0440\u043D\u044B\u0439 API \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u043E."));
+    if (!this.messageInCurrentConversation(messageId, context.value.conversation.id)) return Err(new Error("\\u0421\\u043E\\u043E\\u0431\\u0449\\u0435\\u043D\\u0438\\u0435 \\u043D\\u0435 \\u043D\\u0430\\u0439\\u0434\\u0435\\u043D\\u043E \\u0432 \\u043E\\u0442\\u043A\\u0440\\u044B\\u0442\\u043E\\u0439 \\u043F\\u0435\\u0440\\u0435\\u043F\\u0438\\u0441\\u043A\\u0435."));
+    if (this.isLocalE2EMessage(messageId)) return Err(new Error("E2E-\\u0441\\u043E\\u043E\\u0431\\u0449\\u0435\\u043D\\u0438\\u0435 \\u0445\\u0440\\u0430\\u043D\\u0438\\u0442\\u0441\\u044F \\u043B\\u043E\\u043A\\u0430\\u043B\\u044C\\u043D\\u043E; \\u0443\\u0434\\u0430\\u043B\\u0435\\u043D\\u0438\\u0435 \\u0447\\u0435\\u0440\\u0435\\u0437 \\u0441\\u0442\\u0430\\u0440\\u044B\\u0439 \\u0441\\u0435\\u0440\\u0432\\u0435\\u0440\\u043D\\u044B\\u0439 API \\u0437\\u0430\\u043F\\u0440\\u0435\\u0449\\u0435\\u043D\\u043E."));
     return this.exclusive(`message-mutation:${messageId}`, async () => {
       const result = await this.repository.remove(messageId, context.value.user.id, context.value.conversation.id);
-      if (result.ok) await this.refreshIfCurrent(context.value.conversation.id);
+      if (result.ok) {
+        const value = result.value;
+        const cleanupPending = typeof value === "object" && value !== null && "storageCleanupPending" in value && value.storageCleanupPending === true;
+        if (cleanupPending) this.notify("\\u0421\\u043E\\u043E\\u0431\\u0449\\u0435\\u043D\\u0438\\u0435 \\u0443\\u0434\\u0430\\u043B\\u0435\\u043D\\u043E, \\u043D\\u043E \\u0447\\u0430\\u0441\\u0442\\u044C \\u0444\\u0430\\u0439\\u043B\\u043E\\u0432 \\u0435\\u0449\\u0451 \\u043E\\u0447\\u0438\\u0449\\u0430\\u0435\\u0442\\u0441\\u044F.");
+        await this.refreshIfCurrent(context.value.conversation.id);
+      }
       return result;
     });
   }

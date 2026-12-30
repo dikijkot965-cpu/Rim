@@ -184,3 +184,45 @@ test('forward picker replaces delegated listeners on repeated opens and disposes
   service.dispose();
   assert.equal(listeners.size, 0);
 });
+
+
+test('partial forward rollback removes copied attachment metadata and tombstones the message', async () => {
+  const calls = [];
+  const target = { id: 'target-group', type: 'group', is_private: false };
+  const client = {
+    from(table) {
+      if (table === 'conversation_members' || table === 'conversations') {
+        const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => ({
+          data: table === 'conversation_members' ? { conversation_id: target.id } : target, error: null
+        }) };
+        return query;
+      }
+      if (table === 'chat_messages') return {
+        insert() { return { select() { return { single: async () => ({ data: { id: 'forwarded-rollback', conversation_id: target.id }, error: null }) }; } }; },
+        update(value) {
+          calls.push(['message-update', value]);
+          const query = { eq() { return query; }, select() { return query; }, maybeSingle: async () => ({ data: { id: 'forwarded-rollback' }, error: null }) };
+          return query;
+        }
+      };
+      if (table === 'chat_message_attachments') return {
+        select() { return { eq: async () => ({ data: null, error: new Error('attachment metadata read failed') }) }; },
+        delete() { return { eq: async (_key, value) => { calls.push(['attachment-delete', value]); return { error: null }; } }; }
+      };
+      throw new Error('unexpected table ' + table);
+    },
+    storage: { from() { return { copy: async () => ({ error: null }), remove: async () => ({ error: null }) }; } }
+  };
+  const service = new ForwardMessageService({
+    client,
+    e2eScopeRepository: { getScope: async () => ({ ok: true, value: { enabled: false } }) },
+    getUser: () => ({ id: 'u1' }),
+    getMessages: () => [{ id: 'source-1', sender_id: 'u2', body: 'Исходный текст' }],
+    getActiveConversation: () => ({ id: 'source-conversation', type: 'direct' }),
+    notify: () => {}
+  });
+  const result = await service.forward('source-1', 'target-group');
+  assert.equal(result.ok, false);
+  assert.deepEqual(calls[0], ['attachment-delete', 'forwarded-rollback']);
+  assert.ok(calls[1][1].deleted_at, 'rollback must request a soft delete');
+});

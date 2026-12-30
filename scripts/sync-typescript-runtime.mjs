@@ -9,8 +9,6 @@ const esbuild = require('esbuild');
 const checkOnly = process.argv.includes('--check');
 
 const modules = [
-  ['src/security/e2e/e2e-timeline-adapter.ts', 'src/security/e2e/e2e-timeline-adapter.js'],
-  ['src/application/rim-mcp-oauth-bridge.ts', 'src/application/rim-mcp-oauth-bridge.js'],
   ['src/core/container.ts', 'src/core/container.js'],
   ['src/core/errors.ts', 'src/core/errors.js'],
   ['src/core/config.ts', 'src/core/config.js'],
@@ -159,7 +157,6 @@ const modules = [
   ['src/infrastructure/supabase/channel-comments-read-model.ts', 'src/infrastructure/supabase/channel-comments-read-model.js'],
   ['src/infrastructure/supabase/channel-scheduled-posts.ts', 'src/infrastructure/supabase/channel-scheduled-posts.js'],
   ['src/infrastructure/supabase/channel-posts-search-read-model.ts', 'src/infrastructure/supabase/channel-posts-search-read-model.js'],
-  ['src/infrastructure/supabase/channel-feed-repository.ts', 'src/infrastructure/supabase/channel-feed-repository.js'],
   ['src/compatibility/legacy-bridge.ts', 'src/compatibility/legacy-bridge.js'],
   ['src/security/e2e/e2e-lab-marker.ts', 'src/security/e2e/e2e-lab-marker.js'],
   ['src/application/composer-chrome-controller.ts', 'src/application/composer-chrome-controller.js'],

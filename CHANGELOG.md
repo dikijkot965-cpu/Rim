@@ -1,25 +1,3 @@
-## Local E2E timeline adapter TypeScript ownership — 2026-12-30
-
-- Added a typed source of truth for decrypted device-local E2E timeline records and their merge contract.
-- Preserved local-only/encrypted markers, outbox states and local-record precedence over server placeholders.
-- Fixed timestamp handling so epoch zero remains valid and out-of-range dates cannot throw during ISO conversion.
-- Added timestamp regression coverage and a compile-time public contract test. No cryptographic or server mutation behavior changed.
-
-## RIM MCP OAuth bridge TypeScript and redirect hardening — 2026-12-30
-
-- Migrated the browser OAuth handoff implementation from JavaScript plus a declaration-only file to a typed TypeScript source of truth.
-- Kept the existing generated JavaScript runtime path and registered the source/runtime pair.
-- Tightened the final callback validation: exactly one state must match, and the callback must contain exactly one non-empty `code` or `error`; missing, duplicate or contradictory parameters are rejected.
-- Enforced the canonical 43-character PKCE S256 challenge length and added a regression for overlong challenges.
-- Added compile-time public API coverage and redirect regression cases. No OAuth server, database schema, token format or production deployment was changed.
-
-## Channel feed repository TypeScript ownership — 2026-12-30
-
-- Added a typed source boundary for channel shell reads, signed media, channel assets, scheduling, moderation/audit reads and existing server-authorized mutations.
-- Preserved the existing generated JavaScript runtime path and registered the TypeScript source in the runtime manifest.
-- Added a compile-time contract covering the repository's public methods and input shapes.
-- No SQL schema, RLS policy, RPC name or production configuration was changed.
-
 ## Channel post search and pagination TypeScript boundary — 2026-12-30
 
 - Extracted channel post search and older-post cursor reads into a typed TypeScript module with generated ESM runtime.
