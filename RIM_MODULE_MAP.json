@@ -1914,5 +1914,16 @@
     ],
     "security": "No cryptographic algorithm or wire format changed. In addition to preserving fail-closed behavior, the repository now rejects type mismatches and privacy flags that disagree with the persisted Supabase record before querying membership or device readiness.",
     "validation": "Awaiting fresh GitHub Actions for generated runtime parity, TypeScript checks, E2E scope regression and full suite."
+  },
+  "iteration_287": {
+    "status": "implementation_pending_ci",
+    "title": "Music feature adapters TypeScript migration",
+    "changes": [
+      "Typed Android native music bridge transport, request correlation and client API.",
+      "Typed music provider registry search, metadata and Audius URL contracts.",
+      "Typed media conversion request, file and response boundary with explicit HTTPS endpoint policy.",
+      "Added Android bridge lifecycle tests, provider registry tests and TypeScript contract coverage."
+    ],
+    "security": "No provider endpoint, native bridge method, media conversion API path or permission semantics changed. Existing 25 MiB upload cap, 64 MiB response cap, credential omission and HTTPS restriction are preserved."
   }
 }
