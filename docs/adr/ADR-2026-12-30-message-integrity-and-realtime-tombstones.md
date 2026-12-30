@@ -14,7 +14,7 @@ The message audit identified four interacting correctness and security risks: ou
 2. Use typed timeout codes and preserve the stable outbox/client-message ID through retries.
 3. On reconnect, refresh all currently visible server-backed message IDs and page new rows after the cursor, with a bounded catch-up pass.
 4. Represent user deletion as a server-stamped tombstone UPDATE. The database clears message body/media metadata, removes attachment metadata, and the sender's client attempts deletion of owned chat-file objects.
-5. Restrict authenticated UPDATE to message body and deleted_at. The database stamps created_at/edited_at, validates forwarding provenance on INSERT, rejects client mutation of immutable fields, and revokes authenticated physical DELETE.
+5. Restrict authenticated UPDATE to message body and deleted_at. The database stamps created_at/edited_at, validates forwarding provenance on top-level client INSERT, rejects client mutation of immutable fields, and revokes authenticated physical DELETE. Trusted nested SECURITY DEFINER trigger inserts (for example, bot replies) are allowed at trigger depth greater than one, still receive server timestamps, and do not consume the human sender's rate-limit quota.
 6. Apply a serialized server-side per-user limit of 12 new messages per 10 seconds. Idempotent retries of an already accepted client_message_id do not consume another slot.
 7. E2E group activation readiness requires at least two members and an active registered E2E device for every member. A one-member private group remains pending; the system must not silently downgrade it to plaintext or auto-activate it.
 
