@@ -83,7 +83,7 @@ class MessageCommandService {
       }
       await this.reload();
     } catch (error) {
-      this.notify(`Сообщение сохранено, но обновить переписку не удалось: ${error?.message || error}`);
+      this.notify(`\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E, \u043D\u043E \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0443 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C: ${error?.message || error}`);
     }
   }
   messageInCurrentConversation(messageId, conversationId) {
@@ -658,7 +658,7 @@ class MessageCommandService {
       if (result.ok) {
         const value = result.value;
         const cleanupPending = typeof value === "object" && value !== null && "storageCleanupPending" in value && value.storageCleanupPending === true;
-        if (cleanupPending) this.notify("Сообщение удалено, но часть файлов не удалось удалить.");
+        if (cleanupPending) this.notify("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E, \u043D\u043E \u0447\u0430\u0441\u0442\u044C \u0444\u0430\u0439\u043B\u043E\u0432 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0443\u0434\u0430\u043B\u0438\u0442\u044C.");
         await this.refreshIfCurrent(context.value.conversation.id);
       }
       return result;
