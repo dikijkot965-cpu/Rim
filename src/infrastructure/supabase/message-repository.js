@@ -284,12 +284,34 @@ class MessageRepository {
   }
   async remove(messageId, userId, conversationId) {
     try {
+      let storagePaths = [];
+      if (this.client.storage?.from) {
+        let messageMetaQuery = this.client.from("chat_messages").select("image_path,attachment_path").eq("id", messageId).eq("sender_id", userId);
+        if (conversationId) messageMetaQuery = messageMetaQuery.eq("conversation_id", conversationId);
+        const messageMeta = await this.requestWithTimeout(messageMetaQuery.maybeSingle());
+        if (messageMeta.error) return Err(messageMeta.error);
+        const metadata = messageMeta.data && typeof messageMeta.data === "object" ? messageMeta.data : null;
+        if (!metadata) return Err(new Error("Message was not found or cannot be deleted"));
+        const attachments = await this.requestWithTimeout(this.client.from("chat_message_attachments").select("storage_path").eq("message_id", messageId));
+        if (attachments.error) return Err(attachments.error);
+        const rawPaths = [metadata.image_path, metadata.attachment_path, ...rowsFrom(attachments.data).map((row) => row.storage_path)];
+        storagePaths = [...new Set(rawPaths.filter((value) => typeof value === "string" && value.length > 0 && !/^https?:\\/\\//i.test(value) && !value.split("/").includes("..")))];
+      }
       let query = this.client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", messageId).eq("sender_id", userId);
       if (conversationId) query = query.eq("conversation_id", conversationId);
       const response = await this.requestWithTimeout(query.select("id,deleted_at").maybeSingle());
       if (response.error) return Err(response.error);
       if (!response.data) return Err(new Error("Message was not found or cannot be deleted"));
-      return Ok(response.data);
+      let storageCleanupPending = false;
+      if (storagePaths.length && this.client.storage?.from) {
+        try {
+          const cleanup = await this.requestWithTimeout(this.client.storage.from("chat-files").remove(storagePaths));
+          storageCleanupPending = Boolean(cleanup?.error);
+        } catch {
+          storageCleanupPending = true;
+        }
+      }
+      return Ok(storageCleanupPending ? { ...response.data, storageCleanupPending: true } : response.data);
     } catch (error) {
       return Err(asDatabaseError(error));
     }
