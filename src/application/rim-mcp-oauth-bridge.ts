@@ -21,7 +21,7 @@ interface OAuthAuth {
   };
 }
 interface OAuthClient {
-  readonly auth?: OAuthAuth | null;
+  readonly auth: OAuthAuth | null;
 }
 export interface RimMcpOAuthBridge {
   readonly active: boolean;
@@ -60,8 +60,9 @@ function validateRequest(parsed: unknown): OAuthRequest {
   if (typeof request.state !== 'string' || !request.state.trim() || request.state.length > 512) throw new Error('Некорректный параметр OAuth state.');
   if (request.resource !== RESOURCE_URL) throw new Error('Запрос относится к другому MCP-ресурсу.');
   if (request.redirect_uri.length > 2048) throw new Error('OAuth redirect URI слишком длинный.');
-  let redirect;
-  try { redirect = new URL(request.redirect_uri); } catch { throw new Error('Некорректный OAuth redirect URI.'); }
+  const redirectUri = request.redirect_uri as string;
+  let redirect: URL;
+  try { redirect = new URL(redirectUri); } catch { throw new Error('Некорректный OAuth redirect URI.'); }
   const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(redirect.hostname);
   if (redirect.username || redirect.password || redirect.hash ||
       !(redirect.protocol === 'https:' || (redirect.protocol === 'http:' && localHost))) {
@@ -75,12 +76,12 @@ function validateRequest(parsed: unknown): OAuthRequest {
   const scopes = rawScope.split(/\s+/).filter(Boolean);
   if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope as OAuthScope))) throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
   request.scope = [...new Set(scopes)].join(' ');
-  return parsed;
+  return request as unknown as OAuthRequest;
 }
 
 function validateAuthorizationRedirect(value: string, request: OAuthRequest): string {
-  let destination;
-  let expected;
+  let destination: URL;
+  let expected: URL;
   try {
     destination = new URL(value);
     expected = new URL(request.redirect_uri);
@@ -134,25 +135,6 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-
-    throw new Error('Сервер авторизации вернул несовпадающий OAuth state.');
-  }
-  return destination.href;
-}
-
-function decodeRequest(value, windowRef) {
-  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
-  const binary = windowRef.atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
-  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-  return validateRequest(JSON.parse(new TextDecoder().decode(bytes)));
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(documentRef: Document, tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
-  const node = documentRef.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
 
 /**
  * Bridges an external MCP authorization request into the existing RIM Auth
@@ -229,7 +211,7 @@ export function installRimMcpOAuthBridge({
     submitting = true;
     const buttons = overlay?.querySelectorAll?.('button') || [];
     buttons.forEach(button => { button.disabled = true; });
-    const status = overlay?.querySelector?.('[data-rim-mcp-status]');
+    const status = overlay?.querySelector<HTMLElement>('[data-rim-mcp-status]');
     if (status) status.textContent = approve ? 'Подтверждаем подключение…' : 'Отправляем отказ…';
     try {
       if (!session?.access_token) throw new Error('Сессия RIM не найдена. Выполните вход заново.');
