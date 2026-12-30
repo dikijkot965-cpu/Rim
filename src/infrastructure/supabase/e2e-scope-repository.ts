@@ -69,7 +69,13 @@ export class E2EScopeRepository {
       return Err(result.error);
     }
     if (!result.data) return Err(new Error('Переписка не найдена или недоступна.'));
+    if (scope.type !== 'private_channel' && result.data.type !== scope.type) {
+      return Err(new Error('Тип переписки не совпадает с серверной записью. Проверка E2E остановлена.'));
+    }
 
+    // Client-supplied privacy flags are hints only. Re-evaluate eligibility
+    // using the canonical privacy state read from Supabase before any fallback.
+    scope = normalizeE2EScope({ ...scopeInput, ...result.data, type: scope.type, id: scope.id });
     const mode = result.data.e2e_mode;
     // Ineligible scopes may use plaintext only when the database explicitly
     // confirms "off". A corrupted pending/required state is a quarantine
