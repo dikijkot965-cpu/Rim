@@ -48,19 +48,29 @@ const LABELS = {
 };
 
 function validateRequest(parsed: unknown): OAuthRequest {
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Некорректный запрос подключения MCP.');
-  const request = parsed as Record<string, unknown>;
-  for (const key of ['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'resource']) {
-    if (typeof request[key] !== 'string' || !request[key]) throw new Error('В запросе MCP отсутствует обязательный параметр: ' + key);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Некорректный запрос подключения MCP.');
   }
-  if (!CLIENT_ID_PATTERN.test(request.client_id)) throw new Error('Некорректный идентификатор MCP-клиента.');
-  if (request.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(request.code_challenge)) {
+  const request = parsed as Record<string, unknown>;
+  const clientId = request.client_id;
+  const redirectUri = request.redirect_uri;
+  const codeChallenge = request.code_challenge;
+  const challengeMethod = request.code_challenge_method;
+  const resource = request.resource;
+  if (typeof clientId !== 'string' || !clientId) throw new Error('В запросе MCP отсутствует обязательный параметр: client_id');
+  if (typeof redirectUri !== 'string' || !redirectUri) throw new Error('В запросе MCP отсутствует обязательный параметр: redirect_uri');
+  if (typeof codeChallenge !== 'string' || !codeChallenge) throw new Error('В запросе MCP отсутствует обязательный параметр: code_challenge');
+  if (typeof challengeMethod !== 'string' || !challengeMethod) throw new Error('В запросе MCP отсутствует обязательный параметр: code_challenge_method');
+  if (typeof resource !== 'string' || !resource) throw new Error('В запросе MCP отсутствует обязательный параметр: resource');
+  if (!CLIENT_ID_PATTERN.test(clientId)) throw new Error('Некорректный идентификатор MCP-клиента.');
+  if (challengeMethod !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) {
     throw new Error('Запрос MCP не прошёл проверку PKCE S256.');
   }
-  if (typeof request.state !== 'string' || !request.state.trim() || request.state.length > 512) throw new Error('Некорректный параметр OAuth state.');
-  if (request.resource !== RESOURCE_URL) throw new Error('Запрос относится к другому MCP-ресурсу.');
-  if (request.redirect_uri.length > 2048) throw new Error('OAuth redirect URI слишком длинный.');
-  const redirectUri = request.redirect_uri as string;
+  if (typeof request.state !== 'string' || !request.state.trim() || request.state.length > 512) {
+    throw new Error('Некорректный параметр OAuth state.');
+  }
+  if (resource !== RESOURCE_URL) throw new Error('Запрос относится к другому MCP-ресурсу.');
+  if (redirectUri.length > 2048) throw new Error('OAuth redirect URI слишком длинный.');
   let redirect: URL;
   try { redirect = new URL(redirectUri); } catch { throw new Error('Некорректный OAuth redirect URI.'); }
   const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(redirect.hostname);
@@ -73,8 +83,10 @@ function validateRequest(parsed: unknown): OAuthRequest {
   }
   if (request.scope !== undefined && typeof request.scope !== 'string') throw new Error('Некорректные разрешения MCP.');
   const rawScope = request.scope === undefined ? 'studio:read' : request.scope as string;
-  const scopes = rawScope.split(/\s+/).filter(Boolean);
-  if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope as OAuthScope))) throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
+  const scopes = rawScope.split(/\\s+/).filter(Boolean);
+  if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.has(scope as OAuthScope))) {
+    throw new Error('Запрос содержит неизвестные разрешения RIM Studio.');
+  }
   request.scope = [...new Set(scopes)].join(' ');
   return request as unknown as OAuthRequest;
 }
