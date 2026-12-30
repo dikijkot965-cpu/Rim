@@ -13,7 +13,6 @@ test('chat message deletion is an UPDATE tombstone visible to conversation Realt
   assert.match(migration, /NEW\.body := ''/);
   assert.match(migration, /NEW\.image_path := NULL/);
   assert.match(migration, /NEW\.sticker_id := NULL/);
-  assert.match(migration, /NEW\.image_path := NULL/);
   assert.match(migration, /DELETE FROM public\.chat_message_attachments WHERE message_id = NEW\.id/);
 });
 
@@ -30,7 +29,7 @@ test('authenticated message inserts receive server timestamps and verified forwa
   assert.match(migration, /auth\.role\(\) = 'authenticated'/);
   assert.match(migration, /NEW\.created_at := clock_timestamp\(\)/);
   assert.match(migration, /source_sender IS DISTINCT FROM NEW\.forwarded_from_user_id/);
-  assert.match(migration, /pg_advisory_xact_lock\(hashtextextended\(auth\.uid\(\)::text, 0\)\)/);
+  assert.match(migration, /pg_advisory_xact_lock\(hashtextextended\(auth\.uid\(\)::text \|\| ':' \|\| NEW\.conversation_id::text, 0\)\)/);
   assert.match(migration, /recent_message_count >= 12/);
   assert.match(migration, /Maximum 12 messages per 10 seconds/);
   assert.match(migration, /client_message_id = NEW\.client_message_id/);
