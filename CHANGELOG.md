@@ -1,3 +1,10 @@
+## Local E2E timeline adapter TypeScript ownership — 2026-12-30
+
+- Added a typed source of truth for decrypted device-local E2E timeline records and their merge contract.
+- Preserved local-only/encrypted markers, outbox states and local-record precedence over server placeholders.
+- Fixed timestamp handling so epoch zero remains valid and out-of-range dates cannot throw during ISO conversion.
+- Added timestamp regression coverage and a compile-time public contract test. No cryptographic or server mutation behavior changed.
+
 ## RIM MCP OAuth bridge TypeScript and redirect hardening — 2026-12-30
 
 - Migrated the browser OAuth handoff implementation from JavaScript plus a declaration-only file to a typed TypeScript source of truth.
