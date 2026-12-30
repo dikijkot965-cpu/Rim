@@ -796,13 +796,24 @@ test('targeted text send validates target and enforces the per-chat send policy'
   let sent = null;
   service.sendText = async (body, options) => { sent = { body, options }; return Ok({ id: 'sent-1' }); };
   const target = { id: 'target-chat', type: 'group', is_private: false };
-  const result = await service.sendTextToConversation('Forwarded channel post', target);
+  const result = await service.sendTextToConversation('Forwarded channel post', target, {
+    expectedUserId: 'user-1',
+    clientMessageId: 'stable-id',
+    replyToMessageId: 'reply-1',
+    topicId: 'topic-1',
+    optimisticId: 'pending-1'
+  });
   assert.equal(result.ok, true);
   assert.equal(sent.body, 'Forwarded channel post');
   assert.equal(sent.options.fromOutbox, true);
   assert.equal(sent.options.conversationId, 'target-chat');
   assert.equal(sent.options.conversationType, 'group');
   assert.equal(sent.options.conversationIsPrivate, false);
+  assert.equal(sent.options.outboxId, 'stable-id');
+  assert.equal(sent.options.clientMessageId, 'stable-id');
+  assert.equal(sent.options.replyToMessageId, 'reply-1');
+  assert.equal(sent.options.topicId, 'topic-1');
+  assert.equal(sent.options.optimisticId, 'pending-1');
   assert.equal(service.sendTimestampsByConversation.get('target-chat')?.length, 1);
   assert.equal((await service.sendTextToConversation('x', { id: 'bad', type: 'channel' })).ok, false);
   assert.equal((await service.sendTextToConversation('x', { id: 'private-group', type: 'group' })).ok, false);
@@ -864,4 +875,15 @@ test('sticker send is cancelled when the authenticated account changes during E2
   assert.equal(result.ok, false);
   assert.match(result.error.message, /Аккаунт изменился во время подготовки отправки/);
   assert.equal(state.inserted.length, 0);
+});
+
+
+test('message deletion reports deferred storage cleanup without undoing the tombstone', async () => {
+  const { service, state } = fixture({
+    remove: async id => Ok({ id, deleted_at: '2026-12-30T10:00:00Z', storageCleanupPending: true })
+  });
+  const result = await service.remove('m1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(state.notices, ['Сообщение удалено, но часть файлов не удалось удалить.']);
+  assert.equal(state.reloads, 1);
 });

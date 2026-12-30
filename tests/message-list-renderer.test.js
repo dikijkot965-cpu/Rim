@@ -630,3 +630,17 @@ test('a second touch pointer cannot cancel or complete the active message gestur
   assert.equal(appendedSheet, null, 'switching conversations must close the previous message action sheet');
   renderer.dispose();
 });
+
+
+test('soft-deleted messages render a tombstone and never expose stale media', () => {
+  const html = buildMessageArticleHtml({
+    id: 'deleted-1', sender_id: 'u1', body: 'private text that must be cleared',
+    image_path: 'private/secret.jpg', sticker_id: 'sticker-secret',
+    deleted_at: '2026-12-30T10:00:00Z', created_at: '2026-12-30T09:00:00Z'
+  }, { currentUserId: 'u1', imageUrls: { 'deleted-1': 'https://example.invalid/signed-secret' } });
+  assert.match(html, /data-rim-deleted="true"/);
+  assert.match(html, /Сообщение удалено/);
+  assert.doesNotMatch(html, /private text that must be cleared/);
+  assert.doesNotMatch(html, /signed-secret/);
+  assert.doesNotMatch(html, /sticker-secret/);
+});
