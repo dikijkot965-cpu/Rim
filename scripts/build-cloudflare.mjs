@@ -186,6 +186,10 @@ const securityHeaders = [
   '  Referrer-Policy: strict-origin-when-cross-origin',
   '  X-Frame-Options: DENY',
   '  Permissions-Policy: camera=(self), microphone=(self), geolocation=()',
+  // This is a document policy (not a policy attached only to JavaScript chunks).
+  // Inline handlers/styles remain in the legacy shell, so unsafe-inline is a
+  // deliberate migration bridge; object/base/frame protections are enforced now.
+  "  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss:; worker-src 'self' blob:; media-src 'self' blob: https:",
   '',
   '/assets/*',
   '  Cache-Control: public, max-age=3600',
