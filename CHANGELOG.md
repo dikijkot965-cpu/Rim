@@ -1,3 +1,10 @@
+## Conversation and timeline global lifecycle — 2027-01-01
+
+- Conversation navigation entrypoints (rimBeginConversationNavigation, rimIsConversationNavigationCurrent, rimCommitConversationSelection, backToChats, and chat-focus marking) now use ownership-aware restoration. A later owner is preserved during teardown.
+- Message timeline and reply entrypoints (search, jump, reply/cancel, load, subscribe, and reset) now restore their prior handlers instead of deleting or leaving stale globals.
+- Added teardown for the E2E media click delegate and both history controls. Timeline listeners and global handlers are released with the surface lifecycle.
+- Added regression coverage for previous-handler restoration, external replacement preservation, and listener cleanup. Existing route names and message/E2E data contracts are unchanged.
+
 ## Shell global lifecycle ownership — 2027-01-01
 
 - Added a reusable TypeScript-owned global lease helper for legacy browser routes and ownership flags. Nested owners and out-of-order disposal restore only live predecessors; unrelated later replacements are never overwritten.
