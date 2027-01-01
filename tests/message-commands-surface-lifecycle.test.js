@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { bindMessageCommandsSurface } from '../src/composition/message-commands-surface.js';
 
 function eventTarget() {
@@ -71,4 +72,29 @@ test('message command surface restores all global routes and outbox ownership', 
   }
   assert.equal(windowRef.listeners.get('online')?.size, 0);
   assert.equal(documentRef.listeners.get('click')?.size, 0);
+});
+
+test('message command route registrations are lifecycle-owned rather than direct window writes', () => {
+  const source = readFileSync(new URL('../src/composition/message-commands-surface.js', import.meta.url), 'utf8');
+  for (const route of [
+    'rimGetConversations',
+    'rimSendTextToConversation',
+    'rimFlushOutbox',
+    'sendMessage',
+    'sendSticker',
+    'sendImage',
+    'editMessage',
+    'deleteMessage',
+    'reactToMessage',
+    'setReply',
+    'cancelReply',
+    'rimOpenMessageActions',
+    'rimCopyMessage',
+    'rimForwardChoose',
+    'rimDoForward',
+    'rimForwardMessage'
+  ]) {
+    assert.match(source, new RegExp(`bindGlobal\\(['"]${route}['"]`), route);
+  }
+  assert.doesNotMatch(source, /win\\.(?:rimGetConversations|rimSendTextToConversation|rimFlushOutbox|sendMessage|sendSticker|sendImage|editMessage|deleteMessage|reactToMessage|setReply|cancelReply|rimOpenMessageActions|rimCopyMessage|rimForwardChoose|rimDoForward|rimForwardMessage)\\s*=/);
 });
