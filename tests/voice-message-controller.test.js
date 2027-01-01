@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 import { decryptE2EMedia } from '../src/security/e2e/media-crypto.js';
 globalThis.crypto ||= webcrypto;
