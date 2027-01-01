@@ -162,6 +162,7 @@ export class ChannelFeedController {
     const actionEl = event.target?.closest?.('[data-rim-cf-action]');
     if (!actionEl || !this.boundRoot?.contains?.(actionEl)) {
       const target = event.target;
+      if (target?.closest?.('.rim-cf-post-context, .rim-cf-reaction-picker')) return;
       const post = target?.closest?.('.rim-cf-post');
       const viewer = target?.closest?.('.rim-cf-lightbox');
       if (viewer && target === viewer) { this.#closeMediaViewer(); return; }
