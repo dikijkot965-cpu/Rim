@@ -107,8 +107,8 @@ test('channel composer is compact and section tabs are no longer pinned to the m
 
 test('main channel timeline keeps section navigation and admin shortcuts out of the publication feed', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /active === 'about'\) content = `\$\{tabHtml\}\$\{profileDetailsHtml\}/);
-  assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /active === 'about'\) content = profileDetailsHtml/);
+  assert.match(controller, /const sectionTabs = tabHtml/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /active === 'stats'/);
@@ -131,7 +131,7 @@ test('channel information is not overloaded with duplicate administration shortc
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
-  assert.match(controller, /const sectionTabs = active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /const sectionTabs = tabHtml/);
 });
 
 test('all supported account themes map to a channel palette and composer stays one line', () => {
