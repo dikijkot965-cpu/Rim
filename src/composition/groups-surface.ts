@@ -1,0 +1,322 @@
+/**
+ * Typed composition root for group commands, settings, directory and Zladen console.
+ *
+ * Browser globals are compatibility routes. Every route is installed with ownership-aware
+ * cleanup so disposing this surface cannot erase a newer owner or leak stale handlers.
+ */
+import {
+  GroupCommandService,
+  type GroupCommandServiceOptions,
+  type GroupSupabaseClient,
+  type GroupUser,
+  type GroupConversation
+} from '../application/group-command-service.ts';
+import {
+  GroupSettingsController,
+  type GroupSettingsRepository,
+  type GroupSettingsLogger
+} from '../application/group-settings-controller.ts';
+import {
+  GroupDirectoryController,
+  type GroupDirectoryRepositoryPort,
+  type GroupDirectoryLogger
+} from '../application/group-directory-controller.ts';
+import {
+  ZladenGroupConsoleController,
+  type ZladenConsoleClient,
+  type ZladenConsoleUser
+} from '../application/zladen-group-console-controller.ts';
+
+export interface GroupSurfaceLogger extends GroupSettingsLogger, GroupDirectoryLogger {
+  info?(event: string, details?: Record<string, unknown>): void;
+}
+
+export interface GroupSurfaceContainer {
+  get(token: string): unknown;
+  value(token: string, value: unknown): unknown;
+}
+
+export interface GroupSurfaceLifecycle {
+  add(disposer: () => void): unknown;
+}
+
+export interface GroupSurfaceWindow extends Window {
+  __RIM_GROUP_SETTINGS_OWNED?: boolean;
+  __RIM_GROUP_COMMANDS_OWNED?: boolean;
+  rimOpenGroupSettings?: (id: string) => unknown;
+  rimOpenZladenConsole?: (id: string) => unknown;
+  rimOpenGroupDirectory?: () => unknown;
+  rimJoinPublicGroup?: (id: string) => Promise<unknown>;
+  rimSaveGroupSettings?: (id: string) => Promise<unknown>;
+  rimGroupAddMember?: (id: string, username?: string | null) => Promise<unknown>;
+  rimGroupAddZladen?: (id: string) => Promise<unknown>;
+  rimGroupRemoveMember?: (id: string, userId: string) => Promise<unknown>;
+  rimGroupSetRole?: (id: string, userId: string) => Promise<unknown>;
+  rimGroupLeave?: (id: string) => Promise<unknown>;
+  rimUploadGroupAvatar?: (id: string) => Promise<unknown>;
+  rimGroupMakeInvite?: (id: string) => Promise<unknown>;
+  rimCopyGroupInvite?: (code: string) => Promise<void>;
+  rimGroupRevokeInvite?: (id: string) => Promise<unknown>;
+  rimGroupTransferOwner?: (id: string) => Promise<unknown>;
+  rimJoinGroupByInvite?: () => Promise<unknown>;
+  closeModal?: () => unknown;
+  loadConversations?: () => unknown | PromiseLike<unknown>;
+  openConversation?: (id: string) => unknown | PromiseLike<unknown>;
+  prompt?: (message: string) => string | null | undefined;
+}
+
+export interface BindGroupsSurfaceOptions {
+  readonly client?: GroupSupabaseClient | null;
+  readonly getUser?: () => GroupUser | null | undefined;
+  readonly getConversations?: () => GroupConversation[];
+  readonly notify?: (message: string) => void;
+  readonly logger?: GroupSurfaceLogger | null;
+  readonly container: GroupSurfaceContainer;
+  readonly lifecycle?: GroupSurfaceLifecycle | null;
+  readonly documentRef?: Pick<Document, 'getElementById'>;
+  readonly windowRef?: GroupSurfaceWindow;
+}
+
+type RouteKey =
+  | 'rimOpenGroupSettings' | 'rimOpenZladenConsole' | 'rimOpenGroupDirectory'
+  | 'rimJoinPublicGroup' | 'rimSaveGroupSettings' | 'rimGroupAddMember'
+  | 'rimGroupAddZladen' | 'rimGroupRemoveMember' | 'rimGroupSetRole'
+  | 'rimGroupLeave' | 'rimUploadGroupAvatar' | 'rimGroupMakeInvite'
+  | 'rimCopyGroupInvite' | 'rimGroupRevokeInvite' | 'rimGroupTransferOwner'
+  | 'rimJoinGroupByInvite';
+
+type RouteHandler = (...args: any[]) => any;
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String((error as { message?: unknown }).message ?? 'Неизвестная ошибка');
+  }
+  return String(error ?? 'Неизвестная ошибка');
+}
+
+function reportGroupCommand<T extends { readonly ok?: boolean; readonly error?: unknown }>(
+  result: T | null | undefined,
+  { notify, logger }: Pick<BindGroupsSurfaceOptions, 'notify' | 'logger'>
+): T | null | undefined {
+  if (!result) return result;
+  if (result.ok === false) {
+    const message = errorMessage(result.error || 'Операция группы не выполнена.');
+    notify?.(message);
+    try { logger?.warn?.('group.command.failed', { message }); } catch { /* diagnostics cannot break commands */ }
+  }
+  return result;
+}
+
+function installRoute(
+  win: GroupSurfaceWindow,
+  key: RouteKey,
+  handler: RouteHandler
+): () => void {
+  const previous = win[key] as RouteHandler | undefined;
+  win[key] = handler as GroupSurfaceWindow[RouteKey];
+  return () => {
+    if (win[key] !== handler) return;
+    if (previous === undefined) delete win[key];
+    else win[key] = previous as GroupSurfaceWindow[RouteKey];
+  };
+}
+
+function installFlag(
+  win: GroupSurfaceWindow,
+  key: '__RIM_GROUP_SETTINGS_OWNED' | '__RIM_GROUP_COMMANDS_OWNED'
+): () => void {
+  const previous = win[key];
+  win[key] = true;
+  return () => {
+    if (win[key] !== true) return;
+    if (previous === undefined) delete win[key];
+    else win[key] = previous;
+  };
+}
+
+export function bindGroupsSurface({
+  client,
+  getUser,
+  getConversations,
+  notify,
+  logger = null,
+  container,
+  lifecycle = null,
+  documentRef = globalThis.document,
+  windowRef = globalThis.window as GroupSurfaceWindow
+}: BindGroupsSurfaceOptions) {
+  const win = windowRef;
+  const doc = documentRef;
+  const cleanups: Array<() => void> = [];
+  let disposed = false;
+  const route = (key: RouteKey, handler: RouteHandler): void => {
+    cleanups.push(installRoute(win, key, handler));
+  };
+  const report = <T extends { readonly ok?: boolean; readonly error?: unknown }>(
+    result: T | null | undefined
+  ) => reportGroupCommand(result, { notify, logger });
+
+  const groupSettings = new GroupSettingsController({
+    repository: container.get('groupRepository') as GroupSettingsRepository,
+    getUser,
+    documentRef: doc,
+    windowRef: win,
+    logger,
+    notify
+  });
+  container.value('groupSettings', groupSettings);
+  cleanups.push(installFlag(win, '__RIM_GROUP_SETTINGS_OWNED'));
+  route('rimOpenGroupSettings', id => groupSettings.open(id));
+
+  const zladenConsole = new ZladenGroupConsoleController({
+    client: client as unknown as ZladenConsoleClient,
+    getUser: getUser as (() => ZladenConsoleUser | null | undefined) | undefined,
+    zladenService: container.get('zladenBot') as { getPublicProfile?: () => Promise<{ ok?: boolean; value?: { username?: string | null } | null; error?: { message?: string } }> } | null,
+    notify,
+    documentRef: doc,
+    windowRef: win,
+    logger
+  });
+  container.value('zladenGroupConsole', zladenConsole);
+  route('rimOpenZladenConsole', id => zladenConsole.open(id));
+
+  const groupCommands = new GroupCommandService({
+    client,
+    getUser,
+    getConversations,
+    notify,
+    closeModal: () => { win.closeModal?.(); },
+    afterCreate: async id => {
+      await win.loadConversations?.();
+      if (id) await win.openConversation?.(id);
+    },
+    reopenSettings: async id => { await win.rimOpenGroupSettings?.(id); },
+    openConversation: async id => { await win.openConversation?.(id); },
+    reloadConversations: async () => { await win.loadConversations?.(); },
+    logger
+  } satisfies GroupCommandServiceOptions);
+  container.value('groupCommands', groupCommands);
+  cleanups.push(installFlag(win, '__RIM_GROUP_COMMANDS_OWNED'));
+
+  const groupDirectory = new GroupDirectoryController({
+    repository: container.get('groupDirectoryRepository') as GroupDirectoryRepositoryPort,
+    groupCommands,
+    getUser,
+    notify,
+    documentRef: doc,
+    windowRef: win,
+    logger
+  });
+  container.value('groupDirectory', groupDirectory);
+  route('rimOpenGroupDirectory', () => groupDirectory.open());
+
+  route('rimJoinPublicGroup', async id => {
+    const result = report(await groupCommands.joinPublic(id));
+    if (result?.ok) notify?.('Вы вступили в группу.');
+    return result;
+  });
+
+  route('rimSaveGroupSettings', async id => {
+    const result = report(await groupCommands.saveSettings(id, {
+      title: (doc.getElementById('rimGroupTitle') as HTMLInputElement | null)?.value,
+      description: (doc.getElementById('rimGroupDesc') as HTMLInputElement | null)?.value || '',
+      isPrivate: (doc.getElementById('rimGroupPrivate') as HTMLInputElement | null)?.checked !== false
+    }));
+    if (result?.ok) notify?.('Настройки группы сохранены.');
+    return result;
+  });
+
+  route('rimGroupAddMember', async (id, username = null) => {
+    const input = (doc.getElementById('rimGroupAddUsername') as HTMLInputElement | null)?.value;
+    const result = report(await groupCommands.addMember(id, username ?? input));
+    if (result?.ok) notify?.('Участник добавлен.');
+    return result;
+  });
+
+  route('rimGroupAddZladen', async id => {
+    const zladen = container.get('zladenBot') as {
+      getPublicProfile?: () => Promise<{ ok?: boolean; value?: { username?: string | null } | null; error?: { message?: string } }>;
+    } | null;
+    if (typeof zladen?.getPublicProfile !== 'function') {
+      notify?.('Не удалось получить профиль Злыди.');
+      return null;
+    }
+    const profile = await zladen.getPublicProfile();
+    if (!profile?.ok || !profile.value?.username) {
+      notify?.(profile?.error?.message || 'Профиль Злыди пока недоступен.');
+      return profile;
+    }
+    const result = report(await groupCommands.addMember(id, profile.value.username));
+    if (result?.ok) notify?.('Злыдя добавлен в группу. Он представится первым сообщением.');
+    return result;
+  });
+
+  route('rimGroupRemoveMember', async (id, userId) => report(await groupCommands.removeMember(id, userId)));
+  route('rimGroupSetRole', async (id, userId) => {
+    const role = (doc.getElementById('rimGroupRole-' + userId) as HTMLSelectElement | null)?.value;
+    return report(await groupCommands.setRole(id, userId, role));
+  });
+  route('rimGroupLeave', async id => report(await groupCommands.leave(id)));
+  route('rimUploadGroupAvatar', async id => {
+    const file = (doc.getElementById('rimGroupAvatarFile') as HTMLInputElement | null)?.files?.[0];
+    return report(await groupCommands.uploadAvatar(id, file));
+  });
+
+  route('rimGroupMakeInvite', async id => {
+    const result = report(await groupCommands.createInvite(id));
+    if (result?.ok && result.value != null) {
+      const code = String(result.value);
+      try { await win.navigator?.clipboard?.writeText(code); } catch { /* clipboard is optional */ }
+      notify?.('Код приглашения создан: ' + code);
+    }
+    return result;
+  });
+
+  route('rimCopyGroupInvite', async code => {
+    try {
+      if (!win.navigator?.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await win.navigator.clipboard.writeText(String(code));
+      notify?.('Код приглашения скопирован.');
+    } catch {
+      notify?.('Код: ' + String(code));
+    }
+  });
+
+  route('rimGroupRevokeInvite', async id => report(await groupCommands.revokeInvite(id)));
+  route('rimGroupTransferOwner', async id => {
+    const username = win.prompt?.('Username нового владельца (он должен быть участником группы):');
+    if (username == null) return;
+    const result = report(await groupCommands.transferOwner(id, username));
+    if (result?.ok && !(result.value && typeof result.value === 'object' && 'cancelled' in result.value && result.value.cancelled)) {
+      notify?.('Владение передано.');
+    }
+    return result;
+  });
+
+  route('rimJoinGroupByInvite', async () => {
+    const code = win.prompt?.('Вставьте код приглашения в группу:');
+    if (code == null) return;
+    const result = report(await groupCommands.joinByInvite(code));
+    if (result?.ok && !(result.value && typeof result.value === 'object' && 'cancelled' in result.value && result.value.cancelled)) {
+      notify?.('Вы вступили в группу.');
+    }
+    return result;
+  });
+
+  route('rimOpenGroupSettings', id => groupSettings.open(id));
+  // The second binding above is intentionally not needed; the first owns this route.
+  // Keep the command routes and controller lifetimes under one idempotent disposer.
+  const dispose = (): void => {
+    if (disposed) return;
+    disposed = true;
+    for (const cleanup of cleanups.splice(0).reverse()) cleanup();
+    groupDirectory.dispose();
+    groupSettings.dispose();
+    zladenConsole.dispose();
+  };
+  lifecycle?.add?.(dispose);
+
+  try { logger?.info?.('composition.groupsSurface.bound', {}); } catch { /* logging is non-critical */ }
+  return { groupSettings, groupCommands, groupDirectory, zladenConsole, dispose };
+}
