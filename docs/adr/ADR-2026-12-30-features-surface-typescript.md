@@ -1,6 +1,6 @@
 # ADR — TypeScript ownership for the feature composition boundary
 
-- Date: 2027-01-01
+- Date: 2026-12-30
 - Status: Accepted
 - Scope: Lite Writer, Favorites and local music composition only
 
