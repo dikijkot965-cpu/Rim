@@ -14,6 +14,7 @@ test('default provider maps the stable RIM profile to the pinned SDK policy', as
   const primaryStore = { close() {} };
   const sdk = {
     async createSignalProtocolClient(config) {
+      assert.equal(this, sdk, 'provider preserves the SDK factory receiver');
       clientConfig = config;
       return {
         send() {}, syncToServer() {}, startRelaySubscription() {},
@@ -76,10 +77,16 @@ test('runtime rejects incomplete provider clients before starting subscriptions'
 test('runtime rejects incomplete or incompatible provider adapters', () => {
   assert.throws(() => assertE2EProtocolProvider({}), /incomplete/);
   assert.throws(() => assertE2EProtocolProvider({
+    id: 'test', primaryStorageBackend: 'test', fallbackStorageBackend: 'test',
     contractVersion: 999,
     load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {},
     createGroupStateStore() {}, inspectRelayAdapter() {}, bindLifecycle() {}
   }), /contract version/);
+  assert.throws(() => assertE2EProtocolProvider({
+    contractVersion: 1,
+    load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {},
+    createGroupStateStore() {}, inspectRelayAdapter() {}, bindLifecycle() {}
+  }), /primaryStorageBackend/);
 });
 
 test('provider validates the relay adapter surface before handing it to the protocol client', () => {
@@ -97,6 +104,10 @@ test('provider validates the relay adapter surface before handing it to the prot
   const relay = Object.fromEntries(names.map(name => [name, () => {}]));
   relay.relayConnectionState = { state: 'stopped', since: 0 };
   assert.deepEqual(inspectE2EProtocolRelayAdapter(relay), { valid: true, missing: [] });
+  assert.deepEqual(
+    inspectE2EProtocolRelayAdapter({ ...relay, relayConnectionState: { state: 42, since: 0 } }),
+    { valid: false, missing: ['relayConnectionState'] }
+  );
 });
 
 test('provider does not create an SDK group-state store for incompatible storage', async () => {

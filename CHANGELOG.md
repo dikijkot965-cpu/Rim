@@ -1,3 +1,12 @@
+## E2E protocol provider TypeScript ownership — 2027-01-01
+
+- Promoted `src/security/e2e/protocol-provider.ts` to the authoritative TypeScript source while preserving the existing JavaScript ESM runtime entrypoint.
+- Added explicit contracts for provider modules, RIM protocol client/config, relay inspection and lazy module importers. Invalid module namespaces and relay connection-state values are rejected at the adapter boundary.
+- Preserved memoized lazy SDK/storage/client imports, fallback storage initialization, group-state store construction, the RIM post-quantum/BRAID profile and SDK method receiver semantics.
+- Added compile-time provider/client/config contract checks and runtime tests for receiver preservation and relay-state validation.
+- Runtime TypeScript ownership is now 175 of 202 JavaScript entrypoints (86.6% by module count); 27 runtime modules remain JavaScript-only.
+- No vendor SDK version, Signal envelope, message payload, relay API, database schema, storage behavior or production deployment changes.
+
 ## E2E media crypto TypeScript ownership and memory-safety hardening — 2027-01-01
 
 - Promoted `src/security/e2e/media-crypto.ts` to the authoritative source while preserving the existing JavaScript ESM entrypoint and AES-256-GCM descriptor contract.
