@@ -22,6 +22,10 @@
 - Preserved the compact single-line channel composer and the existing Telegram-style card, reaction and media layout.
 - The current channel feed controller already closes post menus and reaction pickers with Escape; the full project regression suite now checks that contract against the current mainline controller.
 
+## Group notification isolation — 2027-01-01
+
+- Guarded group-composition notification callbacks so unavailable toast adapters cannot convert successful RPC mutations into apparent failures or mask the original command error. Added regressions for both successful and failed public-group joins.
+
 ## TypeScript composition boundaries and group route lifecycle — 2027-01-01
 
 - Added `src/composition/features-surface.ts` as the authoritative typed composition boundary for Favorites, Lite Writer and local music.
