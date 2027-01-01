@@ -33,7 +33,7 @@ test('back-to-list invalidates pending navigation and resets timeline for same-c
   assert.match(openSurface, /conversationOpen\.invalidate\(\)/);
   assert.match(openSurface, /conversationNavigation\.invalidate\(\)/);
   assert.match(openSurface, /rimResetConversationTimeline/);
-  assert.match(timeline, /win\.rimResetConversationTimeline = resetConversationTimeline/);
+  assert.match(timeline, /bindGlobal\(['"]rimResetConversationTimeline['"], resetConversationTimeline\)/);
   assert.match(service, /await this\.subscribeMessages\?\.\(\{ force: true \}\)/);
   assert.match(timeline, /expectedConversationId = null/);
 });
