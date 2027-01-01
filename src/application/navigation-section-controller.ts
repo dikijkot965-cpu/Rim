@@ -1,3 +1,5 @@
+import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
+
 export interface NavigationSectionWindow extends Window {
   currentSection?: string;
   renderFeedList?: () => unknown;
@@ -38,6 +40,7 @@ export class NavigationSectionController {
   readonly loadChannels: (() => unknown) | undefined;
   readonly loadMusic: (() => unknown) | undefined;
   readonly logger: NavigationSectionLogger | null;
+  private globalCleanup: (() => void) | null = null;
 
   constructor({
     documentRef = globalThis.document,
@@ -107,8 +110,12 @@ export class NavigationSectionController {
 
   bindGlobals(): void {
     const win = this.window;
-    win.showSection = section => this.show(section);
+    if (this.globalCleanup) return;
+    this.globalCleanup = bindOwnedGlobal(win as unknown as GlobalLeaseTarget, 'showSection', (section: unknown) => this.show(section));
   }
 
-  dispose(): void {}
+  dispose(): void {
+    this.globalCleanup?.();
+    this.globalCleanup = null;
+  }
 }
