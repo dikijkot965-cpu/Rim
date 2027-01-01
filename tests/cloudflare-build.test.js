@@ -24,6 +24,17 @@ test('Cloudflare build emits only public RIM client assets', () => {
     'dynamic imports must be emitted as separately loadable ESM chunks');
   assert.ok(fs.existsSync(path.join(pages, 'index.html')));
   assert.ok(fs.existsSync(path.join(pages, '_headers')));
+  const workerHeaders = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
+  const pagesHeaders = fs.readFileSync(path.join(pages, '_headers'), 'utf8');
+  for (const [target, headers] of [['Workers', workerHeaders], ['Pages', pagesHeaders]]) {
+    assert.match(headers, /X-Frame-Options: DENY/, `${target} must receive clickjacking protection`);
+    assert.match(headers, /Content-Security-Policy: default-src 'self'/, `${target} HTML responses must receive a document-level CSP`);
+    assert.match(headers, /object-src 'none'/, `${target} must disable plugin content`);
+    assert.match(headers, /base-uri 'self'/, `${target} must restrict base URL injection`);
+    assert.match(headers, /frame-ancestors 'none'/, `${target} must prevent framing`);
+    assert.match(headers, /connect-src 'self' https: wss:/, `${target} must allow Supabase HTTPS and Realtime WSS endpoints`);
+  }
+  assert.equal(workerHeaders, pagesHeaders, 'Worker and Pages deployment headers must stay identical');
   for (const privateEntry of ['supabase', 'tests', 'docs', 'sql', 'scripts', 'package.json', 'wrangler.jsonc']) {
     assert.equal(fs.existsSync(path.join(dist, privateEntry)), false, `${privateEntry} must not be deployed as a public asset`);
   }
