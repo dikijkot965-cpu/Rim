@@ -60,7 +60,6 @@ export class OwnPresenceController {
   declare networkHandler: EventListener;
   declare presenceRpcUnavailable: boolean;
   declare presenceRpcUnavailableWarned: boolean;
-  declare lifecycleSequence: number;
 
   constructor({
     client, getUser, logger = null, intervalMs = 60000,
@@ -81,17 +80,10 @@ export class OwnPresenceController {
     this.networkHandler = () => { void this.touch(); };
     this.presenceRpcUnavailable = false;
     this.presenceRpcUnavailableWarned = false;
-    this.lifecycleSequence = 0;
   }
 
   #warn(event: string, context: Record<string, unknown>): void {
     try { this.logger?.warn?.(event, context); } catch { /* logging must not reject heartbeat */ }
-  }
-
-  #isCurrentSession(client: OwnPresenceRpcClient, userId: string, generation: number): boolean {
-    if (this.disposed || this.lifecycleSequence !== generation || this.client !== client) return false;
-    try { return String(this.getUser?.()?.id ?? '') === userId; }
-    catch { return false; }
   }
 
   async touch(): Promise<void> {
@@ -150,7 +142,6 @@ export class OwnPresenceController {
 
   start(): void {
     if (this.disposed) return;
-    this.lifecycleSequence += 1;
     this.stopTimerOnly();
     void this.touch();
     this.timer = setInterval(() => { void this.touch(); }, this.intervalMs);
@@ -172,7 +163,6 @@ export class OwnPresenceController {
   }
 
   stop(): void {
-    this.lifecycleSequence += 1;
     this.pendingTouch = false;
     this.stopTimerOnly();
     if (this.document && this.visibilityHandler) {
