@@ -611,7 +611,12 @@ class VoiceMessageController {
           let messageCleanupSucceeded = insertedMessageId === null;
           if (insertedMessageId !== null) {
             try {
-              const rollback = await client.from("chat_messages").update({ deleted_at: new Date().toISOString() }).eq("id", insertedMessageId).eq("sender_id", userId).select("id").maybeSingle();
+              const rollback = await client.from("chat_messages")
+                .update({ deleted_at: new Date().toISOString() })
+                .eq("id", insertedMessageId)
+                .eq("sender_id", userId)
+                .select("id")
+                .maybeSingle();
               if (rollback.error) throw rollback.error;
               if (!rollback.data || String(rollback.data.id) !== String(insertedMessageId)) {
                 throw new Error("Voice message rollback did not confirm the tombstone.");
