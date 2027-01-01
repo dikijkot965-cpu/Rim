@@ -214,11 +214,6 @@ for (const [sourcePath, outputPath] of modules) {
     if (current !== javascript) {
       failed = true;
       console.error(`Generated JavaScript is stale: ${outputPath} (run npm run sync:typescript)`);
-      if (outputPath === 'src/composition/groups-surface.js') {
-        console.error('[typescript-runtime] BEGIN GENERATED GROUPS SURFACE');
-        console.error(javascript);
-        console.error('[typescript-runtime] END GENERATED GROUPS SURFACE');
-      }
       if (process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT === '1') {
         let firstDifference = 0;
         while (firstDifference < Math.min(current.length, javascript.length) &&
@@ -230,11 +225,6 @@ for (const [sourcePath, outputPath] of modules) {
   } else {
     fs.writeFileSync(destination, javascript);
     console.log(`[typescript-runtime] Generated ${outputPath} from ${sourcePath}`);
-    if (outputPath === 'src/composition/groups-surface.js') {
-      console.log('[typescript-runtime] BEGIN GENERATED GROUPS SURFACE');
-      console.log(javascript);
-      console.log('[typescript-runtime] END GENERATED GROUPS SURFACE');
-    }
   }
 }
 
