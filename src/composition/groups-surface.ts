@@ -20,7 +20,8 @@ import {
 import {
   GroupDirectoryController,
   type GroupDirectoryRepositoryPort,
-  type GroupDirectoryLogger
+  type GroupDirectoryLogger,
+  type GroupDirectoryCommandsPort
 } from '../application/group-directory-controller.ts';
 import {
   ZladenGroupConsoleController,
@@ -114,12 +115,13 @@ function installRoute(
   key: RouteKey,
   handler: RouteHandler
 ): () => void {
-  const previous = win[key] as RouteHandler | undefined;
-  win[key] = handler as GroupSurfaceWindow[RouteKey];
+  const routes = win as unknown as Record<RouteKey, RouteHandler | undefined>;
+  const previous = routes[key];
+  routes[key] = handler;
   return () => {
-    if (win[key] !== handler) return;
-    if (previous === undefined) delete win[key];
-    else win[key] = previous as GroupSurfaceWindow[RouteKey];
+    if (routes[key] !== handler) return;
+    if (previous === undefined) delete routes[key];
+    else routes[key] = previous;
   };
 }
 
@@ -183,7 +185,7 @@ export function bindGroupsSurface({
   route('rimOpenZladenConsole', id => zladenConsole.open(id));
 
   const groupCommands = new GroupCommandService({
-    client,
+    client: client ?? undefined,
     getUser,
     getConversations,
     notify,
@@ -202,7 +204,7 @@ export function bindGroupsSurface({
 
   const groupDirectory = new GroupDirectoryController({
     repository: container.get('groupDirectoryRepository') as GroupDirectoryRepositoryPort,
-    groupCommands,
+    groupCommands: groupCommands as unknown as GroupDirectoryCommandsPort,
     getUser,
     notify,
     documentRef: doc,
