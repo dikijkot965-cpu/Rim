@@ -17,7 +17,7 @@ export interface AuthClientPort {
     readonly signUp?: (credentials: { readonly email: string; readonly password: string }) => Promise<{ readonly data: { readonly user?: AuthUser | null; readonly session?: unknown } | null; readonly error: AuthError | null }>;
     readonly resetPasswordForEmail?: (email: string, options?: { readonly redirectTo: string }) => Promise<{ readonly error: AuthError | null }>;
     readonly updateUser?: (attributes: { readonly password: string }) => Promise<{ readonly data: { readonly user?: AuthUser | null } | null; readonly error: AuthError | null }>;
-    readonly onAuthStateChange?: (callback: (event: string, session: unknown) => void) => { readonly data?: { readonly subscription?: { unsubscribe(): unknown } | null } | null } | null;
+    readonly onAuthStateChange?: (callback: (event: string, session: any) => void) => { readonly data?: { readonly subscription?: { unsubscribe(): void } | null } | null } | null;
     readonly signInWithOAuth?: (input: { readonly provider: 'google'; readonly options: { readonly redirectTo: string; readonly queryParams: { readonly access_type: 'offline'; readonly prompt: 'consent' } } }) => Promise<{ readonly data: { readonly url?: string | null } | null; readonly error: AuthError | null }>;
   };
   readonly functions?: RecoveryFunctionsClient;
