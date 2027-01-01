@@ -15,7 +15,7 @@ test('app owns direct chat and privacy settings routes', () => {
   assert.match(social, /win\.findUserByName = async/);
   assert.match(social, /findUserByName/);
   assert.match(social, /startChatWith/);
-  assert.match(settings, /__RIM_PRIVACY_SETTINGS_OWNED\s*=\s*true/);
+  assert.match(settings, /bindGlobal\(['"]__RIM_PRIVACY_SETTINGS_OWNED['"], true/);
   assert.match(settings, /rimSavePrivacy/);
   assert.match(social, /win\.startSecretChatWith = async/);
 });
