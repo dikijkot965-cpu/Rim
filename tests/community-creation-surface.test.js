@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bindCommunityCreationSurface } from '../src/composition/community-creation-surface.js';
 
-function harness(commandResult, notify = () => {}) {
+function harness(commandResult, notify = () => {}, initialRoutes = {}) {
   const elements = {};
   const listeners = {};
   let closeCount = 0;
@@ -42,6 +42,7 @@ function harness(commandResult, notify = () => {}) {
     },
     closeModal() { closeCount += 1; }
   };
+  Object.assign(win, initialRoutes);
   const groupCommands = {
     async create() {
       created += 1;
@@ -128,26 +129,18 @@ test('community creation result survives a throwing success notification adapter
 
 test('community surface teardown restores prior routes and preserves routes installed by a newer owner', () => {
   const priorNewGroup = () => 'prior-group-owner';
-  const h = harness({ ok: true, value: { id: 'group-1' } });
-  h.windowRef.newGroupChat = priorNewGroup;
-  // Rebind after installing a previous owner so the surface captures it.
+  const h = harness({ ok: true, value: { id: 'group-1' } }, () => {}, { newGroupChat: priorNewGroup });
+  assert.notEqual(h.windowRef.newGroupChat, priorNewGroup);
   h.dispose();
+  assert.equal(h.windowRef.newGroupChat, priorNewGroup);
+  assert.equal(h.windowRef.rimOpenCommunityCreate, undefined);
+  assert.equal(h.windowRef.createChannel, undefined);
+  assert.equal(h.windowRef.rimCreateCommunity, undefined);
+
   const second = harness({ ok: true, value: { id: 'group-2' } });
   const newerOwner = () => 'newer-owner';
   second.windowRef.newGroupChat = newerOwner;
   second.dispose();
   assert.equal(second.windowRef.newGroupChat, newerOwner);
   assert.equal(second.windowRef.rimOpenCommunityCreate, undefined);
-  assert.equal(second.windowRef.createChannel, undefined);
-  assert.equal(second.windowRef.rimCreateCommunity, undefined);
-});
-
-test('community surface restores a previous handler when it still owns the route at disposal', () => {
-  const h = harness({ ok: true, value: { id: 'group-1' } });
-  const previous = () => 'previous';
-  // The surface has already bound; emulate a route that existed before a
-  // second surface takes ownership, then verify the second owner restores it.
-  h.windowRef.newGroupChat = previous;
-  h.dispose();
-  assert.equal(h.windowRef.newGroupChat, previous);
 });
