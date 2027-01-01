@@ -102,7 +102,7 @@ class ImperialFeaturesController {
   }
   #bindBulletin() {
     const root = this.window?.document?.getElementById?.("modalRoot") || null;
-    if (!root || this.bulletinRoot === root) return;
+    if (!root || this.bulletinRoot === root || root.dataset.rimBulletinBound) return;
     this.bulletinRoot?.removeEventListener("click", this.handleBulletinAction);
     this.bulletinRoot = root;
     root.dataset.rimBulletinBound = "1";
