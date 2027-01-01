@@ -15,6 +15,7 @@ function isQueueableSendError(error) {
 }
 import { ReplyTargetController } from '../application/reply-target-controller.js';
 import { ForwardMessageService } from '../application/forward-message-service.js';
+import { bindOwnedGlobal } from '../core/global-lease.js';
 
 function reportMessageCommand(result, { notify, logger } = {}) {
   if (!result) return result;
@@ -55,6 +56,10 @@ export function bindMessageCommandsSurface({
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  const globalCleanups = [];
+  const bindGlobal = (key, handler) => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
   const messageSendQueue = new MessageSendQueueService();
   const lastClientCreatedAtByConversation = new Map();
   const pendingImageClientIds = new WeakMap();
@@ -187,12 +192,8 @@ export function bindMessageCommandsSurface({
     return Array.isArray(rows) ? rows : [];
   };
   const sendTextToConversation = async (body, target) => report(await messageCommands.sendTextToConversation(body, target));
-  win.rimGetConversations = listForwardConversations;
-  win.rimSendTextToConversation = sendTextToConversation;
-  lifecycle?.add?.(() => {
-    if (win.rimGetConversations === listForwardConversations) delete win.rimGetConversations;
-    if (win.rimSendTextToConversation === sendTextToConversation) delete win.rimSendTextToConversation;
-  });
+  bindGlobal('rimGetConversations', listForwardConversations);
+  bindGlobal('rimSendTextToConversation', sendTextToConversation);
 
 
   const outbox = new MessageOutboxService({
@@ -205,8 +206,8 @@ export function bindMessageCommandsSurface({
   outbox.bindOnlineListener();
   outbox.bindAuthListener(client?.auth);
   container?.value?.('messageOutbox', outbox);
-  win.__rimMessageOutbox = outbox;
-  win.__RIM_MESSAGE_OUTBOX_OWNED = true;
+  bindGlobal('__rimMessageOutbox', outbox);
+  bindGlobal('__RIM_MESSAGE_OUTBOX_OWNED', true);
   const e2eOutbox = new E2EMessageOutboxService({
     store: e2eRuntime?.messageStore,
     sendText: (body, options) => messageCommands.sendText(body, options),
@@ -218,7 +219,7 @@ export function bindMessageCommandsSurface({
   e2eOutbox.bindAuthListener(client?.auth);
   e2eOutbox.bindRelayListener(e2eRuntime);
   container?.value?.('e2eMessageOutbox', e2eOutbox);
-  win.__rimE2EMessageOutbox = e2eOutbox;
+  bindGlobal('__rimE2EMessageOutbox', e2eOutbox);
   const onE2EOutboxRetry = event => {
     const button = event.target?.closest?.('[data-rim-e2e-outbox-retry]');
     if (!button) return;
@@ -231,19 +232,17 @@ export function bindMessageCommandsSurface({
   };
   doc.addEventListener?.('click', onE2EOutboxRetry);
   lifecycle?.add?.(() => doc.removeEventListener?.('click', onE2EOutboxRetry));
-  win.rimFlushOutbox = async () => {
+  bindGlobal('rimFlushOutbox', async () => {
     const [plain, encrypted] = await Promise.all([outbox.flush(), e2eOutbox.flush()]);
     return { plain, encrypted };
-  };
+  });
   lifecycle?.add?.(() => {
     outbox.dispose();
     e2eOutbox.dispose();
-    win.__RIM_MESSAGE_OUTBOX_OWNED = false;
-    try { delete win.__rimMessageOutbox; delete win.__rimE2EMessageOutbox; } catch {}
   });
 
 
-    win.sendMessage = async () => {
+    bindGlobal('sendMessage', async () => {
     const input = doc.getElementById('messageInput');
     const submittedText = (input?.value || '').trim();
     if (!submittedText) return null;
@@ -370,9 +369,9 @@ export function bindMessageCommandsSurface({
     return messageSendQueue.enqueue(sendQueueKey, runSend).catch(error =>
       reportMessageCommand({ ok: false, error }, { notify, logger })
     );
-  };
+  });
 
-  win.sendSticker = async (sticker, options = {}) => {
+  bindGlobal('sendSticker', async (sticker, options = {}) => {
     const activeUser = getUser?.();
     const activeConversation = getConversation?.();
     if (!activeUser?.id || !activeConversation?.id) {
@@ -408,7 +407,7 @@ export function bindMessageCommandsSurface({
     return result;
   };
 
-  win.sendImage = async (file, options = {}) => {
+  bindGlobal('sendImage', async (file, options = {}) => {
     if (!file) return null;
     const activeUser = getUser?.();
     const activeConversation = getConversation?.();
@@ -448,7 +447,7 @@ export function bindMessageCommandsSurface({
     return result;
   };
 
-  win.editMessage = async id => {
+  bindGlobal('editMessage', async id => {
     const message = (getMessages?.() || []).find(row => String(row.id) === String(id));
     if (!message) return notify?.('Сообщение не найдено.');
     const next = win.prompt?.('Измени текст сообщения:', message.body || '');
@@ -456,12 +455,12 @@ export function bindMessageCommandsSurface({
     return report(await messageCommands.edit(id, next));
   };
 
-  win.deleteMessage = async id => {
+  bindGlobal('deleteMessage', async id => {
     if (!win.confirm?.('Удалить это сообщение?')) return;
     return report(await messageCommands.remove(id));
   };
 
-  win.reactToMessage = async (id, emoji) => {
+  bindGlobal('reactToMessage', async (id, emoji) => {
     const result = report(await messageCommands.react(id, emoji));
     if (result?.ok) notify?.(result.value?.active === false ? 'Реакция снята.' : 'Реакция добавлена.');
     return result;
@@ -476,8 +475,8 @@ export function bindMessageCommandsSurface({
     container?.value?.('replyTargets', replyTargets);
     lifecycle?.add?.(() => replyTargets.dispose?.());
   }
-  win.setReply = id => replyTargets.setReply(id);
-  win.cancelReply = () => replyTargets.cancel();
+  bindGlobal('setReply', id => replyTargets.setReply(id));
+  bindGlobal('cancelReply', () => replyTargets.cancel());
   // Shared reply targets are owned and disposed by the timeline surface.
 
   const resolveMessageById = id => {
@@ -485,7 +484,7 @@ export function bindMessageCommandsSurface({
     return rows.find(row => String(row.id) === String(id)) || null;
   };
 
-  win.rimOpenMessageActions = id => {
+  bindGlobal('rimOpenMessageActions', id => {
     const rows = getMessages?.() || [];
     const m = rows.find(row => String(row.id) === String(id));
     if (!m) return notify?.('Сообщение уже не найдено.');
@@ -505,7 +504,7 @@ export function bindMessageCommandsSurface({
       <button class="action-btn" style="width:100%;margin-top:10px" type="button" data-rim-message-action="close">Закрыть</button>`);
   };
 
-  win.rimCopyMessage = async id => {
+  bindGlobal('rimCopyMessage', async id => {
     const m = resolveMessageById(id);
     if (!m) return;
     try {
@@ -524,19 +523,15 @@ export function bindMessageCommandsSurface({
     notify, windowRef: win, documentRef: doc, logger,
     reloadMessages: async () => { await win.loadMessages?.(); }
   });
-  win.rimForwardChoose = id => forwardService.chooseTarget(id);
-  win.rimDoForward = async (id, targetId, hideSender = false, caption = '') => {
+  bindGlobal('rimForwardChoose', id => forwardService.chooseTarget(id));
+  const doForwardMessage = async (id, targetId, hideSender = false, caption = '') => {
     const result = await forwardService.forward(id, targetId, hideSender, caption);
     if (!result?.ok) notify?.(result?.error?.message || 'Не удалось переслать сообщение.');
     return result;
   };
-  win.rimForwardMessage = win.rimDoForward;
-  lifecycle?.add?.(() => {
-    forwardService.dispose();
-    if (win.rimForwardChoose) delete win.rimForwardChoose;
-    if (win.rimDoForward) delete win.rimDoForward;
-    if (win.rimForwardMessage) delete win.rimForwardMessage;
-  });
+  bindGlobal('rimDoForward', doForwardMessage);
+  bindGlobal('rimForwardMessage', doForwardMessage);
+  lifecycle?.add?.(() => forwardService.dispose());
 
 
   const messageActionRoot = doc.getElementById?.('modalRoot');
@@ -572,6 +567,10 @@ export function bindMessageCommandsSurface({
   messageActionRoot?.addEventListener?.('click', messageActionHandler);
   lifecycle?.add?.(() => messageActionRoot?.removeEventListener?.('click', messageActionHandler));
 
+
+  lifecycle?.add?.(() => {
+    for (const cleanup of globalCleanups.reverse()) cleanup();
+  });
 
   logger?.info?.('composition.messageCommandsSurface.bound', {});
   return { messageCommands, replyTargets, e2eOutbox };
