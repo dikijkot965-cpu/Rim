@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 create schema auth;
 create schema private;
 do $roles$
@@ -32,7 +32,7 @@ grant execute on function auth.uid() to authenticated;
 grant select,insert on public.conversation_members to authenticated;
 grant select on public.conversations,public.user_blocks to authenticated;
 
-\\i supabase/migrations/20270101130000_rim_group_member_block_consent.sql
+\i supabase/migrations/20270101130000_rim_group_member_block_consent.sql
 
 do $function_security$
 begin
@@ -81,4 +81,4 @@ select set_config('request.jwt.claim.sub','72000000-0000-4000-8000-000000000011'
 insert into public.conversation_members(conversation_id,user_id)
 values ('72000000-0000-4000-8000-000000000002','72000000-0000-4000-8000-000000000012');
 reset role;
-\\echo 'Group member block-consent integration assertions passed'
+\echo 'Group member block-consent integration assertions passed'
