@@ -301,6 +301,8 @@ jobs:
           git add src/application/message-outbox-service.js src/application/message-command-service.js src/application/auth-form-controller.js src/infrastructure/supabase/message-repository.js
           if ! git diff --cached --quiet; then
             git commit -m "build(types): sync generated JavaScript runtime"
+            git fetch origin "$TARGET_BRANCH"
+            git rebase "origin/$TARGET_BRANCH"
             gh auth setup-git
             git push origin "HEAD:$TARGET_BRANCH"
           fi
