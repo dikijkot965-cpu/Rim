@@ -96,5 +96,5 @@ test('message command route registrations are lifecycle-owned rather than direct
   ]) {
     assert.match(source, new RegExp(`bindGlobal\\(['"]${route}['"]`), route);
   }
-  assert.doesNotMatch(source, /win\\.(?:rimGetConversations|rimSendTextToConversation|rimFlushOutbox|sendMessage|sendSticker|sendImage|editMessage|deleteMessage|reactToMessage|setReply|cancelReply|rimOpenMessageActions|rimCopyMessage|rimForwardChoose|rimDoForward|rimForwardMessage)\\s*=/);
+  assert.doesNotMatch(source, /win\.(?:rimGetConversations|rimSendTextToConversation|rimFlushOutbox|sendMessage|sendSticker|sendImage|editMessage|deleteMessage|reactToMessage|setReply|cancelReply|rimOpenMessageActions|rimCopyMessage|rimForwardChoose|rimDoForward|rimForwardMessage)\s*=/);
 });
