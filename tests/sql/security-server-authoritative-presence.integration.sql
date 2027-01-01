@@ -2,8 +2,16 @@
 
 create schema auth;
 create schema private;
-create role anon nologin;
-create role authenticated nologin;
+do $roles$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'create role anon nologin';
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    execute 'create role authenticated nologin';
+  end if;
+end
+$roles$;
 
 create or replace function auth.uid()
 returns uuid
