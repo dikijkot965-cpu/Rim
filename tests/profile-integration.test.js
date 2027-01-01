@@ -10,8 +10,8 @@ test('app owns profile open and save routes', () => {
   assert.match(app, /bindSettingsSurface/);
   // class lives in composition modules: // moved to composition: assert.match(app, /ProfileController/);
   assert.match(surface, /ProfileController/);
-  assert.match(surface, /win\.openProfile =/);
+  assert.match(surface, /bindGlobal\(['"]openProfile['"],/);
   assert.match(surface, /openProfile/);
   assert.match(surface, /saveProfile/);
-  assert.match(surface, /win\.saveProfile = async/);
+  assert.match(surface, /bindGlobal\(['"]saveProfile['"], async/);
 });
