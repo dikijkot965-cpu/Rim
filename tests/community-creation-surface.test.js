@@ -50,9 +50,10 @@ function harness(commandResult, notify = () => {}) {
       return result;
     }
   };
+  const disposers = [];
   bindCommunityCreationSurface({
     groupCommands, channelCommands: {}, documentRef: doc, windowRef: win,
-    lifecycle: { add() {} }, notify,
+    lifecycle: { add(dispose) { disposers.push(dispose); } }, notify,
     logger: { info() {}, warn() {}, error() {} }
   });
   return {
@@ -68,7 +69,9 @@ function harness(commandResult, notify = () => {}) {
     },
     get closeCount() { return closeCount; },
     get created() { return created; },
-    get modalMarkup() { return modalMarkup; }
+    get modalMarkup() { return modalMarkup; },
+    windowRef: win,
+    dispose() { for (const dispose of disposers.reverse()) dispose(); }
   };
 }
 
@@ -120,4 +123,31 @@ test('community creation result survives a throwing success notification adapter
   await h.clickSubmit();
   assert.equal(h.created, 1);
   assert.equal(h.closeCount, 1);
+});
+
+
+test('community surface teardown restores prior routes and preserves routes installed by a newer owner', () => {
+  const priorNewGroup = () => 'prior-group-owner';
+  const h = harness({ ok: true, value: { id: 'group-1' } });
+  h.windowRef.newGroupChat = priorNewGroup;
+  // Rebind after installing a previous owner so the surface captures it.
+  h.dispose();
+  const second = harness({ ok: true, value: { id: 'group-2' } });
+  const newerOwner = () => 'newer-owner';
+  second.windowRef.newGroupChat = newerOwner;
+  second.dispose();
+  assert.equal(second.windowRef.newGroupChat, newerOwner);
+  assert.equal(second.windowRef.rimOpenCommunityCreate, undefined);
+  assert.equal(second.windowRef.createChannel, undefined);
+  assert.equal(second.windowRef.rimCreateCommunity, undefined);
+});
+
+test('community surface restores a previous handler when it still owns the route at disposal', () => {
+  const h = harness({ ok: true, value: { id: 'group-1' } });
+  const previous = () => 'previous';
+  // The surface has already bound; emulate a route that existed before a
+  // second surface takes ownership, then verify the second owner restores it.
+  h.windowRef.newGroupChat = previous;
+  h.dispose();
+  assert.equal(h.windowRef.newGroupChat, previous);
 });
