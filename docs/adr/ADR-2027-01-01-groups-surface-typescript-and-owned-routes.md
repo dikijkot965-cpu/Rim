@@ -16,7 +16,9 @@ Make `src/composition/groups-surface.ts` the authoritative source for the group 
 Install each compatibility route through an ownership-aware binding:
 - capture the previous handler;
 - install the current handler;
-- restore/delete the previous handler only if the route still points to the handler installed by this composition instance.
+- restore/delete the previous handler only if the route still points to the handler installed by this composition instance;
+- track nested owners so out-of-order disposal skips inactive parent leases instead of resurrecting a disposed handler;
+- apply the same nested-owner rule to the boolean composition ownership flags.
 
 Consolidate route and controller cleanup behind one idempotent disposer registered with the supplied lifecycle. Expose that disposer for deterministic tests. Preserve the existing browser-global names, controller responsibilities, Supabase RPCs, and modal behavior.
 
@@ -28,6 +30,7 @@ Model optional DOM form values accurately in the existing group command service 
 - Re-disposal is safe.
 - Previous route owners are restored on disposal.
 - A newer route owner is not overwritten by an older disposer.
+- If an older owner is disposed first, a newer owner's later teardown skips that inactive owner and restores the last live predecessor.
 - Generated JavaScript parity is enforced by the existing synchronization manifest and CI.
 - The Cloudflare static build omits generated JavaScript shims when their TypeScript source is bundled; deployment tests therefore compare the exact JavaScript-only source set instead of a fixed total file count.
 
@@ -39,5 +42,5 @@ No database schema, RLS policy, RPC definition, message format, E2E cryptographi
 
 - TypeScript strict compiler.
 - Generated TypeScript-to-JavaScript parity check.
-- Runtime tests for route restoration, newer-owner preservation, idempotent disposal and container registration.
+- Runtime tests for route restoration, newer-owner preservation, out-of-order route/flag teardown, idempotent disposal and container registration.
 - Full project verification and Cloudflare static-asset build.
