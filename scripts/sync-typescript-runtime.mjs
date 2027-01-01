@@ -227,6 +227,11 @@ for (const [sourcePath, outputPath] of modules) {
   } else {
     fs.writeFileSync(destination, javascript);
     console.log(`[typescript-runtime] Generated ${outputPath} from ${sourcePath}`);
+    if (outputPath === 'src/security/e2e/protocol-provider.js') {
+      console.log('[typescript-runtime] BEGIN GENERATED PROTOCOL PROVIDER');
+      console.log(javascript);
+      console.log('[typescript-runtime] END GENERATED PROTOCOL PROVIDER');
+    }
   }
 }
 
