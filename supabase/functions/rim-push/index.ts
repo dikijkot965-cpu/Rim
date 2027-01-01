@@ -1,3 +1,4 @@
+import { isAllowedPushEndpoint } from "../_shared/push-endpoint.js";
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
