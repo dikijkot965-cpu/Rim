@@ -39,7 +39,7 @@ const REQUIRED_CLIENT_METHODS = Object.freeze([
 type UnknownRecord = Record<string, unknown>;
 type ModuleImporter = () => Promise<unknown>;
 
-interface ProtocolModules {
+export interface E2EProtocolModules {
   readonly sdk: UnknownRecord;
   readonly webSqlite: UnknownRecord;
   webStore?: UnknownRecord;
@@ -66,8 +66,8 @@ export interface E2EProtocolProvider {
   readonly contractVersion: number;
   readonly primaryStorageBackend: string;
   readonly fallbackStorageBackend: string;
-  load: () => Promise<ProtocolModules>;
-  openPrimaryStorage: (modules: ProtocolModules, options: unknown) => Promise<unknown>;
+  load: () => Promise<E2EProtocolModules>;
+  openPrimaryStorage: (modules: E2EProtocolModules, options: unknown) => Promise<unknown>;
   openFallbackStorage: (modules: ProtocolModules, options?: { readonly name?: string }) => Promise<unknown>;
   createGroupStateStore: (modules: ProtocolModules, options?: { readonly storage?: unknown }) => Promise<unknown>;
   inspectRelayAdapter: (relay: unknown) => RelayAdapterInspection;
@@ -76,7 +76,7 @@ export interface E2EProtocolProvider {
 }
 
 export interface ProtocolClientConfig {
-  readonly protocolProfile?: string;
+  readonly protocolProfile: typeof RIM_E2E_PROTOCOL_PROFILE;
   readonly [key: string]: unknown;
 }
 
@@ -165,7 +165,7 @@ export function createOpenE2EEProtocolProvider({
     return modulesPromise;
   };
 
-  const loadWebStore = async (modules?: ProtocolModules): Promise<UnknownRecord> => {
+  const loadWebStore = async (modules?: E2EProtocolModules): Promise<UnknownRecord> => {
     if (modules?.webStore) return modules.webStore;
     if (!webStorePromise) {
       webStorePromise = importWebStore()
@@ -247,10 +247,10 @@ export function createOpenE2EEProtocolProvider({
         throw new Error('The selected Signal provider cannot create a protocol client.');
       }
       const { protocolProfile: _protocolProfile, ...rimConfig } = config;
-      return createClient({
+      return Reflect.apply(createClient, modules.sdk, [{
         ...rimConfig,
         protocol: { postQuantum: 'required', braid: 'required' }
-      });
+      }]);
     },
 
     async bindLifecycle(modules, client, appState) {
