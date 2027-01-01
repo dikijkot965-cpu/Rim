@@ -53,3 +53,28 @@ test('disposing an older lease leaves the newer owner intact', () => {
   disposeNewer();
   assert.equal(target.route, undefined);
 });
+
+test('shell surface leases every global route it installs directly', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/composition/shell-surface.js', import.meta.url), 'utf8');
+  for (const name of [
+    'signOut',
+    'openNotificationSettings',
+    'saveNotificationSettings',
+    'subscribePushLocally',
+    'unsubscribePushLocally',
+    'openMemberCard',
+    'rimCalls',
+    'openMorePage',
+    'openToolsPage',
+    'newDirectChat',
+    'openImperialCabinet',
+    'rimRefreshConnectionStatus',
+    'rimSearch',
+    'rimSetSearchKind',
+    'rimDoSearch'
+  ]) {
+    assert.match(source, new RegExp(`bindGlobal\\(['"]${name}['"]`), `${name} must be lifecycle-owned`);
+  }
+  assert.match(source, /for \\(const cleanup of globalCleanups\\.reverse\\(\\)\\) cleanup\\(\\)/);
+});
