@@ -3,7 +3,7 @@
   "captured_at": "2026-12-30T12:34:59.709Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 228,
-  "repository_migration_file_count": 232,
+  "repository_migration_file_count": 233,
   "exact_version_matches": 228,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1399,15 +1399,17 @@
     "20261220003600",
     "20261227183000",
     "20270101090000",
-    "20270101110000"
+    "20270101110000",
+    "20270101130000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
     "20261227183000",
     "20270101090000",
-    "20270101110000"
+    "20270101110000",
+    "20270101130000"
   ],
-  "pending_local_migration_count": 4,
+  "pending_local_migration_count": 5,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1436,6 +1438,13 @@
       "source_path": "supabase/migrations/20270101110000_rim_server_authoritative_presence.sql",
       "source_status": "pending",
       "reason": "Server-authoritative own-presence heartbeat and removal of client last_seen_at writes. Requires isolated PostgreSQL 17 privilege/RPC/hidden-presence checks and production schema-equivalence review before deployment."
+    },
+    {
+      "version": "20270101130000",
+      "name": "rim_group_member_block_consent",
+      "source_path": "supabase/migrations/20270101130000_rim_group_member_block_consent.sql",
+      "source_status": "pending",
+      "reason": "Database-level block-list consent guard for group membership additions. Requires isolated PostgreSQL 17 replay and review of trigger interaction with existing group/E2E membership paths before production deployment."
     }
   ]
 }

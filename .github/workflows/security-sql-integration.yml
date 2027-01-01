@@ -320,3 +320,11 @@ jobs:
           psql --host 127.0.0.1 --username postgres --dbname rim_server_presence_test \
             --set ON_ERROR_STOP=1 \
             --file tests/sql/security-server-authoritative-presence.integration.sql
+      - name: Verify group member additions respect block-list consent
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host 127.0.0.1 --username postgres rim_group_block_consent_test
+          psql --host 127.0.0.1 --username postgres --dbname rim_group_block_consent_test \
+            --set ON_ERROR_STOP=1 \
+            --file tests/sql/group-member-block-consent.integration.sql
