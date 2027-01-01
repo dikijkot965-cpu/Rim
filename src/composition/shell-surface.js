@@ -238,6 +238,7 @@ export function bindShellSurface({
   // Prefer injected client from app if present later
   imperialFeatures.bindGlobals();
   container?.value?.('imperialFeatures', imperialFeatures);
+  lifecycle?.add?.(() => imperialFeatures.dispose());
 
 
 
