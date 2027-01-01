@@ -11,7 +11,7 @@ test('app.js invokes bindMessageCommandsSurface with client and canSend surface 
   const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
   assert.match(app, /bindMessageCommandsSurface\s*\(/);
   assert.match(app, /client:\s*legacy\.db/);
-  assert.match(surface, /win\.sendMessage =/);
+  assert.match(surface, /bindGlobal\(['"]sendMessage['"], async/);
   assert.doesNotMatch(surface, /__RIM_MESSAGE_COMMANDS_OWNED/);
   assert.match(surface, /revRes|reverseBlock|ограничил переписку/);
   assert.match(surface, /forwardService\.dispose\(\)/);
@@ -55,9 +55,9 @@ test('chat audience owns one pinned-message controller shared with chat runtime'
 
 test('sticker and image sends share the per-conversation queue and retain failed image IDs', () => {
   const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
-  const stickerStart = surface.indexOf('win.sendSticker =');
-  const imageStart = surface.indexOf('win.sendImage =');
-  const editStart = surface.indexOf('win.editMessage =');
+  const stickerStart = surface.indexOf("bindGlobal('sendSticker'");
+  const imageStart = surface.indexOf("bindGlobal('sendImage'");
+  const editStart = surface.indexOf("bindGlobal('editMessage'");
   assert.ok(stickerStart >= 0 && imageStart > stickerStart && editStart > imageStart);
   const stickerBlock = surface.slice(stickerStart, imageStart);
   const imageBlock = surface.slice(imageStart, editStart);

@@ -1,3 +1,10 @@
+## Message command global lifecycle — 2027-01-01
+
+- Global leases now distinguish an absent property from an own property explicitly set to `undefined`, preserving the exact pre-bind property-presence state during teardown.
+- Moved message send/edit/delete/react, reply, forwarding, conversation-list, and plaintext/E2E outbox window globals to ownership-aware leases.
+- Replaced unconditional outbox and forwarding global deletion with restoration of previous owners; later external replacements remain intact.
+- Added regression coverage for all command routes, outbox ownership markers, and online/document listener cleanup.
+
 ## Conversation and timeline global lifecycle — 2027-01-01
 
 - Conversation navigation entrypoints (rimBeginConversationNavigation, rimIsConversationNavigationCurrent, rimCommitConversationSelection, backToChats, and chat-focus marking) now use ownership-aware restoration. A later owner is preserved during teardown.

@@ -10,7 +10,7 @@ const forward = fs.readFileSync(path.join(root, 'src/application/forward-message
 const service = fs.readFileSync(path.join(root, 'src/application/message-command-service.js'), 'utf8');
 
 test('message action and forward chooser IDs never enter inline JavaScript', () => {
-  const start = source.indexOf('win.rimOpenMessageActions =');
+  const start = source.indexOf("bindGlobal('rimOpenMessageActions'");
   const end = source.indexOf("logger?.info?.('composition.messageCommandsSurface.bound'", start);
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
