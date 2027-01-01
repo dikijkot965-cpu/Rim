@@ -143,3 +143,20 @@ test('all supported account themes map to a channel palette and composer stays o
   assert.match(controller, /rim-cf-composer-row/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
 });
+
+
+test('current channel UI does not show the end-of-feed filler or a second global create control', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(controller, /Вы просмотрели все загруженные публикации/);
+  assert.match(controller, /#closePostPopovers/);
+  assert.match(controller, /event\.key === 'Escape'[\s\S]{0,260}#closePostPopovers/);
+  assert.match(css, /#app\.rim-channel-focus \.rim-create-fab/);
+  assert.match(css, /\.rim-cf-post-context\[hidden\][\s\S]{0,100}display:none!important/);
+});
+
+test('channel composer is in normal scroll flow and cannot cover the post list', () => {
+  const composerBlock = css.slice(css.lastIndexOf('/* Stable in-flow composer:'), css.lastIndexOf('/* Channel navigation belongs'));
+  assert.match(composerBlock, /position:sticky!important/);
+  assert.doesNotMatch(composerBlock, /position:fixed!important/);
+  assert.match(composerBlock, /safe-area-inset-bottom/);
+});
