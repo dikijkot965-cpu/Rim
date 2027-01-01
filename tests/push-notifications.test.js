@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NotificationPreferencesService } from '../src/application/notification-preferences-service.js';
+import { isAllowedPushEndpoint } from '../supabase/functions/_shared/push-endpoint.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('push notifications include sender/chat/channel context with per-user preview control', () => {
@@ -101,4 +102,26 @@ test('missing local browser subscription does not disable other account devices'
   assert.equal(result.ok, true);
   assert.equal(result.value, false);
   assert.equal(writes, 0);
+});
+
+test('push subscriptions accept only trusted browser push-service endpoints', () => {
+  const allowed = [
+    'https://fcm.googleapis.com/fcm/send/opaque-token',
+    'https://updates.push.services.mozilla.com/wpush/v2/opaque-token',
+    'https://web.push.apple.com/opaque-token',
+    'https://wns2-example.notify.windows.com/w/?token=opaque'
+  ];
+  const rejected = [
+    'http://fcm.googleapis.com/fcm/send/opaque-token',
+    'https://attacker.example/push',
+    'https://fcm.googleapis.com.attacker.example/push',
+    'https://127.0.0.1/push',
+    'https://localhost/push',
+    'https://user@fcm.googleapis.com/push',
+    'https://fcm.googleapis.com:8443/push',
+    'https://fcm.googleapis.com/push#fragment'
+  ];
+  for (const endpoint of allowed) assert.equal(isAllowedPushEndpoint(endpoint), true, endpoint);
+  for (const endpoint of rejected) assert.equal(isAllowedPushEndpoint(endpoint), false, endpoint);
+  assert.equal(isAllowedPushEndpoint('x'.repeat(2049)), false);
 });
