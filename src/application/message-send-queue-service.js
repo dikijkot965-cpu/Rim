@@ -1,7 +1,6 @@
 class MessageSendQueueService {
-  #queues = new Map();
+  #queues = /* @__PURE__ */ new Map();
   #disposed = false;
-
   enqueue(conversationId, operation) {
     const key = String(conversationId ?? "").trim();
     if (!key) return Promise.reject(new Error("Conversation ID is required."));
@@ -12,17 +11,19 @@ class MessageSendQueueService {
       this.#queues.set(key, queue);
     }
     const result = new Promise((resolve, reject) => {
-      queue.tasks.push({ run: () => Promise.resolve().then(operation), resolve, reject });
+      queue.tasks.push({
+        run: () => Promise.resolve().then(operation),
+        resolve,
+        reject
+      });
     });
     if (!queue.running) void this.#drain(key, queue);
     return result;
   }
-
   pendingCount(conversationId) {
     const queue = this.#queues.get(String(conversationId ?? "").trim());
     return queue ? queue.tasks.length + (queue.running ? 1 : 0) : 0;
   }
-
   dispose() {
     if (this.#disposed) return;
     this.#disposed = true;
@@ -32,7 +33,6 @@ class MessageSendQueueService {
     }
     this.#queues.clear();
   }
-
   async #drain(key, queue) {
     if (queue.running || this.#disposed) return;
     queue.running = true;
@@ -52,5 +52,6 @@ class MessageSendQueueService {
     }
   }
 }
-
-export { MessageSendQueueService };
+export {
+  MessageSendQueueService
+};

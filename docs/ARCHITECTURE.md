@@ -1,5 +1,16 @@
 # RIM 2.1 — architecture and operating model
 
+## TypeScript migration snapshot — 2027-01-01
+
+- The runtime synchronization manifest registers **172 TypeScript-owned runtime modules**. The `src/` inventory contains **202 JavaScript runtime entrypoints**, of which 172 have authoritative TypeScript sources and 30 remain JavaScript-only: **85.1% runtime ownership by unique module count**. This is not a line-of-code or feature-completion percentage.
+- The source inventory contains 388 files: 202 JavaScript runtime entrypoints and 186 TypeScript files. Fourteen TypeScript files provide type-only contracts and do not emit runtime modules.
+- `src/application/message-send-queue-service.ts` is now registered as the authoritative source for the existing per-conversation FIFO send queue. Its generated JavaScript entrypoint remains unchanged in behavior; the typecheck now covers generic async/synchronous results and rejects invalid identifiers/operations. Runtime tests additionally cover blank IDs, numeric IDs, synchronous throws, queue recovery and idempotent disposal. Queue semantics remain: serial sends within one conversation, independent concurrency across conversations, and rejection of not-yet-started work on disposal.
+- `src/composition/features-surface.ts` owns the typed browser route, message identity, logger, lifecycle and conversation-list activity contracts for Favorites, Lite Writer and local music. Its generated `.js` entrypoint preserves the existing runtime import path.
+- Feature composition teardown restores prior routes only while the current handlers are still owned by this composition instance; a later owner is not overwritten.
+- Favorites, Lite Writer and local music implementation files remain JavaScript-only. This increment migrates their composition boundary, not their internal feature implementations.
+- The pinned TypeScript compiler and generated-runtime parity checks remain enforced by GitHub Actions. No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes are part of this increment.
+
+
 ## TypeScript migration continuation — channel read boundaries — 2026-12-29
 
 - Channel directory and channel settings read adapters now have TypeScript-owned query/result contracts. Authorization remains in existing RLS/RPC boundaries; invite retrieval remains opt-in and avatar signing best-effort.

@@ -24,7 +24,8 @@ test('modular music mount replaces legacy markup and does not render twice on ta
   const source = await read('../src/composition/features-surface.js');
   assert.match(source, /section\.replaceChildren\(music\.root\)/);
   assert.doesNotMatch(source, /musicButton\.addEventListener\('click'/);
-  assert.match(source, /NavigationSectionController owns tab switching/);
+  assert.match(source, /bindRoute\(["']loadMusic["'],\s*loadMusic\)/);
+  assert.match(source, /bindRoute\(["']rimOpenMusic["'],\s*loadMusic\)/);
 });
 
 test('historical music compatibility scripts are excluded from public builds', async () => {
