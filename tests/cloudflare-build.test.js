@@ -38,7 +38,7 @@ test('Cloudflare build emits only public RIM client assets', () => {
   assert.equal(workerHeaders, pagesHeaders, 'Worker and Pages deployment headers must stay identical');
   assert.match(checkedInPagesHeaders, /Content-Security-Policy: default-src 'self'/, 'the committed Pages deployment artifact must not lag behind the document policy');
   assert.match(checkedInPagesHeaders, /\/assets\/js\/e2e\/\*\.js/, 'the committed Pages artifact must retain the isolated worker policy');
-  assert.match(workerHeaders, /\/assets\/js\/e2e\/\*\.js[\\s\\S]*Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'/, 'the isolated SQLite worker must retain its own restrictive worker-response CSP');
+  assert.match(workerHeaders, /\/assets\/js\/e2e\/\*\.js[\s\S]*Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'/, 'the isolated SQLite worker must retain its own restrictive worker-response CSP');
   assert.equal((workerHeaders.match(/Content-Security-Policy:/g) || []).length, 2, 'emit one document policy plus the dedicated E2E worker policy');
   for (const privateEntry of ['supabase', 'tests', 'docs', 'sql', 'scripts', 'package.json', 'wrangler.jsonc']) {
     assert.equal(fs.existsSync(path.join(dist, privateEntry)), false, `${privateEntry} must not be deployed as a public asset`);
