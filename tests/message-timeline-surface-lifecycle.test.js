@@ -35,9 +35,14 @@ test('message timeline restores owned globals and releases delegated listeners',
     URL: { revokeObjectURL() {}, createObjectURL() { return 'blob:unused'; } }
   };
   const messagesNode = eventTarget();
+  const createdControls = [];
   const documentRef = {
     getElementById: id => id === 'messages' ? messagesNode : null,
-    createElement: () => ({ ...eventTarget(), remove() {} }),
+    createElement: () => {
+      const control = { ...eventTarget(), remove() { this.removed = true; } };
+      createdControls.push(control);
+      return control;
+    },
     querySelector: () => null,
     body: { append() {} }
   };
@@ -69,4 +74,6 @@ test('message timeline restores owned globals and releases delegated listeners',
   assert.equal(messagesNode.listeners.get('click')?.size, 0);
   assert.equal(windowRef.listeners.get('online')?.size, 0);
   assert.equal(windowRef.listeners.get('rim:e2e-message')?.size, 0);
+  assert.equal(createdControls.length, 2);
+  assert.ok(createdControls.every(control => control.removed));
 });
