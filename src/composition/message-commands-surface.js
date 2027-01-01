@@ -405,7 +405,7 @@ export function bindMessageCommandsSurface({
       doc.getElementById('stickerPanel')?.classList.add('hidden');
     }
     return result;
-  };
+  });
 
   bindGlobal('sendImage', async (file, options = {}) => {
     if (!file) return null;
@@ -445,7 +445,7 @@ export function bindMessageCommandsSurface({
       if (input) input.value = '';
     }
     return result;
-  };
+  });
 
   bindGlobal('editMessage', async id => {
     const message = (getMessages?.() || []).find(row => String(row.id) === String(id));
@@ -453,18 +453,18 @@ export function bindMessageCommandsSurface({
     const next = win.prompt?.('Измени текст сообщения:', message.body || '');
     if (next === null || next === undefined) return;
     return report(await messageCommands.edit(id, next));
-  };
+  });
 
   bindGlobal('deleteMessage', async id => {
     if (!win.confirm?.('Удалить это сообщение?')) return;
     return report(await messageCommands.remove(id));
-  };
+  });
 
   bindGlobal('reactToMessage', async (id, emoji) => {
     const result = report(await messageCommands.react(id, emoji));
     if (result?.ok) notify?.(result.value?.active === false ? 'Реакция снята.' : 'Реакция добавлена.');
     return result;
-  };
+  });
 
   const replyTargets = sharedReplyTargets || new ReplyTargetController({
     getMessages,
@@ -502,7 +502,7 @@ export function bindMessageCommandsSurface({
         <button class="action-btn" type="button" data-rim-message-action="react" data-message-id="${sid}" data-emoji="❤️">❤️</button>
       </div>
       <button class="action-btn" style="width:100%;margin-top:10px" type="button" data-rim-message-action="close">Закрыть</button>`);
-  };
+  });
 
   bindGlobal('rimCopyMessage', async id => {
     const m = resolveMessageById(id);
@@ -514,7 +514,7 @@ export function bindMessageCommandsSurface({
     } catch {
       notify?.('Браузер не разрешил копирование.');
     }
-  };
+  });
 
   const forwardService = new ForwardMessageService({
     client, e2eScopeRepository, getUser, getMessages,
