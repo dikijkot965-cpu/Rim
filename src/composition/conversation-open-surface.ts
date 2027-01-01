@@ -181,10 +181,10 @@ export function bindConversationOpenSurface({
     conversationNavigation.invalidate();
     // A signed-out account must not retain conversation-scoped Realtime
     // subscriptions. Start both cleanups immediately; auth callbacks are sync.
-    for (const [label, cleanup] of [
+    for (const [label, cleanup] of ([
       ['typing', () => typingPresence?.unbind?.()],
       ['read_receipts', () => readReceipts?.unbind?.()]
-    ]) {
+    ] as Array<[string, () => unknown]>)) {
       try {
         Promise.resolve(cleanup()).catch((error: any) => logger?.warn?.('auth.signout.conversation_cleanup.failed', {
           label, message: error?.message || String(error)
@@ -235,7 +235,7 @@ export function bindConversationOpenSurface({
     documentRef,
     windowRef: win,
     logger
-  });
+  } as any);
   container?.value?.('conversationOpenService', conversationOpenService);
   const conversationOpen = new ConversationOpenCoordinator({
     beforeOpen: async ({ sequence }) => {
@@ -282,7 +282,7 @@ export function bindConversationOpenSurface({
   container?.value?.('conversationOpen', conversationOpen);
   lifecycle?.add?.(() => conversationOpen.dispose());
 
-  entrypoints?.wrap?.('openConversation', () => function (id: string | number) {
+  entrypoints?.wrap?.('openConversation', () => function (id: string) {
     return conversationOpen.open({ id, opener: targetId => conversationOpenService.open(targetId) });
   });
 
@@ -310,10 +310,10 @@ export function bindConversationOpenSurface({
     try { setReplyTarget?.(null); setActiveConversation?.(null); } catch (error: any) {
       logger?.warn?.('chat.navigation.back.clear_state.failed', { message: error?.message || String(error) });
     }
-    for (const [label, cleanup] of [
+    for (const [label, cleanup] of ([
       ['typing', () => typingPresence?.unbind?.()],
       ['read_receipts', () => readReceipts?.unbind?.()]
-    ]) {
+    ] as Array<[string, () => unknown]>)) {
       try {
         const pending = cleanup() as any;
         if (pending && typeof pending.catch === 'function') {
