@@ -11,6 +11,7 @@ export interface GlobalLeaseTarget {
 interface Lease {
   readonly handler: unknown;
   readonly previous: unknown;
+  readonly previousOwn: boolean;
   readonly parent: Lease | null;
   active: boolean;
 }
@@ -35,6 +36,7 @@ export function bindOwnedGlobal(
   const lease: Lease = {
     handler,
     previous: target[key],
+    previousOwn: Object.prototype.hasOwnProperty.call(target, key),
     parent,
     active: true
   };
@@ -55,16 +57,19 @@ export function bindOwnedGlobal(
     // Skip disposed ancestors, including ancestors disposed out of order.
     let cursor = lease.parent;
     let fallback = lease.previous;
+    let fallbackOwn = lease.previousOwn;
     while (cursor) {
       fallback = cursor.previous;
+      fallbackOwn = cursor.previousOwn;
       if (cursor.active) {
         fallback = cursor.handler;
+        fallbackOwn = true;
         break;
       }
       cursor = cursor.parent;
     }
 
-    if (fallback === undefined) delete target[key];
+    if (fallback === undefined && !fallbackOwn) delete target[key];
     else target[key] = fallback;
 
     let activeParent = lease.parent;
