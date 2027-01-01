@@ -14,7 +14,8 @@ import {
 import {
   GroupSettingsController,
   type GroupSettingsRepository,
-  type GroupSettingsLogger
+  type GroupSettingsLogger,
+  type GroupSettingsWindow
 } from '../application/group-settings-controller.ts';
 import {
   GroupDirectoryController,
@@ -24,10 +25,11 @@ import {
 import {
   ZladenGroupConsoleController,
   type ZladenConsoleClient,
-  type ZladenConsoleUser
+  type ZladenConsoleUser,
+  type ZladenConsoleWindow
 } from '../application/zladen-group-console-controller.ts';
 
-export interface GroupSurfaceLogger extends GroupSettingsLogger, GroupDirectoryLogger {
+export interface GroupSurfaceLogger extends GroupSettingsLogger {
   info?(event: string, details?: Record<string, unknown>): void;
 }
 
@@ -62,7 +64,6 @@ export interface GroupSurfaceWindow extends Window {
   closeModal?: () => unknown;
   loadConversations?: () => unknown | PromiseLike<unknown>;
   openConversation?: (id: string) => unknown | PromiseLike<unknown>;
-  prompt?: (message: string) => string | null | undefined;
 }
 
 export interface BindGroupsSurfaceOptions {
@@ -73,7 +74,7 @@ export interface BindGroupsSurfaceOptions {
   readonly logger?: GroupSurfaceLogger | null;
   readonly container: GroupSurfaceContainer;
   readonly lifecycle?: GroupSurfaceLifecycle | null;
-  readonly documentRef?: Pick<Document, 'getElementById'>;
+  readonly documentRef?: Pick<Document, 'getElementById' | 'querySelector'>;
   readonly windowRef?: GroupSurfaceWindow;
 }
 
@@ -161,7 +162,7 @@ export function bindGroupsSurface({
     repository: container.get('groupRepository') as GroupSettingsRepository,
     getUser,
     documentRef: doc,
-    windowRef: win,
+    windowRef: win as unknown as GroupSettingsWindow,
     logger,
     notify
   });
@@ -175,7 +176,7 @@ export function bindGroupsSurface({
     zladenService: container.get('zladenBot') as { getPublicProfile?: () => Promise<{ ok?: boolean; value?: { username?: string | null } | null; error?: { message?: string } }> } | null,
     notify,
     documentRef: doc,
-    windowRef: win,
+    windowRef: win as unknown as ZladenConsoleWindow,
     logger
   });
   container.value('zladenGroupConsole', zladenConsole);
