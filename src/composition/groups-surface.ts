@@ -69,7 +69,7 @@ export interface BindGroupsSurfaceOptions {
   readonly client?: GroupSupabaseClient | null;
   readonly getUser?: () => GroupUser | null | undefined;
   readonly getConversations?: () => GroupConversation[];
-  readonly notify?: (message: string) => void;
+  readonly notify?: GroupCommandServiceOptions['notify'];
   readonly logger?: GroupSurfaceLogger | null;
   readonly container: GroupSurfaceContainer;
   readonly lifecycle?: GroupSurfaceLifecycle | null;
@@ -265,8 +265,9 @@ export function bindGroupsSurface({
 
   route('rimGroupMakeInvite', async id => {
     const result = report(await groupCommands.createInvite(id));
-    if (result?.ok && result.value != null) {
-      const code = String(result.value);
+    const value = (result as typeof result & { value?: unknown } | null)?.value;
+    if (result?.ok && value != null) {
+      const code = String(value);
       try { await win.navigator?.clipboard?.writeText(code); } catch { /* clipboard is optional */ }
       notify?.('Код приглашения создан: ' + code);
     }
@@ -288,7 +289,8 @@ export function bindGroupsSurface({
     const username = win.prompt?.('Username нового владельца (он должен быть участником группы):');
     if (username == null) return;
     const result = report(await groupCommands.transferOwner(id, username));
-    if (result?.ok && !(result.value && typeof result.value === 'object' && 'cancelled' in result.value && result.value.cancelled)) {
+    const value = (result as typeof result & { value?: unknown } | null)?.value;
+    if (result?.ok && !(value && typeof value === 'object' && 'cancelled' in value && value.cancelled)) {
       notify?.('Владение передано.');
     }
     return result;
@@ -304,9 +306,7 @@ export function bindGroupsSurface({
     return result;
   });
 
-  route('rimOpenGroupSettings', id => groupSettings.open(id));
-  // The second binding above is intentionally not needed; the first owns this route.
-  // Keep the command routes and controller lifetimes under one idempotent disposer.
+  // Keep command routes and controller lifetimes under one idempotent disposer.
   const dispose = (): void => {
     if (disposed) return;
     disposed = true;
