@@ -160,8 +160,10 @@ export class ImperialFeaturesController {
 
   #bindBulletin(): void {
     const root = this.window?.document?.getElementById?.('modalRoot') || null;
-    if (!root || this.bulletinRoot === root || root.dataset.rimBulletinBound) return;
+    if (!root || this.bulletinRoot === root) return;
     this.bulletinRoot?.removeEventListener('click', this.handleBulletinAction);
+    this.bulletinRoot = null;
+    if (root.dataset.rimBulletinBound) return;
     this.bulletinRoot = root;
     root.dataset.rimBulletinBound = '1';
     root.addEventListener('click', this.handleBulletinAction);
