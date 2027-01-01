@@ -17,6 +17,7 @@ import {
   normalizeClientMessageId
 } from '../domain/message.ts';
 import { evaluateSendAllowed, recordSendTimestamp } from '../domain/send-policy.ts';
+import { prepareChatImage } from './avatar-image-processor.js';
 
 export type MessageCommandUser = Readonly<{ id: string | number; [key: string]: unknown }>;
 export type MessageCommandConversation = Readonly<{
@@ -83,6 +84,7 @@ export interface MessageCommandServiceOptions {
   readonly e2eScopeRepository?: MessageCommandRuntimeValue;
   readonly e2eRuntime?: MessageCommandRuntimeValue;
   readonly e2eEncryptedMediaStorageEnabled?: boolean;
+  readonly prepareImage?: (file: Blob) => Promise<Blob>;
   readonly notify?: (...args: unknown[]) => void;
   readonly reload?: () => Promise<void>;
   readonly refreshReactions?: ((conversationId: MessageCommandRuntimeValue) => Promise<void>) | null;
@@ -104,8 +106,10 @@ export class MessageCommandService {
   private readonly getTopicId: () => string | null;
   private readonly getMessages: () => readonly MessageCommandMessage[];
   private readonly canSend: (context: MessageCommandContext) => boolean | Error | Promise<boolean | Error>;
+  private readonly prepareImage: (file: Blob) => Promise<Blob>;
+  private readonly preparedImageFiles = new WeakMap<Blob, Promise<Blob>>();
   private readonly pendingImageUploads = new WeakMap<Blob, { clientMessageId: string; userId: string; conversationId: string; path: string; uploaded: boolean; uploadAttempted: boolean }>();
-  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {}, reload = async () => {}, refreshReactions = null, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }: MessageCommandServiceOptions) {
+  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, prepareImage = prepareChatImage, notify = () => {}, reload = async () => {}, refreshReactions = null, applyLocal = null, clearReply = () => {}, onSent = null, notifyPush = null }: MessageCommandServiceOptions) {
     this.repository = repository;
     this.storage = storage;
     this.getUser = getUser;
@@ -115,6 +119,7 @@ export class MessageCommandService {
     this.getMessages = getMessages;
     this.setMessages = setMessages;
     this.canSend = canSend;
+    this.prepareImage = prepareImage;
     this.e2eScopeRepository = e2eScopeRepository;
     this.e2eRuntime = e2eRuntime;
     this.e2eMessageStore = e2eRuntime?.messageStore || null;
@@ -690,6 +695,18 @@ export class MessageCommandService {
     }
   }
 
+  private async prepareImageOnce(file: Blob): Promise<Blob> {
+    let pending = this.preparedImageFiles.get(file);
+    if (!pending) {
+      pending = this.prepareImage(file).catch(error => {
+        this.preparedImageFiles.delete(file);
+        throw error;
+      });
+      this.preparedImageFiles.set(file, pending);
+    }
+    return pending;
+  }
+
   async sendImage(file: Blob, options: MessageCommandSendOptions = {}): Promise<any> {
     if (!file) return Ok(null);
     if (!IMAGE_EXTENSIONS[file.type]) return Err(new Error('Поддерживаются JPG, PNG, WEBP и GIF.'));
@@ -719,8 +736,17 @@ export class MessageCommandService {
         && String(this.getConversation?.()?.id || '') === conversationId;
       const scopeResult = await this.inspectE2EScope(conversation, user);
       if (!scopeResult.ok) return Err(scopeResult.error);
+      let preparedFile: Blob;
+      try {
+        preparedFile = await this.prepareImageOnce(file);
+      } catch (error) {
+        return Err(error instanceof Error ? error : new Error('Не удалось безопасно обработать фото.'));
+      }
+      if (!preparedFile || preparedFile.type !== file.type) {
+        return Err(new Error('Обработанное фото не сохранило исходный MIME-тип. Файл не загружен.'));
+      }
       if (scopeResult.value?.enabled) {
-        return this.sendE2EImageFile(file, {
+        return this.sendE2EImageFile(preparedFile, {
           user, conversation,
           reply: replyToMessageId ? { id: replyToMessageId } : null,
           topicId, contextIsCurrent, protectedScope: scopeResult.value
@@ -758,8 +784,8 @@ export class MessageCommandService {
       if (!pending.uploaded) {
         const upsert = pending.uploadAttempted;
         pending.uploadAttempted = true;
-        const upload = await this.storage.from('chat-files').upload(pending.path, file, {
-          contentType: file.type,
+        const upload = await this.storage.from('chat-files').upload(pending.path, preparedFile, {
+          contentType: preparedFile.type,
           upsert
         });
         if (upload.error) return Err(upload.error);
