@@ -7,6 +7,7 @@ import { ReplyTargetController } from '../application/reply-target-controller.js
 import { MessageSearchController } from '../application/message-search-controller.js';
 import { OfflineMessageCache } from '../application/offline-message-cache.js';
 import { decryptE2EMedia } from '../security/e2e/media-crypto.js';
+import { bindOwnedGlobal } from '../core/global-lease.js';
 
 /**
  * @param {object} deps
@@ -31,6 +32,10 @@ export function bindMessageTimelineSurface({
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  const globalCleanups = [];
+  const bindGlobal = (key, handler) => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
   const messagesNode = doc.getElementById?.('messages');
 
   const historyButton = doc.createElement?.('button');
@@ -99,7 +104,7 @@ export function bindMessageTimelineSurface({
   container?.value?.('timeline', timeline);
 
   const e2eMediaInFlight = new Set();
-  messagesNode?.addEventListener?.('click', async event => {
+  const onE2EMediaClick = async event => {
     const button = event.target?.closest?.('[data-rim-e2e-media-id]');
     if (!button) return;
     const messageId = String(button.getAttribute('data-rim-e2e-media-id') || '');
@@ -155,7 +160,9 @@ export function bindMessageTimelineSurface({
       button.textContent = previousText;
       e2eMediaInFlight.delete(messageId);
     }
-  });
+  };
+  messagesNode?.addEventListener?.('click', onE2EMediaClick);
+  lifecycle?.add?.(() => messagesNode?.removeEventListener?.('click', onE2EMediaClick));
 
   if (newerHistoryButton) {
     newerHistoryButton.addEventListener('click', async () => {
@@ -201,8 +208,7 @@ export function bindMessageTimelineSurface({
     windowRef: win,
     logger
   });
-  win.rimSearchInConversation = () => messageSearch.open();
-  const previousJumpToMessage = win.jumpToMessage;
+  bindGlobal('rimSearchInConversation', () => messageSearch.open());
   const jumpToMessage = async (messageId, conversationId = getActiveConversation?.()?.id, createdAt = null) => {
     const id = String(messageId || '');
     const targetConversationId = String(conversationId || '');
@@ -242,8 +248,8 @@ export function bindMessageTimelineSurface({
       return [];
     }
   };
-  win.jumpToMessage = jumpToMessage;
-  win.rimOpenGlobalMessageSearchResult = async target => {
+  bindGlobal('jumpToMessage', jumpToMessage);
+  const openGlobalMessageSearchResult = async target => {
     if (!target?.id || !target?.created_at || !target?.conversation_id) return [];
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) await win.openConversation?.(target.conversation_id);
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) return [];
@@ -255,15 +261,8 @@ export function bindMessageTimelineSurface({
     win.setTimeout?.(() => node?.classList?.remove('rim-search-hit-active'), 2200);
     return rows;
   };
-  lifecycle?.add?.(() => {
-    delete win.rimSearchInConversation;
-    delete win.rimOpenGlobalMessageSearchResult;
-    if (win.jumpToMessage === jumpToMessage) {
-      if (previousJumpToMessage) win.jumpToMessage = previousJumpToMessage;
-      else delete win.jumpToMessage;
-    }
-    messageSearch.dispose();
-  });
+  bindGlobal('rimOpenGlobalMessageSearchResult', openGlobalMessageSearchResult);
+  lifecycle?.add?.(() => messageSearch.dispose());
   container?.value?.('messageSearch', messageSearch);
 
   const replyTargets = new ReplyTargetController({
@@ -272,8 +271,8 @@ export function bindMessageTimelineSurface({
     logger
   });
   container?.value?.('replyTargets', replyTargets);
-  win.setReply = id => replyTargets.setReply(id);
-  win.cancelReply = () => replyTargets.cancel();
+  bindGlobal('setReply', id => replyTargets.setReply(id));
+  bindGlobal('cancelReply', () => replyTargets.cancel());
   lifecycle?.add?.(() => replyTargets.dispose());
 
   // Each visible open owns a paint token. A superseded timeline request may
@@ -340,8 +339,8 @@ export function bindMessageTimelineSurface({
   lifecycle?.add?.(() => win.removeEventListener?.('online', onNetworkOnline));
 
   // The modular opener owns mark-read separately; keep the stable loader side-effect free.
-  win.rimLoadMessagesStable = loadActiveTimeline;
-  win.loadMessages = loadAndMarkActiveTimeline;
+  bindGlobal('rimLoadMessagesStable', loadActiveTimeline);
+  bindGlobal('loadMessages', loadAndMarkActiveTimeline);
   const onE2EMessage = event => {
     const message = event?.detail?.message;
     const conversationId = message?.conversationId || message?.conversation_id;
@@ -349,13 +348,15 @@ export function bindMessageTimelineSurface({
     timeline.refreshLocalMessages(conversationId).catch(error => logger?.warn?.('e2e.timeline.refresh.failed', { message: error?.message || String(error) }));
   };
   win.addEventListener?.('rim:e2e-message', onE2EMessage);
-  win.subscribeToMessages = options => timeline.subscribe(options);
+  bindGlobal('subscribeToMessages', options => timeline.subscribe(options));
   const resetConversationTimeline = () => timeline.unsubscribe();
-  win.rimResetConversationTimeline = resetConversationTimeline;
+  bindGlobal('rimResetConversationTimeline', resetConversationTimeline);
   lifecycle?.add?.(() => {
     win.removeEventListener?.('rim:e2e-message', onE2EMessage);
-    if (win.rimResetConversationTimeline === resetConversationTimeline) delete win.rimResetConversationTimeline;
     timeline.unsubscribe();
+  });
+  lifecycle?.add?.(() => {
+    for (const cleanup of globalCleanups.reverse()) cleanup();
   });
 
   logger?.info?.('composition.messageTimelineSurface.bound', {});
