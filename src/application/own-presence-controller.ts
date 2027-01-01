@@ -4,11 +4,6 @@ export interface OwnPresenceLogger {
 }
 export interface OwnPresenceRpcClient {
   rpc(name: 'rim_touch_own_presence'): PromiseLike<{ readonly data: unknown; readonly error: unknown | null }>;
-  from(table: 'profiles'): {
-    update(values: { readonly last_seen_at: string }): {
-      eq(column: 'id', value: string): PromiseLike<{ readonly error: unknown | null }>;
-    };
-  };
 }
 export interface OwnPresenceDocument {
   readonly visibilityState?: DocumentVisibilityState;
@@ -63,9 +58,8 @@ export class OwnPresenceController {
   declare disposed: boolean;
   declare visibilityHandler: EventListener | null;
   declare networkHandler: EventListener;
-  declare legacyFallbackWarned: boolean;
   declare presenceRpcUnavailable: boolean;
-  declare lifecycleSequence: number;
+  declare presenceRpcUnavailableWarned: boolean;
 
   constructor({
     client, getUser, logger = null, intervalMs = 60000,
@@ -84,19 +78,12 @@ export class OwnPresenceController {
     this.disposed = false;
     this.visibilityHandler = null;
     this.networkHandler = () => { void this.touch(); };
-    this.legacyFallbackWarned = false;
     this.presenceRpcUnavailable = false;
-    this.lifecycleSequence = 0;
+    this.presenceRpcUnavailableWarned = false;
   }
 
   #warn(event: string, context: Record<string, unknown>): void {
     try { this.logger?.warn?.(event, context); } catch { /* logging must not reject heartbeat */ }
-  }
-
-  #isCurrentSession(client: OwnPresenceRpcClient, userId: string, generation: number): boolean {
-    if (this.disposed || this.lifecycleSequence !== generation || this.client !== client) return false;
-    try { return String(this.getUser?.()?.id ?? '') === userId; }
-    catch { return false; }
   }
 
   async touch(): Promise<void> {
@@ -122,26 +109,18 @@ export class OwnPresenceController {
       return;
     }
 
-    const userId = String(user.id);
-    const generation = this.lifecycleSequence;
+    if (this.presenceRpcUnavailable) return;
     this.busy = true;
     try {
-      if (this.presenceRpcUnavailable) {
-        await this.#legacyHeartbeatFallback(client, userId, undefined, generation);
-      } else {
-        const { error } = await client.rpc('rim_touch_own_presence');
-        if (error && isMissingPresenceRpc(error)) {
-          this.presenceRpcUnavailable = true;
-          if (this.#isCurrentSession(client, userId, generation)) await this.#legacyHeartbeatFallback(client, userId, error, generation);
-        } else if (error) {
-          this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
-        }
+      const { error } = await client.rpc('rim_touch_own_presence');
+      if (error && isMissingPresenceRpc(error)) {
+        this.#markPresenceRpcUnavailable(error);
+      } else if (error) {
+        this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
       }
     } catch (error) {
-      if (isMissingPresenceRpc(error)) {
-        this.presenceRpcUnavailable = true;
-        if (this.#isCurrentSession(client, userId, generation)) await this.#legacyHeartbeatFallback(client, userId, error, generation);
-      } else this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
+      if (isMissingPresenceRpc(error)) this.#markPresenceRpcUnavailable(error);
+      else this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
     } finally {
       this.busy = false;
       if (this.pendingTouch) {
@@ -151,31 +130,18 @@ export class OwnPresenceController {
     }
   }
 
-  async #legacyHeartbeatFallback(client: OwnPresenceRpcClient, userId: string, rpcError: unknown, generation: number): Promise<void> {
-    try {
-      if (!this.#isCurrentSession(client, userId, generation)) return;
-      const { error } = await client.from('profiles')
-        .update({ last_seen_at: new Date().toISOString() })
-        .eq('id', userId);
-      if (error) {
-        this.#warn('presence.own.touch.failed', { message: errorMessage(error) });
-        return;
-      }
-      if (!this.legacyFallbackWarned) {
-        this.legacyFallbackWarned = true;
-        this.#warn('presence.own.touch.legacy_fallback_active', {
-          reason: 'server_rpc_not_installed',
-          message: isRecord(rpcError) ? String(rpcError.message || 'rim_touch_own_presence is not installed') : (rpcError ? errorMessage(rpcError) : 'rim_touch_own_presence is not installed')
-        });
-      }
-    } catch (error) {
-      this.#warn('presence.own.touch.failed', { message: errorMessage(error), stage: 'legacy_fallback' });
-    }
+  #markPresenceRpcUnavailable(error: unknown): void {
+    this.presenceRpcUnavailable = true;
+    if (this.presenceRpcUnavailableWarned) return;
+    this.presenceRpcUnavailableWarned = true;
+    this.#warn('presence.own.touch.rpc_unavailable', {
+      reason: 'server_rpc_not_installed',
+      message: isRecord(error) ? String(error.message || 'rim_touch_own_presence is not installed') : errorMessage(error)
+    });
   }
 
   start(): void {
     if (this.disposed) return;
-    this.lifecycleSequence += 1;
     this.stopTimerOnly();
     void this.touch();
     this.timer = setInterval(() => { void this.touch(); }, this.intervalMs);
@@ -197,7 +163,6 @@ export class OwnPresenceController {
   }
 
   stop(): void {
-    this.lifecycleSequence += 1;
     this.pendingTouch = false;
     this.stopTimerOnly();
     if (this.document && this.visibilityHandler) {

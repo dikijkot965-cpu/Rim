@@ -3,12 +3,6 @@ import { OwnPresenceController } from '../../src/application/own-presence-contro
 
 const client: OwnPresenceRpcClient = {
   rpc: async name => { void name; return { data: null, error: null }; },
-  from: table => ({
-    update: values => {
-      void table; void values;
-      return { eq: async (column, value) => { void column; void value; return { error: null }; } };
-    }
-  })
 };
 const options: OwnPresenceOptions = {
   client,
