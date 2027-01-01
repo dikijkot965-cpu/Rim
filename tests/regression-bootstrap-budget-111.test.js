@@ -14,7 +14,7 @@ test('bootstrap under 450 LOC and still dual-binds core owners', () => {
   assert.ok(lines <= 350, `lines ${lines}`);
   assert.match(shell, /appBootstrap\.bindGlobals\(\)/);
   assert.match(auth, /controller\.bindGlobals\(\)/);
-  assert.match(commands, /win\.sendMessage =/);
+  assert.match(commands, /bindGlobal\(['"]sendMessage['"], async/);
   assert.doesNotMatch(commands, /__RIM_MESSAGE_COMMANDS_OWNED/);
   assert.match(boot, /__rimMirrorLegacyState/);
 });
