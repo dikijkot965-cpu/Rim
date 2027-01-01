@@ -32,20 +32,19 @@ test('own presence touch does not request a heartbeat for hidden documents', asy
   controller.dispose();
 });
 
-test('own presence uses a temporary legacy heartbeat only when the server RPC is missing', async () => {
+test('own presence never falls back to a client-authored timestamp when the server RPC is missing', async () => {
   const warnings = [];
-  const updates = [];
+  let rpcCalls = 0;
+  let directWrites = 0;
   const client = {
     async rpc(name) {
       assert.equal(name, 'rim_touch_own_presence');
+      rpcCalls += 1;
       return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.rim_touch_own_presence in the schema cache' } };
     },
-    from(table) {
-      assert.equal(table, 'profiles');
-      return {
-        update(payload) { updates.push(payload); return this; },
-        async eq(column, value) { assert.equal(column, 'id'); assert.equal(value, 'u1'); return { error: null }; }
-      };
+    from() {
+      directWrites += 1;
+      throw new Error('client must never write last_seen_at directly');
     }
   };
   const controller = new OwnPresenceController({
@@ -54,16 +53,13 @@ test('own presence uses a temporary legacy heartbeat only when the server RPC is
     logger: { warn: (...args) => warnings.push(args) },
     documentRef: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
   });
-  let rpcCalls = 0;
-  const originalRpc = client.rpc.bind(client);
-  client.rpc = async (...args) => { rpcCalls += 1; return originalRpc(...args); };
   await controller.touch();
   await controller.touch();
-  assert.equal(rpcCalls, 1, 'a missing RPC is not retried on every heartbeat');
-  assert.equal(updates.length, 2);
-  assert.ok(Number.isFinite(Date.parse(updates[0].last_seen_at)));
+  assert.equal(rpcCalls, 1, 'a missing server RPC is not retried on every heartbeat');
+  assert.equal(directWrites, 0, 'no direct profile timestamp write is attempted');
+  assert.equal(controller.presenceRpcUnavailable, true);
   assert.equal(warnings.length, 1);
-  assert.equal(warnings[0][0], 'presence.own.touch.legacy_fallback_active');
+  assert.equal(warnings[0][0], 'presence.own.touch.rpc_unavailable');
   controller.dispose();
 });
 
