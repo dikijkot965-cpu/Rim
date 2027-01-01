@@ -68,11 +68,11 @@ export interface E2EProtocolProvider {
   readonly fallbackStorageBackend: string;
   load: () => Promise<E2EProtocolModules>;
   openPrimaryStorage: (modules: E2EProtocolModules, options: unknown) => Promise<unknown>;
-  openFallbackStorage: (modules: ProtocolModules, options?: { readonly name?: string }) => Promise<unknown>;
-  createGroupStateStore: (modules: ProtocolModules, options?: { readonly storage?: unknown }) => Promise<unknown>;
+  openFallbackStorage: (modules: E2EProtocolModules, options?: { readonly name?: string }) => Promise<unknown>;
+  createGroupStateStore: (modules: E2EProtocolModules, options?: { readonly storage?: unknown }) => Promise<unknown>;
   inspectRelayAdapter: (relay: unknown) => RelayAdapterInspection;
-  createClient: (modules: ProtocolModules, config: ProtocolClientConfig) => Promise<unknown>;
-  bindLifecycle: (modules: ProtocolModules, client: unknown, appState: unknown) => Promise<unknown>;
+  createClient: (modules: E2EProtocolModules, config: ProtocolClientConfig) => Promise<unknown>;
+  bindLifecycle: (modules: E2EProtocolModules, client: unknown, appState: unknown) => Promise<unknown>;
 }
 
 export interface ProtocolClientConfig {
@@ -146,11 +146,11 @@ export function createOpenE2EEProtocolProvider({
   importWebStore = () => import('@open-e2ee/signal-protocol-sdk/local/store/web'),
   importClientModule = () => import('@open-e2ee/signal-protocol-sdk/client')
 }: OpenE2EEProtocolProviderImports = {}): E2EProtocolProvider {
-  let modulesPromise: Promise<ProtocolModules> | null = null;
+  let modulesPromise: Promise<E2EProtocolModules> | null = null;
   let webStorePromise: Promise<UnknownRecord> | null = null;
   let clientModulePromise: Promise<UnknownRecord> | null = null;
 
-  const load = (): Promise<ProtocolModules> => {
+  const load = (): Promise<E2EProtocolModules> => {
     if (!modulesPromise) {
       modulesPromise = Promise.all([importSdk(), importWebSqliteStore()])
         .then(([sdk, webSqlite]) => ({
@@ -180,7 +180,7 @@ export function createOpenE2EEProtocolProvider({
     return webStore;
   };
 
-  const loadClientModule = async (modules?: ProtocolModules): Promise<UnknownRecord> => {
+  const loadClientModule = async (modules?: E2EProtocolModules): Promise<UnknownRecord> => {
     if (modules?.clientModule) return modules.clientModule;
     if (!clientModulePromise) {
       clientModulePromise = importClientModule()
