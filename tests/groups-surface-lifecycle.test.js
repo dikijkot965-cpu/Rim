@@ -11,7 +11,7 @@ const routeNames = [
   'rimJoinGroupByInvite'
 ];
 
-function createHarness() {
+function createHarness({ notify = () => {}, client } = {}) {
   const values = new Map();
   const previous = Object.fromEntries(routeNames.map(name => [name, function previousRoute() { return name; }]));
   const windowRef = {
@@ -41,10 +41,10 @@ function createHarness() {
   let dispose;
   const lifecycle = { add(fn) { dispose = fn; } };
   const binding = bindGroupsSurface({
-    client: undefined,
+    client,
     getUser: () => ({ id: 'user-1' }),
     getConversations: () => [],
-    notify() {},
+    notify,
     container,
     lifecycle,
     documentRef,
@@ -125,4 +125,26 @@ test('group surface exposes its owned controllers through the dependency contain
   assert.equal(harness.values.get('groupDirectory'), harness.binding.groupDirectory);
   assert.equal(harness.values.get('zladenGroupConsole'), harness.binding.zladenConsole);
   harness.dispose();
+});
+
+
+test('throwing notification adapters cannot turn successful group mutations into failures', async () => {
+  const h = createHarness({
+    notify() { throw new Error('notification service unavailable'); },
+    client: { rpc: async () => ({ data: 'group-1', error: null }) }
+  });
+  const result = await h.windowRef.rimJoinPublicGroup('group-1');
+  assert.equal(result.ok, true);
+  h.dispose();
+});
+
+test('throwing notification adapters cannot mask group command errors', async () => {
+  const h = createHarness({
+    notify() { throw new Error('notification service unavailable'); },
+    client: { rpc: async () => ({ data: null, error: new Error('permission denied') }) }
+  });
+  const result = await h.windowRef.rimJoinPublicGroup('group-1');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /permission denied/);
+  h.dispose();
 });
