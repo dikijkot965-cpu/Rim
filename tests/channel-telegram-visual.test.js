@@ -149,6 +149,7 @@ test('current channel UI does not show the end-of-feed filler or a second global
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.doesNotMatch(controller, /Вы просмотрели все загруженные публикации/);
   assert.match(controller, /#closePostPopovers/);
+  assert.match(controller, /closest\?\.\('\.rim-cf-post-context, \.rim-cf-reaction-picker'\)/);
   assert.match(controller, /event\.key === 'Escape'[\s\S]{0,260}#closePostPopovers/);
   assert.match(css, /#app\.rim-channel-focus \.rim-create-fab/);
   assert.match(css, /\.rim-cf-post-context\[hidden\][\s\S]{0,100}display:none!important/);
