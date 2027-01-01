@@ -15,6 +15,7 @@ import { RimE2EDeviceLinkTransferVault } from '../security/e2e/device-link-trans
 import { wipeDeviceLinkReceiverKeys } from '../security/e2e/device-link-transfer-crypto.js';
 import { MCPConnectionService } from '../application/mcp-connection-service.js';
 import { MCPConnectionController } from '../application/mcp-connection-controller.js';
+import { bindOwnedGlobal } from '../core/global-lease.js';
 
 /**
  * @param {object} deps
@@ -35,6 +36,10 @@ export function bindSettingsSurface({
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  const globalCleanups = [];
+  const bindGlobal = (key, handler) => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
 
   const privacySettings = new PrivacySettingsService({
     client,
@@ -45,7 +50,7 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('privacySettings', privacySettings);
-  win.__RIM_PRIVACY_SETTINGS_OWNED = true;
+  bindGlobal('__RIM_PRIVACY_SETTINGS_OWNED', true);
 
   const appearancePreferences = new AppearancePreferencesService({
     client,
@@ -54,12 +59,12 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('appearance', appearancePreferences);
-  win.applyTheme = () => appearancePreferences.applyTheme();
-  win.applyLanguage = () => appearancePreferences.applyLanguage();
-  win.changeTheme = value => appearancePreferences.changeTheme(value);
-  win.changeLanguage = value => appearancePreferences.changeLanguage(value);
-  win.saveSettings = () => appearancePreferences.saveSettings();
-  win.loadSettings = async () => appearancePreferences.loadFromServer();
+  bindGlobal('applyTheme', () => appearancePreferences.applyTheme());
+  bindGlobal('applyLanguage', () => appearancePreferences.applyLanguage());
+  bindGlobal('changeTheme', value => appearancePreferences.changeTheme(value));
+  bindGlobal('changeLanguage', value => appearancePreferences.changeLanguage(value));
+  bindGlobal('saveSettings', () => appearancePreferences.saveSettings());
+  bindGlobal('loadSettings', async () => appearancePreferences.loadFromServer());
   try { appearancePreferences.bootstrap(); } catch { /* ignore */ }
 
   const isE2EDeviceLinkEnabled = () => e2eRuntime?.requirePrimaryDeviceLinkProof === true;
@@ -72,8 +77,8 @@ export function bindSettingsSurface({
   const recoveryCodes = new RecoveryCodesService({ client });
   const deviceLock = new DeviceLockService({ client, documentRef: doc, windowRef: win, notify });
   deviceLock.start();
-  win.rimOpenDeviceLockSettings = () => deviceLock.openSettings();
-  win.rimOpenE2EDeviceLinkSettings = () => {
+  bindGlobal('rimOpenDeviceLockSettings', () => deviceLock.openSettings());
+  bindGlobal('rimOpenE2EDeviceLinkSettings', () => {
     if (!isE2EDeviceLinkEnabled()) {
       win.showModal?.(`<h2 class="modal-title">E2E-устройства RIM</h2><div class="rim-recovery-explainer"><b>Привязка дополнительных устройств пока закрыта.</b><p>Клиентский флаг защищённой привязки отключён. Пока он выключен, RIM не будет создавать вторичные слоты или ослаблять проверку идентичности.</p></div><button class="primary-btn" style="width:100%" onclick="closeModal()">Понятно</button>`);
       return false;
@@ -86,7 +91,7 @@ export function bindSettingsSurface({
       <button class="action-btn" style="width:100%;margin-top:8px" onclick="rimApproveE2EDeviceLink()">Подтвердить на основном устройстве</button>
       <button class="action-btn" style="width:100%;margin-top:8px" onclick="rimRedeemE2EDeviceLink()">Завершить на новом устройстве</button>`);
     return true;
-  };
+  });
 
   const createTransferVault = userId => new RimE2EDeviceLinkTransferVault({
     userId,
@@ -94,7 +99,7 @@ export function bindSettingsSurface({
     cryptoRef: win.crypto
   });
 
-  win.rimBeginE2EDeviceLink = async () => {
+  bindGlobal('rimBeginE2EDeviceLink', async () => {
     try {
       requireE2EDeviceLinkEnabled();
     } catch (error) {
@@ -117,9 +122,9 @@ export function bindSettingsSurface({
       notify?.(error?.message || 'Не удалось создать запрос привязки E2E-устройства.');
       return null;
     }
-  };
+  });
 
-  win.rimCopyE2EDeviceLinkCode = async () => {
+  bindGlobal('rimCopyE2EDeviceLinkCode', async () => {
     const value = doc.getElementById('rimE2EDeviceLinkCode')?.textContent || '';
     if (!value) return;
     try {
@@ -128,9 +133,9 @@ export function bindSettingsSurface({
     } catch {
       notify?.('Не удалось скопировать код. Выделите его и скопируйте вручную.');
     }
-  };
+  });
 
-  win.rimApproveE2EDeviceLink = async () => {
+  bindGlobal('rimApproveE2EDeviceLink', async () => {
     try {
       requireE2EDeviceLinkEnabled();
     } catch (error) {
@@ -147,9 +152,9 @@ export function bindSettingsSurface({
     } catch (error) {
       notify?.(error?.message || 'Не удалось подтвердить E2E-устройство.');
     }
-  };
+  });
 
-  win.rimRedeemE2EDeviceLink = async () => {
+  bindGlobal('rimRedeemE2EDeviceLink', async () => {
     try {
       requireE2EDeviceLinkEnabled();
     } catch (error) {
@@ -174,13 +179,13 @@ export function bindSettingsSurface({
     } catch (error) {
       notify?.(error?.message || 'Не удалось завершить E2E-привязку.');
     }
-  };
+  });
   container?.value?.('deviceLock', deviceLock);
   lifecycle?.add?.(() => deviceLock.dispose());
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   let pendingRecoveryPhrase = '';
   let pendingRecoveryChecks = [];
-  win.rimGenerateRecoveryPhrase = async (wordCount = 24) => {
+  bindGlobal('rimGenerateRecoveryPhrase', async (wordCount = 24) => {
     try {
       const count = Number(wordCount) === 12 ? 12 : 24;
       pendingRecoveryPhrase = await recoveryCodes.createPhraseDraft(count);
@@ -194,8 +199,8 @@ export function bindSettingsSurface({
       win.showModal?.(`<h2 class="modal-title">Секретная фраза RIM · ${count} слов</h2><div class="rim-recovery-explainer"><b>${strength}.</b><p>Фраза нужна, если вы потеряете доступ к Google, Telegram или обычному способу входа. Введите её в форме восстановления RIM — после успешного применения старая фраза становится недействительной.</p><p><b>Хранение:</b> лучше записать слова на бумаге и держать копию в защищённом месте. Допустим надёжный менеджер паролей. Не отправляйте фразу в чаты, письма и формы поддержки; не храните её в открытых заметках или скриншотах.</p><p><b>Важно:</b> любой, кто получит все ${count} слова, сможет восстановить ваш аккаунт. RIM не сможет показать забытую фразу повторно. Создание новой фразы аннулирует предыдущую. Фраза не шифрует переписку и не скрывает сетевые метаданные.</p></div><div class="rim-recovery-phrase" id="rimRecoveryPhraseDisplay">${safePhrase}</div><button class="primary-btn" style="width:100%;margin-top:10px" onclick="rimCopyRecoveryPhrase()">Копировать фразу</button><div class="rim-recovery-confirm"><b>Проверьте, что сохранили фразу</b><p>Введите три слова, которые RIM случайно выбрал из вашей фразы. Это проверка записи, а не дополнительный секрет.</p>${checks}<button class="primary-btn" style="width:100%;margin-top:8px" onclick="rimConfirmRecoveryPhrase()">Подтвердить и активировать</button></div><button class="action-btn" style="width:100%;margin-top:8px" onclick="rimCancelRecoveryPhrase()">Отмена</button>`);
       return true;
     } catch (error) { pendingRecoveryPhrase = ''; pendingRecoveryChecks = []; notify?.(error?.message || 'Не удалось создать секретную фразу.'); return false; }
-  };
-  win.rimConfirmRecoveryPhrase = async () => {
+  });
+  bindGlobal('rimConfirmRecoveryPhrase', async () => {
     if (!pendingRecoveryPhrase || pendingRecoveryChecks.length !== 3) return notify?.('Сначала создайте фразу заново.');
     const words = pendingRecoveryPhrase.split(' ');
     const correct = pendingRecoveryChecks.every((index, i) => (doc.getElementById(`rimRecoveryCheck${i}`)?.value || '').trim().toLowerCase() === words[index]);
@@ -206,14 +211,14 @@ export function bindSettingsSurface({
       win.closeModal?.();
       notify?.('Фраза активирована. Сохраните её отдельно: RIM больше не покажет её.');
     } catch (error) { notify?.(error?.message || 'Не удалось активировать фразу.'); }
-  };
-  win.rimCancelRecoveryPhrase = () => { pendingRecoveryPhrase = ''; pendingRecoveryChecks = []; win.closeModal?.(); };
-  win.rimCopyRecoveryPhrase = async () => {
+  });
+  bindGlobal('rimCancelRecoveryPhrase', () => { pendingRecoveryPhrase = ''; pendingRecoveryChecks = []; win.closeModal?.(); });
+  bindGlobal('rimCopyRecoveryPhrase', async () => {
     const phrase = doc.getElementById('rimRecoveryPhraseDisplay')?.textContent || '';
     try { await win.navigator?.clipboard?.writeText?.(phrase); notify?.('Фраза скопирована. Убедитесь, что сохранили её в безопасном месте.'); }
     catch { notify?.('Автоматическое копирование недоступно. Выделите фразу и скопируйте вручную.'); }
-  };
-  win.rimMaybeShowSecurityOnboarding = async () => {
+  });
+  bindGlobal('rimMaybeShowSecurityOnboarding', async () => {
     try {
       const status = await recoveryCodes.securityStatus();
       if (!status?.onboarding_required) return false;
@@ -222,8 +227,8 @@ export function bindSettingsSurface({
       win.showModal?.(`<h2 class="modal-title">Защитите аккаунт RIM</h2><p class="muted">Настройте независимый способ восстановления доступа. Это предложение показывается один раз; позже фразу можно создать в Настройки → Конфиденциальность → Безопасность аккаунта.</p>${passwordBlock}<div class="rim-security-onboarding-option"><b>Б. Создать секретную фразу RIM</b><p>Выберите формат: 24 слова — повышенная стойкость (184 бита); 12 слов — обычный вариант (128 бит). Оба формата независимы от Google и Telegram, слова не хранятся в открытом виде.</p><button class="primary-btn" style="width:100%" onclick="rimGenerateRecoveryPhrase(24)">Максимальная стойкость · 24 слова</button><button class="action-btn" style="width:100%;margin-top:7px" onclick="rimGenerateRecoveryPhrase(12)">Обычная · 12 слов</button></div><button class="action-btn" style="width:100%;margin-top:8px" onclick="closeModal()">Сделаю позже — создам в настройках</button>`);
       return true;
     } catch (error) { logger?.warn?.('security.onboarding.failed', { message: error?.message || String(error) }); return false; }
-  };
-  win.rimSetCloudPassword = async () => {
+  });
+  bindGlobal('rimSetCloudPassword', async () => {
     const password = doc.getElementById('rimCloudPassword')?.value || '';
     const confirmation = doc.getElementById('rimCloudPasswordConfirm')?.value || '';
     if (password.length < 12) return notify?.('Пароль должен содержать не менее 12 символов.');
@@ -235,8 +240,8 @@ export function bindSettingsSurface({
       const button = doc.querySelector('#modalRoot .modal button[onclick="rimSetCloudPassword()"]');
       if (button) { button.textContent = 'Пароль создан'; button.disabled = true; }
     } catch (error) { notify?.(error?.message || 'Не удалось создать облачный пароль.'); }
-  };
-  win.rimOpenSeedOnlySettings = async () => {
+  });
+  bindGlobal('rimOpenSeedOnlySettings', async () => {
     try {
       const status = await recoveryCodes.securityStatus();
       if (!status?.seed_only_ready) {
@@ -254,16 +259,16 @@ export function bindSettingsSurface({
       win.showModal?.(`<h2 class="modal-title">Включить вход только по seed-фразе</h2><div class="rim-recovery-explainer"><b>Это серьёзное изменение способа входа.</b><ul><li>RIM заменит текущий облачный пароль на секрет, производный от seed-фразы.</li><li>Вход через email+старый пароль, OAuth и magic link будет блокироваться серверным Auth Hook.</li><li>Другие активные сессии будут отозваны. После смены пароля текущая сессия тоже может потребовать повторного входа.</li><li>После выхода для входа понадобится вся seed-фраза — 12 или 24 слова, в зависимости от выбранного формата.</li></ul><p><b>Потеря фразы означает потерю доступа.</b> Убедитесь, что сохранили её офлайн и проверили запись.</p></div><label class="field-label">Подтвердите свою seed-фразу</label><textarea class="field" id="rimSeedOnlyEnablePhrase" rows="3" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="12 или 24 слова через пробел"></textarea><button class="primary-btn" style="width:100%;margin-top:8px" onclick="rimEnableSeedOnly()">Включить строгий режим</button>`);
       return true;
     } catch (error) { notify?.(error?.message || 'Не удалось загрузить настройки seed-only.'); return false; }
-  };
-  win.rimEnableSeedOnly = async () => {
+  });
+  bindGlobal('rimEnableSeedOnly', async () => {
     const phrase = doc.getElementById('rimSeedOnlyEnablePhrase')?.value || '';
     try {
       await recoveryCodes.enableSeedOnly(phrase);
       win.closeModal?.();
       notify?.('Строгий вход по seed-фразе включён. Сохраните фразу офлайн.');
     } catch (error) { notify?.(error?.message || 'Не удалось включить строгий режим.'); }
-  };
-  win.rimDisableSeedOnly = async () => {
+  });
+  bindGlobal('rimDisableSeedOnly', async () => {
     const phrase = doc.getElementById('rimSeedOnlyDisablePhrase')?.value || '';
     const password = doc.getElementById('rimSeedOnlyNewPassword')?.value || '';
     try {
@@ -271,9 +276,9 @@ export function bindSettingsSurface({
       win.closeModal?.();
       notify?.('Строгий режим отключён. Новый пароль установлен.');
     } catch (error) { notify?.(error?.message || 'Не удалось отключить строгий режим.'); }
-  };
+  });
 
-  win.rimGenerateRecoveryCodes = async () => {
+  bindGlobal('rimGenerateRecoveryCodes', async () => {
     try {
       const codes = await recoveryCodes.issue();
       const safeCodes = codes.map(code => String(code).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])).join('\n');
@@ -281,15 +286,15 @@ export function bindSettingsSurface({
     } catch (error) {
       notify?.(error?.message || 'Не удалось создать коды восстановления.');
     }
-  };
+  });
 
   const mcpConnectionService = new MCPConnectionService({ client, getUser });
   const mcpConnections = new MCPConnectionController({ service: mcpConnectionService, documentRef: doc, windowRef: win, notify });
   container?.value?.('mcpConnections', mcpConnections);
-  win.rimOpenMCPSettings = () => mcpConnections.open();
+  bindGlobal('rimOpenMCPSettings', () => mcpConnections.open());
   lifecycle?.add?.(() => mcpConnections.dispose?.());
 
-  win.rimOpenTelegramBotSettings = async () => {
+  bindGlobal('rimOpenTelegramBotSettings', async () => {
     try {
       const session = await client?.auth?.getSession?.();
       if (session?.error || !session?.data?.session?.access_token) throw new Error('Сначала войдите в RIM.');
@@ -317,8 +322,8 @@ export function bindSettingsSurface({
     } catch (error) {
       notify?.(error?.message || 'Не удалось открыть настройки Telegram.');
     }
-  };
-  win.rimSaveTelegramNotifications = async () => {
+  });
+  bindGlobal('rimSaveTelegramNotifications', async () => {
     try {
       const enabled = !!doc.getElementById('rimTelegramNotifications')?.checked;
       const { data, error } = await client.rpc('rim_telegram_set_notifications', { p_enabled: enabled });
@@ -327,7 +332,7 @@ export function bindSettingsSurface({
     } catch (error) {
       notify?.(error?.message || 'Не удалось сохранить уведомления Telegram.');
     }
-  };
+  });
 
   const settingsShell = new SettingsShellController({
     getTheme: () => appearancePreferences.getTheme(),
@@ -345,7 +350,7 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('settingsShell', settingsShell);
-  win.openSettings = () => settingsShell.open();
+  bindGlobal('openSettings', () => settingsShell.open());
 
   const blockList = new BlockListService({
     client,
@@ -354,11 +359,11 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('blockList', blockList);
-  win.__RIM_BLOCK_LIST_OWNED = true;
-  win.rimOpenBlocks = () => blockList.open();
-  win.rimAddBlock = () => blockList.promptAdd();
-  win.rimRemoveBlock = id => blockList.remove(id);
-  lifecycle?.add?.(() => { win.__RIM_BLOCK_LIST_OWNED = false; blockList.dispose?.(); });
+  bindGlobal('__RIM_BLOCK_LIST_OWNED', true);
+  bindGlobal('rimOpenBlocks', () => blockList.open());
+  bindGlobal('rimAddBlock', () => blockList.promptAdd());
+  bindGlobal('rimRemoveBlock', id => blockList.remove(id));
+  lifecycle?.add?.(() => { blockList.dispose?.(); });
 
   const profileController = new ProfileController({
     client,
@@ -370,10 +375,10 @@ export function bindSettingsSurface({
     logger
   });
   container?.value?.('profile', profileController);
-  win.openProfile = () => profileController.open();
-  win.openUserProfile = userId => profileController.openPublicProfile(userId);
-  win.openProfileById = win.openUserProfile;
-  win.loadProfile = async () => {
+  bindGlobal('openProfile', () => profileController.open());
+  bindGlobal('openUserProfile', userId => profileController.openPublicProfile(userId));
+  bindGlobal('openProfileById', win.openUserProfile);
+  bindGlobal('loadProfile', async () => {
     const result = await profileController.ensureProfile();
     if (!result.ok) {
       logger?.warn?.('profile.load.failed', { message: result.error?.message });
@@ -384,8 +389,8 @@ export function bindSettingsSurface({
     } catch { /* optional profile projection refresh */ }
     }
     return result;
-  };
-  win.saveProfile = async () => {
+  });
+  bindGlobal('saveProfile', async () => {
     const result = await profileController.saveFromDom();
     if (!result.ok) notify?.(result.error?.message || 'Ошибка сохранения профиля');
     else {
@@ -395,11 +400,11 @@ export function bindSettingsSurface({
       } catch { /* optional realtime profile projection */ }
     }
     return result;
-  };
-  win.saveProfileEnhanced = win.saveProfile;
+  });
+  bindGlobal('saveProfileEnhanced', win.saveProfile);
   lifecycle?.add?.(() => { profileController.dispose?.(); });
 
-  win.rimSavePrivacy = async () => {
+  bindGlobal('rimSavePrivacy', async () => {
     const result = await privacySettings.saveFromDom({
       showOnline: !!doc.getElementById('rimOnline')?.checked,
       allowForward: !!doc.getElementById('rimForward')?.checked,
@@ -408,11 +413,15 @@ export function bindSettingsSurface({
     });
     try { win.renderConversationList?.(); } catch { /* list repaint is best effort */ }
     return result;
-  };
-  lifecycle?.add?.(() => { win.__RIM_PRIVACY_SETTINGS_OWNED = false; });
+  });
+
 
   // Keep a readable alias used by settings shell privacy fallback.
-  win.privacySettings = privacySettings;
+  bindGlobal('privacySettings', privacySettings);
+
+  lifecycle?.add?.(() => {
+    for (const cleanup of globalCleanups.reverse()) cleanup();
+  });
 
   logger?.info?.('composition.settingsSurface.bound', {});
   return {
