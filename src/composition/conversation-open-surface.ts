@@ -214,7 +214,7 @@ export function bindConversationOpenSurface({
     isNavigationCurrent: (token: any) => conversationNavigation.isCurrent(token),
     commitSelection: (token: any, conversation: any) => conversationNavigation.commit(token, conversation),
     shell: conversationShell,
-    loadMessages: async conversation => {
+    loadMessages: async (conversation: any) => {
       const active = getActiveConversation();
       if (conversation?.id && String(active?.id ?? '') !== String(conversation.id)) {
         throw new Error('Активная переписка изменилась до загрузки истории.');
@@ -229,7 +229,7 @@ export function bindConversationOpenSurface({
     cancelReply,
     notify,
     renderConversationList,
-    trackOpen: async payload => {
+    trackOpen: async (payload: any) => {
       try { await win.rimTrackEvent?.('conversation_open', payload); } catch { /* ignore */ }
     },
     documentRef,
