@@ -1,86 +1,121 @@
-/**
- * Composition root fragment: groups surface.
- * Binds group settings controller and group command window routes.
- * groupRepository must already be registered on the container.
- */
-import { GroupSettingsController } from '../application/group-settings-controller.js';
-import { GroupCommandService } from '../application/group-command-service.js';
-import { ZladenGroupConsoleController } from '../application/zladen-group-console-controller.js';
-import { GroupDirectoryController } from '../application/group-directory-controller.js';
-
-function reportGroupCommand(result, { notify, logger } = {}) {
+import {
+  GroupCommandService
+} from "../application/group-command-service.js";
+import {
+  GroupSettingsController
+} from "../application/group-settings-controller.js";
+import {
+  GroupDirectoryController
+} from "../application/group-directory-controller.js";
+import {
+  ZladenGroupConsoleController
+} from "../application/zladen-group-console-controller.js";
+function errorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object" && "message" in error) {
+    return String(error.message ?? "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430");
+  }
+  return String(error ?? "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430");
+}
+function reportGroupCommand(result, { notify, logger }) {
   if (!result) return result;
-  if (!result.ok) {
-    const message = result.error?.message || result.error || 'Операция группы не выполнена.';
-    notify?.(String(message));
-    logger?.warn?.('group.command.failed', { message: String(message) });
+  if (result.ok === false) {
+    const message = errorMessage(result.error || "\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u0433\u0440\u0443\u043F\u043F\u044B \u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0430.");
+    notify?.(message);
+    try {
+      logger?.warn?.("group.command.failed", { message });
+    } catch {
+    }
   }
   return result;
 }
-
-/**
- * @param {object} deps
- */
-export function bindGroupsSurface({
+function installRoute(win, key, handler) {
+  const routes = win;
+  const previous = routes[key];
+  routes[key] = handler;
+  return () => {
+    if (routes[key] !== handler) return;
+    if (previous === void 0) delete routes[key];
+    else routes[key] = previous;
+  };
+}
+function installFlag(win, key) {
+  const previous = win[key];
+  win[key] = true;
+  return () => {
+    if (win[key] !== true) return;
+    if (previous === void 0) delete win[key];
+    else win[key] = previous;
+  };
+}
+function bindGroupsSurface({
   client,
   getUser,
   getConversations,
   notify,
-  logger,
+  logger = null,
   container,
-  lifecycle,
+  lifecycle = null,
   documentRef = globalThis.document,
   windowRef = globalThis.window
-} = {}) {
+}) {
   const win = windowRef;
   const doc = documentRef;
-
+  const cleanups = [];
+  let disposed = false;
+  const route = (key, handler) => {
+    cleanups.push(installRoute(win, key, handler));
+  };
+  const report = (result) => reportGroupCommand(result, { notify, logger });
   const groupSettings = new GroupSettingsController({
-    repository: container.get('groupRepository'),
+    repository: container.get("groupRepository"),
     getUser,
     documentRef: doc,
     windowRef: win,
     logger,
     notify
   });
-  container.value('groupSettings', groupSettings);
-  win.__RIM_GROUP_SETTINGS_OWNED = true;
-  win.rimOpenGroupSettings = id => groupSettings.open(id);
+  container.value("groupSettings", groupSettings);
+  cleanups.push(installFlag(win, "__RIM_GROUP_SETTINGS_OWNED"));
+  route("rimOpenGroupSettings", (id) => groupSettings.open(id));
   const zladenConsole = new ZladenGroupConsoleController({
     client,
     getUser,
-    zladenService: container.get('zladenBot'),
+    zladenService: container.get("zladenBot"),
     notify,
     documentRef: doc,
     windowRef: win,
     logger
   });
-  container.value('zladenGroupConsole', zladenConsole);
-  win.rimOpenZladenConsole = id => zladenConsole.open(id);
-  lifecycle?.add?.(() => {
-    win.__RIM_GROUP_SETTINGS_OWNED = false;
-    win.rimOpenZladenConsole = undefined;
-    groupSettings.dispose();
-    zladenConsole.dispose();
-  });
-
+  container.value("zladenGroupConsole", zladenConsole);
+  route("rimOpenZladenConsole", (id) => zladenConsole.open(id));
   const groupCommands = new GroupCommandService({
-    client,
+    client: client ?? void 0,
     getUser,
     getConversations,
     notify,
-    closeModal: () => win.closeModal?.(),
-    afterCreate: async id => { await win.loadConversations?.(); if (id) await win.openConversation?.(id); },
-    reopenSettings: async id => { await win.rimOpenGroupSettings?.(id); },
-    openConversation: async id => { await win.openConversation?.(id); },
-    reloadConversations: async () => { await win.loadConversations?.(); },
+    closeModal: () => {
+      win.closeModal?.();
+    },
+    afterCreate: async (id) => {
+      await win.loadConversations?.();
+      if (id) await win.openConversation?.(id);
+    },
+    reopenSettings: async (id) => {
+      await win.rimOpenGroupSettings?.(id);
+    },
+    openConversation: async (id) => {
+      await win.openConversation?.(id);
+    },
+    reloadConversations: async () => {
+      await win.loadConversations?.();
+    },
     logger
   });
-  container.value('groupCommands', groupCommands);
-  win.__RIM_GROUP_COMMANDS_OWNED = true;
-
+  container.value("groupCommands", groupCommands);
+  cleanups.push(installFlag(win, "__RIM_GROUP_COMMANDS_OWNED"));
   const groupDirectory = new GroupDirectoryController({
-    repository: container.get('groupDirectoryRepository'),
+    repository: container.get("groupDirectoryRepository"),
     groupCommands,
     getUser,
     notify,
@@ -88,105 +123,110 @@ export function bindGroupsSurface({
     windowRef: win,
     logger
   });
-  container.value('groupDirectory', groupDirectory);
-  win.rimOpenGroupDirectory = () => groupDirectory.open();
-  lifecycle?.add?.(() => {
-    if (win.rimOpenGroupDirectory) delete win.rimOpenGroupDirectory;
-    groupDirectory.dispose();
-  });
-
-  const report = result => reportGroupCommand(result, { notify, logger });
-  win.rimJoinPublicGroup = async id => {
+  container.value("groupDirectory", groupDirectory);
+  route("rimOpenGroupDirectory", () => groupDirectory.open());
+  route("rimJoinPublicGroup", async (id) => {
     const result = report(await groupCommands.joinPublic(id));
-    if (result?.ok) notify?.('Вы вступили в группу.');
+    if (result?.ok) notify?.("\u0412\u044B \u0432\u0441\u0442\u0443\u043F\u0438\u043B\u0438 \u0432 \u0433\u0440\u0443\u043F\u043F\u0443.");
     return result;
-  };
-
-  win.rimSaveGroupSettings = async id => {
+  });
+  route("rimSaveGroupSettings", async (id) => {
     const result = report(await groupCommands.saveSettings(id, {
-      title: doc.getElementById('rimGroupTitle')?.value,
-      description: doc.getElementById('rimGroupDesc')?.value || '',
-      isPrivate: doc.getElementById('rimGroupPrivate')?.checked !== false
+      title: doc.getElementById("rimGroupTitle")?.value,
+      description: doc.getElementById("rimGroupDesc")?.value || "",
+      isPrivate: doc.getElementById("rimGroupPrivate")?.checked !== false
     }));
-    if (result?.ok) notify?.('Настройки группы сохранены.');
+    if (result?.ok) notify?.("\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0433\u0440\u0443\u043F\u043F\u044B \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B.");
     return result;
-  };
-
-  win.rimGroupAddMember = async (id, username = null) => {
-    const result = report(await groupCommands.addMember(id, username ?? doc.getElementById('rimGroupAddUsername')?.value));
-    if (result?.ok) notify?.('Участник добавлен.');
+  });
+  route("rimGroupAddMember", async (id, username = null) => {
+    const input = doc.getElementById("rimGroupAddUsername")?.value;
+    const result = report(await groupCommands.addMember(id, username ?? input));
+    if (result?.ok) notify?.("\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D.");
     return result;
-  };
-
-  win.rimGroupAddZladen = async id => {
-    const zladen = container.get('zladenBot');
-    if (!zladen?.getPublicProfile) {
-      notify?.('Не удалось получить профиль Злыди.');
+  });
+  route("rimGroupAddZladen", async (id) => {
+    const zladen = container.get("zladenBot");
+    if (typeof zladen?.getPublicProfile !== "function") {
+      notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0417\u043B\u044B\u0434\u0438.");
       return null;
     }
     const profile = await zladen.getPublicProfile();
     if (!profile?.ok || !profile.value?.username) {
-      notify?.(profile?.error?.message || 'Профиль Злыди пока недоступен.');
+      notify?.(profile?.error?.message || "\u041F\u0440\u043E\u0444\u0438\u043B\u044C \u0417\u043B\u044B\u0434\u0438 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D.");
       return profile;
     }
     const result = report(await groupCommands.addMember(id, profile.value.username));
-    if (result?.ok) notify?.('Злыдя добавлен в группу. Он представится первым сообщением.');
+    if (result?.ok) notify?.("\u0417\u043B\u044B\u0434\u044F \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D \u0432 \u0433\u0440\u0443\u043F\u043F\u0443. \u041E\u043D \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u0438\u0442\u0441\u044F \u043F\u0435\u0440\u0432\u044B\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C.");
     return result;
-  };
-
-  win.rimGroupRemoveMember = async (id, userId) => report(await groupCommands.removeMember(id, userId));
-
-  win.rimGroupSetRole = async (id, userId) => {
-    const role = doc.getElementById('rimGroupRole-' + userId)?.value;
+  });
+  route("rimGroupRemoveMember", async (id, userId) => report(await groupCommands.removeMember(id, userId)));
+  route("rimGroupSetRole", async (id, userId) => {
+    const role = doc.getElementById("rimGroupRole-" + userId)?.value;
     return report(await groupCommands.setRole(id, userId, role));
-  };
-
-  win.rimGroupLeave = async id => report(await groupCommands.leave(id));
-
-  win.rimUploadGroupAvatar = async id => {
-    const file = doc.getElementById('rimGroupAvatarFile')?.files?.[0];
+  });
+  route("rimGroupLeave", async (id) => report(await groupCommands.leave(id)));
+  route("rimUploadGroupAvatar", async (id) => {
+    const file = doc.getElementById("rimGroupAvatarFile")?.files?.[0];
     return report(await groupCommands.uploadAvatar(id, file));
-  };
-
-  win.rimGroupMakeInvite = async id => {
+  });
+  route("rimGroupMakeInvite", async (id) => {
     const result = report(await groupCommands.createInvite(id));
-    if (result?.ok && result.value != null) {
-      const code = result.value;
-      try { await navigator.clipboard.writeText(String(code)); } catch { /* ignore */ }
-      notify?.('Код приглашения создан: ' + code);
+    const value = result?.value;
+    if (result?.ok && value != null) {
+      const code = String(value);
+      try {
+        await win.navigator?.clipboard?.writeText(code);
+      } catch {
+      }
+      notify?.("\u041A\u043E\u0434 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F \u0441\u043E\u0437\u0434\u0430\u043D: " + code);
     }
     return result;
-  };
-
-  win.rimCopyGroupInvite = async code => {
+  });
+  route("rimCopyGroupInvite", async (code) => {
     try {
-      await navigator.clipboard.writeText(String(code));
-      notify?.('Код приглашения скопирован.');
+      if (!win.navigator?.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await win.navigator.clipboard.writeText(String(code));
+      notify?.("\u041A\u043E\u0434 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.");
     } catch {
-      notify?.('Код: ' + code);
+      notify?.("\u041A\u043E\u0434: " + String(code));
     }
-  };
-
-  win.rimGroupRevokeInvite = async id => report(await groupCommands.revokeInvite(id));
-
-  win.rimGroupTransferOwner = async id => {
-    const username = win.prompt?.('Username нового владельца (он должен быть участником группы):');
-    if (username === null || username === undefined) return;
+  });
+  route("rimGroupRevokeInvite", async (id) => report(await groupCommands.revokeInvite(id)));
+  route("rimGroupTransferOwner", async (id) => {
+    const username = win.prompt?.("Username \u043D\u043E\u0432\u043E\u0433\u043E \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430 (\u043E\u043D \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u043E\u043C \u0433\u0440\u0443\u043F\u043F\u044B):");
+    if (username == null) return;
     const result = report(await groupCommands.transferOwner(id, username));
-    if (result?.ok && !result.value?.cancelled) notify?.('Владение передано.');
+    const value = result?.value;
+    if (result?.ok && !(value && typeof value === "object" && "cancelled" in value && value.cancelled)) {
+      notify?.("\u0412\u043B\u0430\u0434\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u043D\u043E.");
+    }
     return result;
-  };
-
-  win.rimJoinGroupByInvite = async () => {
-    const code = win.prompt?.('Вставьте код приглашения в группу:');
-    if (code === null || code === undefined) return;
+  });
+  route("rimJoinGroupByInvite", async () => {
+    const code = win.prompt?.("\u0412\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u043A\u043E\u0434 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F \u0432 \u0433\u0440\u0443\u043F\u043F\u0443:");
+    if (code == null) return;
     const result = report(await groupCommands.joinByInvite(code));
-    if (result?.ok && !result.value?.cancelled) notify?.('Вы вступили в группу.');
+    if (result?.ok && !(result.value && typeof result.value === "object" && "cancelled" in result.value && result.value.cancelled)) {
+      notify?.("\u0412\u044B \u0432\u0441\u0442\u0443\u043F\u0438\u043B\u0438 \u0432 \u0433\u0440\u0443\u043F\u043F\u0443.");
+    }
     return result;
+  });
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    for (const cleanup of cleanups.splice(0).reverse()) cleanup();
+    groupDirectory.dispose();
+    groupSettings.dispose();
+    zladenConsole.dispose();
   };
-
-  lifecycle?.add?.(() => { win.__RIM_GROUP_COMMANDS_OWNED = false; });
-  logger?.info?.('composition.groupsSurface.bound', {});
-
-  return { groupSettings, groupCommands, groupDirectory };
+  lifecycle?.add?.(dispose);
+  try {
+    logger?.info?.("composition.groupsSurface.bound", {});
+  } catch {
+  }
+  return { groupSettings, groupCommands, groupDirectory, zladenConsole, dispose };
 }
+export {
+  bindGroupsSurface
+};
