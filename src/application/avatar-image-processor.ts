@@ -1,3 +1,4 @@
+import { MESSAGE_IMAGE_MAX_BYTES } from '../domain/message.ts';
 const SUPPORTED_IMAGE_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif'
 ]);
