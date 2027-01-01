@@ -46,7 +46,7 @@ class ImperialFeaturesController {
     };
     this.handleBulletinAction = (event) => {
       const target = event.target;
-      const button = target?.closest?.("[data-rim-bulletin]");
+      const button = target?.closest("[data-rim-bulletin]");
       if (!button) return;
       const action = button.dataset.rimBulletin;
       const id = button.dataset.id || "";
