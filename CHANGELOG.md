@@ -1,3 +1,12 @@
+## E2E media crypto TypeScript ownership and memory-safety hardening — 2027-01-01
+
+- Promoted `src/security/e2e/media-crypto.ts` to the authoritative source while preserving the existing JavaScript ESM entrypoint and AES-256-GCM descriptor contract.
+- Snapshot caller-provided plaintext before asynchronous digest/encryption, preventing mutation races between the authenticated digest and ciphertext generation; clear the owned plaintext copy and raw content key in `finally`.
+- Move descriptor nonce/digest/ciphertext parsing inside content-key cleanup so malformed metadata cannot bypass zeroization. Validate untrusted descriptor object shape before field use.
+- Added regressions for caller-buffer mutation, malformed descriptors and content-key zeroization, plus compile-time API coverage.
+- Runtime TypeScript ownership is now 174 of 202 JavaScript entrypoints (86.1% by module count); 28 runtime modules remain JavaScript-only.
+- No Signal envelope, descriptor field, message payload, storage path, database schema, RLS or deployed service changes.
+
 ## Channel section navigation and composer layout — 2027-01-01
 
 - Restored the channel section tabs to normal document flow instead of keeping them sticky over the publication timeline. The information/header action remains the entrypoint for section navigation.

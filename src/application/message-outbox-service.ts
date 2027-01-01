@@ -226,8 +226,9 @@ export class MessageOutboxService {
         this.logger?.warn?.('outbox.item.read.failed', { ownerId, key, message: error instanceof Error ? error.message : String(error) });
       }
     }
-    return [...items.values()].sort((left, right) =>
-      left.clientCreatedAt - right.clientCreatedAt || left.id.localeCompare(right.id));
+    // Array#sort is stable: for legacy entries sharing a millisecond timestamp,
+    // preserve their persisted insertion order instead of reordering by random IDs.
+    return [...items.values()].sort((left, right) => left.clientCreatedAt - right.clientCreatedAt);
   }
 
   #writeItem(item: OutboxItem, ownerId = this.#ownerId()): boolean {
@@ -311,6 +312,14 @@ export class MessageOutboxService {
     clientCreatedAt
   }: EnqueueOutboxInput): ServiceResult<OutboxItem> {
     if (!userId || String(userId) !== this.#ownerId()) return err(new Error('Очередь доступна только текущему аккаунту.'));
+    const ownerId = String(userId);
+    const latestQueuedAt = this.#read(ownerId).reduce(
+      (latest, item) => Math.max(latest, Number(item.clientCreatedAt) || 0),
+      0
+    );
+    // Multiple sends can occur in one millisecond. Use a monotonic per-account
+    // timestamp so the persisted FIFO order never depends on a random message ID.
+    const orderedClientCreatedAt = Math.max(Number(clientCreatedAt) || Date.now(), latestQueuedAt + 1);
     const created = createOutboxItem({
       userId,
       conversationId,
@@ -320,10 +329,10 @@ export class MessageOutboxService {
       replyToMessageId,
       topicId,
       clientMessageId,
-      clientCreatedAt
+      clientCreatedAt: orderedClientCreatedAt
     });
     if (!created.ok) return err(new Error(created.error));
-    if (!this.#writeItem(created.value, String(userId))) return err(new Error('Не удалось сохранить сообщение на устройстве. Освободите место и повторите отправку.'));
+    if (!this.#writeItem(created.value, ownerId)) return err(new Error('Не удалось сохранить сообщение на устройстве. Освободите место и повторите отправку.'));
     this.logger?.info?.('outbox.enqueued', { id: created.value.id, conversationId });
     return ok(created.value);
   }

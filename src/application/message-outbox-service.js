@@ -131,7 +131,7 @@ class MessageOutboxService {
         this.logger?.warn?.("outbox.item.read.failed", { ownerId, key, message: error instanceof Error ? error.message : String(error) });
       }
     }
-    return [...items.values()].sort((left, right) => left.clientCreatedAt - right.clientCreatedAt || left.id.localeCompare(right.id));
+    return [...items.values()].sort((left, right) => left.clientCreatedAt - right.clientCreatedAt);
   }
   #writeItem(item, ownerId = this.#ownerId()) {
     if (!ownerId || item.userId !== ownerId) return false;
@@ -211,6 +211,12 @@ class MessageOutboxService {
     clientCreatedAt
   }) {
     if (!userId || String(userId) !== this.#ownerId()) return err(new Error("\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u0435\u043A\u0443\u0449\u0435\u043C\u0443 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0443."));
+    const ownerId = String(userId);
+    const latestQueuedAt = this.#read(ownerId).reduce(
+      (latest, item) => Math.max(latest, Number(item.clientCreatedAt) || 0),
+      0
+    );
+    const orderedClientCreatedAt = Math.max(Number(clientCreatedAt) || Date.now(), latestQueuedAt + 1);
     const created = createOutboxItem({
       userId,
       conversationId,
@@ -220,10 +226,10 @@ class MessageOutboxService {
       replyToMessageId,
       topicId,
       clientMessageId,
-      clientCreatedAt
+      clientCreatedAt: orderedClientCreatedAt
     });
     if (!created.ok) return err(new Error(created.error));
-    if (!this.#writeItem(created.value, String(userId))) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435. \u041E\u0441\u0432\u043E\u0431\u043E\u0434\u0438\u0442\u0435 \u043C\u0435\u0441\u0442\u043E \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443."));
+    if (!this.#writeItem(created.value, ownerId)) return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435. \u041E\u0441\u0432\u043E\u0431\u043E\u0434\u0438\u0442\u0435 \u043C\u0435\u0441\u0442\u043E \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443."));
     this.logger?.info?.("outbox.enqueued", { id: created.value.id, conversationId });
     return ok(created.value);
   }
