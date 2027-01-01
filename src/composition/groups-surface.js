@@ -29,23 +29,87 @@ function reportGroupCommand(result, { notify, logger }) {
   }
   return result;
 }
+const routeOwners = /* @__PURE__ */ new WeakMap();
 function installRoute(win, key, handler) {
   const routes = win;
-  const previous = routes[key];
+  let owners = routeOwners.get(win);
+  if (!owners) {
+    owners = /* @__PURE__ */ new Map();
+    routeOwners.set(win, owners);
+  }
+  const registeredParent = owners.get(key) || null;
+  const parent = registeredParent?.active && routes[key] === registeredParent.handler ? registeredParent : null;
+  const lease = { handler, previous: routes[key], parent, active: true };
+  owners.set(key, lease);
   routes[key] = handler;
   return () => {
-    if (routes[key] !== handler) return;
-    if (previous === void 0) delete routes[key];
-    else routes[key] = previous;
+    if (!lease.active) return;
+    lease.active = false;
+    if (routes[key] !== handler) {
+      if (owners?.get(key) === lease) owners.delete(key);
+      if (owners?.size === 0) routeOwners.delete(win);
+      return;
+    }
+    let cursor = lease.parent;
+    let fallback = lease.previous;
+    while (cursor) {
+      fallback = cursor.previous;
+      if (cursor.active) {
+        fallback = cursor.handler;
+        break;
+      }
+      cursor = cursor.parent;
+    }
+    if (fallback === void 0) delete routes[key];
+    else routes[key] = fallback;
+    let activeParent = lease.parent;
+    while (activeParent && !activeParent.active) activeParent = activeParent.parent;
+    if (owners?.get(key) === lease) {
+      if (activeParent) owners.set(key, activeParent);
+      else owners.delete(key);
+    }
+    if (owners?.size === 0) routeOwners.delete(win);
   };
 }
+const flagOwners = /* @__PURE__ */ new WeakMap();
 function installFlag(win, key) {
-  const previous = win[key];
+  let owners = flagOwners.get(win);
+  if (!owners) {
+    owners = /* @__PURE__ */ new Map();
+    flagOwners.set(win, owners);
+  }
+  const registeredParent = owners.get(key) || null;
+  const parent = registeredParent?.active && win[key] === true ? registeredParent : null;
+  const lease = { previous: win[key], parent, active: true };
+  owners.set(key, lease);
   win[key] = true;
   return () => {
-    if (win[key] !== true) return;
-    if (previous === void 0) delete win[key];
-    else win[key] = previous;
+    if (!lease.active) return;
+    lease.active = false;
+    if (win[key] !== true) {
+      if (owners?.get(key) === lease) owners.delete(key);
+      if (owners?.size === 0) flagOwners.delete(win);
+      return;
+    }
+    let cursor = lease.parent;
+    let fallback = lease.previous;
+    while (cursor) {
+      fallback = cursor.previous;
+      if (cursor.active) {
+        fallback = true;
+        break;
+      }
+      cursor = cursor.parent;
+    }
+    if (fallback === void 0) delete win[key];
+    else win[key] = fallback;
+    let activeParent = lease.parent;
+    while (activeParent && !activeParent.active) activeParent = activeParent.parent;
+    if (owners?.get(key) === lease) {
+      if (activeParent) owners.set(key, activeParent);
+      else owners.delete(key);
+    }
+    if (owners?.size === 0) flagOwners.delete(win);
   };
 }
 function bindGroupsSurface({
