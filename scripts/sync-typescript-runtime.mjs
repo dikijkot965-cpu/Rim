@@ -226,11 +226,6 @@ for (const [sourcePath, outputPath] of modules) {
   } else {
     fs.writeFileSync(destination, javascript);
     console.log(`[typescript-runtime] Generated ${outputPath} from ${sourcePath}`);
-    if (outputPath === 'src/application/message-outbox-service.js') {
-      console.log('[typescript-runtime] BEGIN GENERATED OUTBOX SERVICE');
-      console.log(javascript);
-      console.log('[typescript-runtime] END GENERATED OUTBOX SERVICE');
-    }
   }
 }
 
