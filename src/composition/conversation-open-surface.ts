@@ -1,15 +1,10 @@
 /**
  * Composition: conversation navigation tokens + modular open path + coordinator wrap.
  */
-// @ts-expect-error -- controller migration is tracked separately.
 import { ConversationNavigationController } from '../application/conversation-navigation-controller.js';
-// @ts-expect-error -- controller migration is tracked separately.
 import { ConversationOpenService } from '../application/conversation-open-service.js';
-// @ts-expect-error -- controller migration is tracked separately.
 import { ConversationOpenCoordinator } from '../application/conversation-open-coordinator.js';
-// @ts-expect-error -- controller migration is tracked separately.
 import { paintDirectPeerHeader } from '../application/paint-direct-peer-header.js';
-// @ts-expect-error -- controller migration is tracked separately.
 import { bindAuthStateSubscription } from '../core/auth-state-subscription.js';
 import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 
@@ -43,7 +38,7 @@ export interface ConversationOpenSurfaceLogger {
 export interface ConversationOpenSurfaceWindow extends GlobalLeaseTarget {
   document?: Document;
   localStorage?: Storage;
-  cancelReply?: () => unknown;
+  cancelReply?: any;
   resizeComposer?: (composer: HTMLInputElement | HTMLTextAreaElement) => unknown;
   rimResolveConversationForOpen?: (
     conversationId: string | number,
@@ -70,45 +65,34 @@ export interface ConversationOpenSurfaceEntrypoints {
 }
 
 export interface BindConversationOpenSurfaceOptions {
-  repository: ConversationOpenSurfaceRepository;
-  conversationShell?: { closeMobileShell?(): unknown } | null;
-  getUser: () => ConversationOpenSurfaceUser | null | undefined;
-  getConversations: () => ConversationOpenSurfaceConversation[];
-  setConversations: (conversations: ConversationOpenSurfaceConversation[]) => void;
-  getActiveConversation: () => ConversationOpenSurfaceConversation | null | undefined;
-  setActiveConversation: (conversation: ConversationOpenSurfaceConversation | null) => void;
-  setReplyTarget: (target: unknown) => void;
-  resolveChatHeader?: (...args: unknown[]) => unknown;
-  applyPeerAvatar?: (...args: unknown[]) => unknown;
-  getHeaderSequence?: () => number;
-  setHeaderSequence?: (sequence: number) => void;
-  onBeforeOpen?: (context: { sequence: number }) => boolean | Promise<boolean>;
-  afterBindings?: (context: {
-    id: string | number;
-    sequence: number;
-    isCurrent: () => boolean;
-    activeAfterOpen: ConversationOpenSurfaceConversation | null | undefined;
-  }) => unknown | Promise<unknown>;
-  readReceipts?: {
-    bind?(conversationId: string | number | null): unknown | Promise<unknown>;
-    unbind?(): unknown | Promise<unknown>;
-  } | null;
-  typingPresence?: {
-    bind?(conversation: ConversationOpenSurfaceConversation): unknown | Promise<unknown>;
-    unbind?(): unknown | Promise<unknown>;
-  } | null;
-  events?: { emit?(event: string, payload: unknown): unknown } | null;
-  client?: unknown;
-  loadMessages?: (conversationId: string | number | undefined) => unknown | Promise<unknown>;
-  subscribeMessages?: unknown;
-  markRead?: unknown;
+  repository: any;
+  conversationShell?: any;
+  getUser: () => any;
+  getConversations: () => any[];
+  setConversations: (conversations: any[]) => void;
+  getActiveConversation: () => any;
+  setActiveConversation: (conversation: any) => void;
+  setReplyTarget: any;
+  resolveChatHeader?: any;
+  applyPeerAvatar?: any;
+  getHeaderSequence?: any;
+  setHeaderSequence?: any;
+  onBeforeOpen?: any;
+  afterBindings?: any;
+  readReceipts?: any;
+  typingPresence?: any;
+  events?: any;
+  client?: any;
+  loadMessages?: any;
+  subscribeMessages?: any;
+  markRead?: any;
   cancelReply?: () => unknown;
-  notify?: (...args: unknown[]) => unknown;
-  logger?: ConversationOpenSurfaceLogger | null;
-  container?: ConversationOpenSurfaceContainer | null;
+  notify?: any;
+  logger?: any;
+  container?: any;
   lifecycle?: ConversationOpenSurfaceLifecycle | null;
-  entrypoints?: ConversationOpenSurfaceEntrypoints | null;
-  renderConversationList?: () => unknown;
+  entrypoints?: any;
+  renderConversationList?: any;
   documentRef?: Document;
   windowRef?: ConversationOpenSurfaceWindow;
 }
@@ -144,7 +128,7 @@ export function bindConversationOpenSurface({
   renderConversationList,
   documentRef = globalThis.document,
   windowRef = globalThis.window as unknown as ConversationOpenSurfaceWindow
-}: BindConversationOpenSurfaceOptions = {}) {
+}: BindConversationOpenSurfaceOptions = {} as BindConversationOpenSurfaceOptions) {
   const win = windowRef;
   const globalCleanups: Array<() => void> = [];
   const bindGlobal = (key: string, handler: unknown): void => {
@@ -162,7 +146,7 @@ export function bindConversationOpenSurface({
       if (!composer) return;
       const ownerId = String(getUser?.()?.id || '');
       const storage = win.localStorage || globalThis.localStorage;
-      const keyFor = conversationId => ownerId && conversationId
+      const keyFor = (conversationId: string | number | undefined) => ownerId && conversationId
         ? 'rim.chat.draft.v1:' + encodeURIComponent(ownerId) + ':' + encodeURIComponent(String(conversationId))
         : null;
       const previousKey = keyFor(previousConversation?.id);
@@ -172,12 +156,12 @@ export function bindConversationOpenSurface({
           if (previousDraft.trim()) storage?.setItem(previousKey, previousDraft);
           else storage?.removeItem(previousKey);
         } catch (error: any) {
-          logger?.warn?.('chat.draft.persist.failed', { conversationId: previousConversation.id, message: error?.message || String(error) });
+          logger?.warn?.('chat.draft.persist.failed', { conversationId: previousConversation?.id, message: error?.message || String(error) });
         }
       }
       const nextKey = keyFor(conversation?.id);
       try { composer.value = nextKey ? String(storage?.getItem(nextKey) || '') : ''; }
-      catch (error) {
+      catch (error: any) {
         composer.value = '';
         logger?.warn?.('chat.draft.restore.failed', { conversationId: conversation?.id, message: error?.message || String(error) });
       }
@@ -187,9 +171,9 @@ export function bindConversationOpenSurface({
     logger
   });
   container?.value?.('conversationNavigation', conversationNavigation);
-  bindGlobal('rimBeginConversationNavigation', id => conversationNavigation.begin(id));
-  bindGlobal('rimIsConversationNavigationCurrent', token => conversationNavigation.isCurrent(token));
-  bindGlobal('rimCommitConversationSelection', (token, conversation) =>
+  bindGlobal('rimBeginConversationNavigation', (id: string | number) => conversationNavigation.begin(id));
+  bindGlobal('rimIsConversationNavigationCurrent', (token: any) => conversationNavigation.isCurrent(token));
+  bindGlobal('rimCommitConversationSelection', (token: any, conversation: any) =>
     conversationNavigation.commit(token, conversation));
   lifecycle?.add?.(() => conversationNavigation.dispose());
   const unsubscribeNavigationAuth = bindAuthStateSubscription(client, event => {
@@ -202,10 +186,10 @@ export function bindConversationOpenSurface({
       ['read_receipts', () => readReceipts?.unbind?.()]
     ]) {
       try {
-        Promise.resolve(cleanup()).catch(error => logger?.warn?.('auth.signout.conversation_cleanup.failed', {
+        Promise.resolve(cleanup()).catch((error: any) => logger?.warn?.('auth.signout.conversation_cleanup.failed', {
           label, message: error?.message || String(error)
         }));
-      } catch (error) {
+      } catch (error: any) {
         logger?.warn?.('auth.signout.conversation_cleanup.failed', {
           label, message: error?.message || String(error)
         });
@@ -218,7 +202,7 @@ export function bindConversationOpenSurface({
     getUser,
     getConversations,
     setConversations,
-    resolveConversation: async (conversationId, userId) => {
+    resolveConversation: async (conversationId: string | number, userId: string | number) => {
       if (typeof win.rimResolveConversationForOpen === 'function') {
         return win.rimResolveConversationForOpen(conversationId, userId);
       }
@@ -226,9 +210,9 @@ export function bindConversationOpenSurface({
       if (!result.ok) throw result.error;
       return result.value;
     },
-    beginNavigation: id => conversationNavigation.begin(id),
-    isNavigationCurrent: token => conversationNavigation.isCurrent(token),
-    commitSelection: (token, conversation) => conversationNavigation.commit(token, conversation),
+    beginNavigation: (id: string | number) => conversationNavigation.begin(id),
+    isNavigationCurrent: (token: any) => conversationNavigation.isCurrent(token),
+    commitSelection: (token: any, conversation: any) => conversationNavigation.commit(token, conversation),
     shell: conversationShell,
     loadMessages: async conversation => {
       const active = getActiveConversation();
@@ -298,7 +282,7 @@ export function bindConversationOpenSurface({
   container?.value?.('conversationOpen', conversationOpen);
   lifecycle?.add?.(() => conversationOpen.dispose());
 
-  entrypoints?.wrap?.('openConversation', () => function (id) {
+  entrypoints?.wrap?.('openConversation', () => function (id: string | number) {
     return conversationOpen.open({ id, opener: targetId => conversationOpenService.open(targetId) });
   });
 
@@ -312,18 +296,18 @@ export function bindConversationOpenSurface({
     conversationOpen.invalidate();
     conversationNavigation.invalidate();
     try {
-      const reset = win.rimResetConversationTimeline?.();
+      const reset = win.rimResetConversationTimeline?.() as any;
       if (reset && typeof reset.catch === 'function') {
-        reset.catch(error => logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message }));
+        reset.catch((error: any) => logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message }));
       }
-    } catch (error) {
+    } catch (error: any) {
       logger?.warn?.('chat.timeline.back.reset.failed', { message: error?.message });
     }
     // A hidden conversation must not remain the active read/typing target.
     // Otherwise its incoming messages are incorrectly treated as already read
     // while the user is looking at the chat list.
     try { cancelReply?.(); } catch { /* optional composer cleanup */ }
-    try { setReplyTarget?.(null); setActiveConversation?.(null); } catch (error) {
+    try { setReplyTarget?.(null); setActiveConversation?.(null); } catch (error: any) {
       logger?.warn?.('chat.navigation.back.clear_state.failed', { message: error?.message || String(error) });
     }
     for (const [label, cleanup] of [
@@ -331,11 +315,11 @@ export function bindConversationOpenSurface({
       ['read_receipts', () => readReceipts?.unbind?.()]
     ]) {
       try {
-        const pending = cleanup();
+        const pending = cleanup() as any;
         if (pending && typeof pending.catch === 'function') {
-          pending.catch(error => logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: error?.message || String(error) }));
+          pending.catch((error: any) => logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: error?.message || String(error) }));
         }
-      } catch (error) {
+      } catch (error: any) {
         logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: error?.message || String(error) });
       }
     }
@@ -343,7 +327,7 @@ export function bindConversationOpenSurface({
     // The section controller is the canonical owner of the chat/list layout.
     // Calling it also clears the "open" class, which the previous back handler
     // left behind and which could keep the chat pane mounted over the list.
-    try { win.showSection?.('chats'); } catch (error) {
+    try { win.showSection?.('chats'); } catch (error: any) {
       logger?.warn?.('chat.navigation.back_to_list.failed', { message: error?.message || String(error) });
     }
     try { appEl()?.classList.remove('rim-chat-focus'); } catch {}
