@@ -104,7 +104,7 @@ function reportGroupCommand<T extends { readonly ok?: boolean; readonly error?: 
   if (!result) return result;
   if (result.ok === false) {
     const message = errorMessage(result.error || 'Операция группы не выполнена.');
-    safeNotify(message);
+    notify?.(message);
     try { logger?.warn?.('group.command.failed', { message }); } catch { /* diagnostics cannot break commands */ }
   }
   return result;
