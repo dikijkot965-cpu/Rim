@@ -10,7 +10,7 @@ test('app owns appearance preference routes', () => {
   assert.match(app, /bindSettingsSurface/);
   // class lives in composition modules: // moved to composition: assert.match(app, /AppearancePreferencesService/);
   assert.match(surface, /AppearancePreferencesService/);
-  assert.match(surface, /win\.applyTheme/);
+  assert.match(surface, /bindGlobal\(['"]applyTheme['"]/)
   assert.doesNotMatch(surface, /__RIM_APPEARANCE_OWNED/);
   assert.match(surface, /changeTheme/);
   assert.match(surface, /changeLanguage/);
