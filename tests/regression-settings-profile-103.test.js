@@ -19,8 +19,8 @@ test('profile controller can ensure missing profile', () => {
 
 test('settings surface binds loadProfile and loadSettings', () => {
   const surface = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
-  assert.match(surface, /win\.loadSettings/);
-  assert.match(surface, /win\.loadProfile/);
+  assert.match(surface, /bindGlobal\(['"]loadSettings['"],/);
+  assert.match(surface, /bindGlobal\(['"]loadProfile['"],/);
   assert.doesNotMatch(surface, /__RIM_APPEARANCE_OWNED|__RIM_PROFILE_OWNED/);
 });
 
