@@ -201,9 +201,12 @@ function installFlag(win: GroupSurfaceWindow, key: FlagKey): () => void {
   return () => {
     if (!lease.active) return;
     lease.active = false;
+    // An older lease may be disposed while a newer lease still owns this flag.
+    // Mark the parent inactive, but leave the live owner's public flag untouched.
+    if (owners?.get(key) !== lease) return;
     if (win[key] !== true) {
-      if (owners?.get(key) === lease) owners.delete(key);
-      if (owners?.size === 0) flagOwners.delete(win);
+      owners.delete(key);
+      if (owners.size === 0) flagOwners.delete(win);
       return;
     }
     let cursor = lease.parent;
