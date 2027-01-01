@@ -1,3 +1,9 @@
+## Settings global lifecycle — 2027-01-01
+
+- Moved appearance, E2E device-link, recovery, seed-only, MCP, Telegram, block-list, profile and privacy entrypoints to ownership-aware global leases.
+- Replaced one-way ownership-flag resets with restoration of prior values and retained the existing device-lock, MCP, block-list and profile controller disposal hooks.
+- Added a lifecycle regression that checks the settings route set, later external replacements, and device-lock listener removal.
+
 ## Message command global lifecycle — 2027-01-01
 
 - Global leases now distinguish an absent property from an own property explicitly set to `undefined`, preserving the exact pre-bind property-presence state during teardown.
