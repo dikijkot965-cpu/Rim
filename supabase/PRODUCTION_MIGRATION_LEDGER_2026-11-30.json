@@ -3,7 +3,7 @@
   "captured_at": "2026-12-30T12:34:59.709Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 228,
-  "repository_migration_file_count": 230,
+  "repository_migration_file_count": 231,
   "exact_version_matches": 228,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
@@ -1397,13 +1397,15 @@
   },
   "unregistered_local_versions": [
     "20261220003600",
-    "20261227183000"
+    "20261227183000",
+    "20270101090000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
-    "20261227183000"
+    "20261227183000",
+    "20270101090000"
   ],
-  "pending_local_migration_count": 2,
+  "pending_local_migration_count": 3,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1418,6 +1420,13 @@
       "source_path": "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
       "source_status": "pending",
       "reason": "Protected channel view and daily aggregate tables plus event triggers are staged locally but not applied to production; isolated SQL replay, RLS verification and live event checks are required before deployment."
+    },
+    {
+      "version": "20270101090000",
+      "name": "rim_chat_tombstone_constraint_and_media_namespace",
+      "source_path": "supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql",
+      "source_status": "pending",
+      "reason": "Forward hardening for message tombstones and sender/conversation-scoped chat media reads. Requires isolated PostgreSQL 17 replay, schema-equivalence review, and two-account positive/negative Storage-policy checks before production deployment."
     }
   ]
 }
