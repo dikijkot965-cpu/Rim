@@ -235,7 +235,7 @@ export function bindGroupsSurface({
   client,
   getUser,
   getConversations,
-  notify: safeNotify,
+  notify,
   logger = null,
   container,
   lifecycle = null,
@@ -245,7 +245,7 @@ export function bindGroupsSurface({
   const win = windowRef;
   const doc = documentRef;
   const safeNotify = (message: string): void => {
-    try { safeNotify(message); }
+    try { notify?.(message); }
     catch (error) {
       try { logger?.warn?.('group.notify.failed', { message: errorMessage(error) }); }
       catch { /* notification and diagnostics must not break committed commands */ }
@@ -266,7 +266,7 @@ export function bindGroupsSurface({
     documentRef: doc,
     windowRef: win as unknown as GroupSettingsWindow,
     logger,
-    notify
+    notify: safeNotify
   });
   container.value('groupSettings', groupSettings);
   cleanups.push(installFlag(win, '__RIM_GROUP_SETTINGS_OWNED'));
