@@ -19,7 +19,8 @@ import {
 } from '../application/group-settings-controller.ts';
 import {
   GroupDirectoryController,
-  type GroupDirectoryRepositoryPort
+  type GroupDirectoryRepositoryPort,
+  type GroupDirectoryLogger
 } from '../application/group-directory-controller.ts';
 import {
   ZladenGroupConsoleController,
@@ -206,7 +207,7 @@ export function bindGroupsSurface({
     notify,
     documentRef: doc,
     windowRef: win,
-    logger
+    logger: logger as unknown as GroupDirectoryLogger | null
   });
   container.value('groupDirectory', groupDirectory);
   route('rimOpenGroupDirectory', () => groupDirectory.open());
