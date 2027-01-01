@@ -93,3 +93,40 @@ test('imperial global routes restore prior owners and release delegated listener
   assert.equal(handlers.get('click')?.size, 0);
   assert.equal(root.dataset.rimBulletinBound, undefined);
 });
+
+test('imperial bulletin listeners move cleanly when the modal root is replaced', async () => {
+  const makeRoot = () => {
+    const listeners = new Set();
+    return {
+      dataset: {},
+      listeners,
+      addEventListener(type, handler) { if (type === 'click') listeners.add(handler); },
+      removeEventListener(type, handler) { if (type === 'click') listeners.delete(handler); }
+    };
+  };
+  let root = makeRoot();
+  const controller = new ImperialFeaturesController({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          order() { return this; },
+          limit: async () => ({ data: [], error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    showModal: () => {},
+    windowRef: { document: { getElementById: id => id === 'modalRoot' ? root : null } }
+  });
+  await controller.openBulletinBoard();
+  const previousRoot = root;
+  assert.equal(previousRoot.listeners.size, 2);
+  root = makeRoot();
+  await controller.openBulletinBoard();
+  assert.equal(previousRoot.listeners.size, 0);
+  assert.equal(previousRoot.dataset.rimBulletinBound, undefined);
+  assert.equal(root.listeners.size, 2);
+  controller.dispose();
+  assert.equal(root.listeners.size, 0);
+});
