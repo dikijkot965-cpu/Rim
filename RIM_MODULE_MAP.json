@@ -279,7 +279,8 @@
       "tests/zladen-instruction-migration.test.js",
       "tests/channel-feed-repository.test.js",
       "tests/channel-analytics-migration-contract.test.js",
-      "tests/chat-message-audit-hardening-migration.test.js"
+      "tests/chat-message-audit-hardening-migration.test.js",
+      "tests/push-notifications.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
