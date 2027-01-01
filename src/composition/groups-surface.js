@@ -21,7 +21,7 @@ function reportGroupCommand(result, { notify, logger }) {
   if (!result) return result;
   if (result.ok === false) {
     const message = errorMessage(result.error || "\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u0433\u0440\u0443\u043F\u043F\u044B \u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0430.");
-    safeNotify(message);
+    notify?.(message);
     try {
       logger?.warn?.("group.command.failed", { message });
     } catch {
