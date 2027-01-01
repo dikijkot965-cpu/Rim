@@ -28,6 +28,8 @@ CREATE TABLE storage.objects (
   name text NOT NULL
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA storage TO authenticated;
+GRANT SELECT ON storage.objects TO authenticated;
 CREATE POLICY "Chat members can view images" ON storage.objects
   FOR SELECT TO authenticated USING (bucket_id = 'chat-files');
 
@@ -45,7 +47,12 @@ CREATE TABLE public.chat_messages (
   forwarded_from_user_id uuid,
   forwarded_hide_sender boolean NOT NULL DEFAULT false,
   encrypted_payload bytea,
-  encryption_version integer
+  encryption_version integer,
+  CONSTRAINT message_not_empty CHECK (
+    NULLIF(BTRIM(body), '') IS NOT NULL
+    OR image_path IS NOT NULL
+    OR sticker_id IS NOT NULL
+  )
 );
 CREATE UNIQUE INDEX chat_messages_sender_client_message_id_uq
   ON public.chat_messages(sender_id, client_message_id) WHERE client_message_id IS NOT NULL;
@@ -70,6 +77,16 @@ CREATE TABLE public.conversation_members (
   role text NOT NULL,
   PRIMARY KEY (conversation_id, user_id)
 );
+CREATE OR REPLACE FUNCTION public.app_is_conversation_member(p_conversation_id uuid)
+RETURNS boolean LANGUAGE sql STABLE
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM public.conversation_members
+    WHERE conversation_id = p_conversation_id AND user_id = auth.uid()
+  )
+$;
+GRANT EXECUTE ON FUNCTION public.app_is_conversation_member(uuid) TO authenticated;
+
 CREATE TABLE public.channels (
   id uuid PRIMARY KEY,
   owner_id uuid NOT NULL,
@@ -119,7 +136,7 @@ INSERT INTO public.chat_messages (
   '30000000-0000-4000-8000-000000000102',
   '10000000-0000-4000-8000-000000000006',
   '20000000-0000-4000-8000-000000000001',
-  '', 'preserve-encrypted-group', decode('01', 'hex'), 1
+  'encrypted payload', 'preserve-encrypted-group', decode('01', 'hex'), 1
 );
 
 INSERT INTO public.rim_e2e_relay_devices (user_id, status, registered, enabled, protocol_profile)
