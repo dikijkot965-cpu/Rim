@@ -85,8 +85,8 @@ Deno.serve(async request => {
       const subscription = body.subscription as Record<string, unknown> | null;
       const endpoint = String(subscription?.endpoint || "");
       const keys = subscription?.keys as Record<string, unknown> | undefined;
-      if (!/^https:\/\//i.test(endpoint) || endpoint.length > 2048 || !keys?.p256dh || !keys?.auth) {
       if (!isAllowedPushEndpoint(endpoint) || !keys?.p256dh || !keys?.auth) {
+        return json({ error: "invalid_subscription" }, 400);
       }
       const { data: existing, error: lookupError } = await admin.from("push_subscriptions")
         .select("id,user_id").eq("endpoint", endpoint).maybeSingle();
