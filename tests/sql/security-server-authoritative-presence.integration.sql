@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 create schema auth;
 create schema private;
@@ -28,11 +28,11 @@ insert into public.profiles(id, show_online, last_seen_at) values
   ('71000000-0000-4000-8000-000000000001', true, null),
   ('71000000-0000-4000-8000-000000000002', false, '2026-12-01T12:00:00Z');
 
-\\echo 'Applying the existing presence privacy guard'
-\\i supabase/migrations/20261130053215_rim_iteration_193_presence_privacy_enforcement.sql
+\echo 'Applying the existing presence privacy guard'
+\i supabase/migrations/20261130053215_rim_iteration_193_presence_privacy_enforcement.sql
 
-\\echo 'Applying server-authoritative presence privileges and RPC'
-\\i supabase/migrations/20270101110000_rim_server_authoritative_presence.sql
+\echo 'Applying server-authoritative presence privileges and RPC'
+\i supabase/migrations/20270101110000_rim_server_authoritative_presence.sql
 
 do $privileges$
 begin
@@ -127,4 +127,4 @@ begin
 end
 $anonymous_heartbeat$;
 
-\\echo 'Server-authoritative presence integration assertions passed'
+\echo 'Server-authoritative presence integration assertions passed'
