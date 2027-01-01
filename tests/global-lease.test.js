@@ -78,3 +78,11 @@ test('shell surface leases every global route it installs directly', async () =>
   }
   assert.match(source, /for \(const cleanup of globalCleanups\.reverse\(\)\) cleanup\(\)/);
 });
+
+test('global lease preserves an own property whose previous value is undefined', () => {
+  const target = { route: undefined };
+  const cleanup = bindOwnedGlobal(target, 'route', () => 'owned');
+  cleanup();
+  assert.equal(Object.hasOwn(target, 'route'), true);
+  assert.equal(target.route, undefined);
+});
