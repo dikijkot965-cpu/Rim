@@ -6,6 +6,7 @@ import { ConversationOpenService } from '../application/conversation-open-servic
 import { ConversationOpenCoordinator } from '../application/conversation-open-coordinator.js';
 import { paintDirectPeerHeader } from '../application/paint-direct-peer-header.js';
 import { bindAuthStateSubscription } from '../core/auth-state-subscription.js';
+import { bindOwnedGlobal } from '../core/global-lease.js';
 
 /**
  * @param {object} deps
@@ -43,6 +44,10 @@ export function bindConversationOpenSurface({
   windowRef = globalThis.window
 } = {}) {
   const win = windowRef;
+  const globalCleanups = [];
+  const bindGlobal = (key, handler) => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
 
   const conversationNavigation = new ConversationNavigationController({
     getActiveConversation,
@@ -80,10 +85,10 @@ export function bindConversationOpenSurface({
     logger
   });
   container?.value?.('conversationNavigation', conversationNavigation);
-  win.rimBeginConversationNavigation = id => conversationNavigation.begin(id);
-  win.rimIsConversationNavigationCurrent = token => conversationNavigation.isCurrent(token);
-  win.rimCommitConversationSelection = (token, conversation) =>
-    conversationNavigation.commit(token, conversation);
+  bindGlobal('rimBeginConversationNavigation', id => conversationNavigation.begin(id));
+  bindGlobal('rimIsConversationNavigationCurrent', token => conversationNavigation.isCurrent(token));
+  bindGlobal('rimCommitConversationSelection', (token, conversation) =>
+    conversationNavigation.commit(token, conversation));
   lifecycle?.add?.(() => conversationNavigation.dispose());
   const unsubscribeNavigationAuth = bindAuthStateSubscription(client, event => {
     if (lifecycle?.disposed || event !== 'SIGNED_OUT') return;
@@ -197,9 +202,6 @@ export function bindConversationOpenSurface({
 
   
   const appEl = () => documentRef?.getElementById?.('app') || win.document?.getElementById?.('app');
-  const previousBackToChats = win.backToChats;
-  const previousBackToChatsOwned = win.__RIM_BACK_TO_CHATS_OWNED;
-  win.__RIM_BACK_TO_CHATS_OWNED = true;
   const backToChats = (...a) => {
     // Back to the list is a navigation boundary: invalidate pending opens and
     // release the current timeline so reopening the same DM gets a fresh cycle.
@@ -245,25 +247,13 @@ export function bindConversationOpenSurface({
     try { documentRef?.getElementById?.('sidebar')?.classList.remove('mobile-hidden'); } catch { /* detached shell */ }
     return true;
   };
-  win.backToChats = backToChats;
+  bindGlobal('__RIM_BACK_TO_CHATS_OWNED', true);
+  bindGlobal('backToChats', backToChats);
   // After modular open, focus chat chrome.
-  const previousMarkChatFocus = win.__rimMarkChatFocus;
   const markFocus = () => { try { appEl()?.classList.add('rim-chat-focus'); } catch {} };
-  win.__rimMarkChatFocus = markFocus;
+  bindGlobal('__rimMarkChatFocus', markFocus);
   lifecycle?.add?.(() => {
-    const ownsBackRoute = win.backToChats === backToChats;
-    if (ownsBackRoute) {
-      if (previousBackToChats === undefined) delete win.backToChats;
-      else win.backToChats = previousBackToChats;
-      if (win.__RIM_BACK_TO_CHATS_OWNED === true) {
-        if (previousBackToChatsOwned === undefined) delete win.__RIM_BACK_TO_CHATS_OWNED;
-        else win.__RIM_BACK_TO_CHATS_OWNED = previousBackToChatsOwned;
-      }
-    }
-    if (win.__rimMarkChatFocus === markFocus) {
-      if (previousMarkChatFocus === undefined) delete win.__rimMarkChatFocus;
-      else win.__rimMarkChatFocus = previousMarkChatFocus;
-    }
+    for (const cleanup of globalCleanups.reverse()) cleanup();
   });
   logger?.info?.('composition.conversationOpenSurface.bound', {});
   return { conversationNavigation, conversationOpenService, conversationOpen };
