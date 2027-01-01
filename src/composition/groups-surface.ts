@@ -176,16 +176,55 @@ function installRoute(
   };
 }
 
-function installFlag(
-  win: GroupSurfaceWindow,
-  key: '__RIM_GROUP_SETTINGS_OWNED' | '__RIM_GROUP_COMMANDS_OWNED'
-): () => void {
-  const previous = win[key];
+type FlagKey = '__RIM_GROUP_SETTINGS_OWNED' | '__RIM_GROUP_COMMANDS_OWNED';
+
+interface FlagLease {
+  readonly previous: boolean | undefined;
+  readonly parent: FlagLease | null;
+  active: boolean;
+}
+
+const flagOwners = new WeakMap<GroupSurfaceWindow, Map<FlagKey, FlagLease>>();
+
+function installFlag(win: GroupSurfaceWindow, key: FlagKey): () => void {
+  let owners = flagOwners.get(win);
+  if (!owners) {
+    owners = new Map<FlagKey, FlagLease>();
+    flagOwners.set(win, owners);
+  }
+  const registeredParent = owners.get(key) || null;
+  const parent = registeredParent?.active && win[key] === true ? registeredParent : null;
+  const lease: FlagLease = { previous: win[key], parent, active: true };
+  owners.set(key, lease);
   win[key] = true;
+
   return () => {
-    if (win[key] !== true) return;
-    if (previous === undefined) delete win[key];
-    else win[key] = previous;
+    if (!lease.active) return;
+    lease.active = false;
+    if (win[key] !== true) {
+      if (owners?.get(key) === lease) owners.delete(key);
+      if (owners?.size === 0) flagOwners.delete(win);
+      return;
+    }
+    let cursor = lease.parent;
+    let fallback = lease.previous;
+    while (cursor) {
+      fallback = cursor.previous;
+      if (cursor.active) {
+        fallback = true;
+        break;
+      }
+      cursor = cursor.parent;
+    }
+    if (fallback === undefined) delete win[key];
+    else win[key] = fallback;
+    let activeParent = lease.parent;
+    while (activeParent && !activeParent.active) activeParent = activeParent.parent;
+    if (owners?.get(key) === lease) {
+      if (activeParent) owners.set(key, activeParent);
+      else owners.delete(key);
+    }
+    if (owners?.size === 0) flagOwners.delete(win);
   };
 }
 
