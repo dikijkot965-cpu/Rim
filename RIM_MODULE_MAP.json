@@ -279,7 +279,8 @@
       "tests/zladen-instruction-migration.test.js",
       "tests/channel-feed-repository.test.js",
       "tests/channel-analytics-migration-contract.test.js",
-      "tests/chat-message-audit-hardening-migration.test.js"
+      "tests/chat-message-audit-hardening-migration.test.js",
+      "tests/push-notifications.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
@@ -1388,6 +1389,7 @@
     "supabase/functions/rim-id-connections/index.ts",
     "supabase/functions/rim-mcp/index.ts",
     "supabase/functions/rim-mcp-manage/index.ts",
+    "supabase/functions/_shared/push-endpoint.js",
     "supabase/functions/rim-push/index.ts",
     "supabase/functions/rim-rin/index.ts",
     "supabase/functions/rim-zladen/index.ts",
@@ -1976,5 +1978,20 @@
       "tests/chat-message-audit-hardening-migration.test.js"
     ],
     "production": "Migration is pending and has not been applied to production. No live Supabase data or settings were changed."
+  },
+  "iteration_290": {
+    "status": "branch_validation_pending",
+    "changes": [
+      "Removed the client-authored last_seen_at fallback; own presence can now be updated only through the authenticated server RPC.",
+      "Added a one-time unavailable-RPC state so a missing server migration does not cause repeated failed heartbeat calls or client-side timestamp writes.",
+      "Restricted push subscription and unsubscribe endpoints to known browser push-service hosts to prevent arbitrary outbound destinations.",
+      "Added direct tests for trusted and rejected push endpoint origins and wired the validator into the Edge Function."
+    ],
+    "tests": [
+      "tests/own-presence-controller.test.js",
+      "tests/types/own-presence-controller.typecheck.ts",
+      "tests/push-notifications.test.js"
+    ],
+    "production": "The server-authoritative presence migration remains pending production application. The presence client now fails closed until that migration is applied. The push Edge Function source change has not been deployed; production Edge Function deployment was not performed."
   }
 }
