@@ -110,18 +110,69 @@ function reportGroupCommand<T extends { readonly ok?: boolean; readonly error?: 
   return result;
 }
 
+interface RouteLease {
+  readonly handler: RouteHandler;
+  readonly previous: RouteHandler | undefined;
+  readonly parent: RouteLease | null;
+  active: boolean;
+}
+
+const routeOwners = new WeakMap<GroupSurfaceWindow, Map<RouteKey, RouteLease>>();
+
 function installRoute(
   win: GroupSurfaceWindow,
   key: RouteKey,
   handler: RouteHandler
 ): () => void {
   const routes = win as unknown as Record<RouteKey, RouteHandler | undefined>;
-  const previous = routes[key];
+  let owners = routeOwners.get(win);
+  if (!owners) {
+    owners = new Map<RouteKey, RouteLease>();
+    routeOwners.set(win, owners);
+  }
+  const registeredParent = owners.get(key) || null;
+  // Only form an ownership chain when the currently installed handler still
+  // belongs to the registered parent. An unrelated external replacement is
+  // a new root owner and must be restored verbatim.
+  const parent = registeredParent?.active && routes[key] === registeredParent.handler
+    ? registeredParent
+    : null;
+  const lease: RouteLease = { handler, previous: routes[key], parent, active: true };
+  owners.set(key, lease);
   routes[key] = handler;
+
   return () => {
-    if (routes[key] !== handler) return;
-    if (previous === undefined) delete routes[key];
-    else routes[key] = previous;
+    if (!lease.active) return;
+    lease.active = false;
+    if (routes[key] !== handler) {
+      // A newer external owner is currently installed; never overwrite it.
+      if (owners?.get(key) === lease) owners.delete(key);
+      if (owners?.size === 0) routeOwners.delete(win);
+      return;
+    }
+
+    // Skip disposed parent leases. This handles out-of-order teardown:
+    // disposing A while B is active must not make B restore A's dead handler.
+    let cursor = lease.parent;
+    let fallback = lease.previous;
+    while (cursor) {
+      fallback = cursor.previous;
+      if (cursor.active) {
+        fallback = cursor.handler;
+        break;
+      }
+      cursor = cursor.parent;
+    }
+    if (fallback === undefined) delete routes[key];
+    else routes[key] = fallback;
+
+    let activeParent = lease.parent;
+    while (activeParent && !activeParent.active) activeParent = activeParent.parent;
+    if (owners?.get(key) === lease) {
+      if (activeParent) owners.set(key, activeParent);
+      else owners.delete(key);
+    }
+    if (owners?.size === 0) routeOwners.delete(win);
   };
 }
 
