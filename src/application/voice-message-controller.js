@@ -611,12 +611,7 @@ class VoiceMessageController {
           let messageCleanupSucceeded = insertedMessageId === null;
           if (insertedMessageId !== null) {
             try {
-              const rollback = await client.from("chat_messages")
-                .update({ deleted_at: new Date().toISOString() })
-                .eq("id", insertedMessageId)
-                .eq("sender_id", userId)
-                .select("id")
-                .maybeSingle();
+              const rollback = await client.from("chat_messages").update({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", insertedMessageId).eq("sender_id", userId).select("id").maybeSingle();
               if (rollback.error) throw rollback.error;
               if (!rollback.data || String(rollback.data.id) !== String(insertedMessageId)) {
                 throw new Error("Voice message rollback did not confirm the tombstone.");
@@ -626,8 +621,6 @@ class VoiceMessageController {
               this.logger?.warn?.("voice.message.rollback_failed", { message: errorMessage(cleanupError) });
             }
           }
-          // Do not remove the object if the message tombstone could not be
-          // confirmed: a partially committed message may still reference it.
           if (messageCleanupSucceeded) {
             try {
               const cleanup = await client.storage.from("chat-files").remove([path]);
