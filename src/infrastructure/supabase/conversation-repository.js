@@ -164,14 +164,14 @@ class ConversationRepository {
   }
   async countUnreadMessages(conversationId, userId, lastReadAt = null) {
     if (!conversationId || !userId) return Ok(0);
-    let query = this.client.from("chat_messages").select("id", { count: "exact", head: true }).eq("conversation_id", conversationId).neq("sender_id", userId);
+    let query = this.client.from("chat_messages").select("id", { count: "exact", head: true }).eq("conversation_id", conversationId).neq("sender_id", userId).is("deleted_at", null);
     if (lastReadAt) query = query.gt("created_at", lastReadAt);
     const response = await query;
     return response.error ? Err(response.error) : Ok(response.count || 0);
   }
   async getLatestMessage(conversationId) {
     if (!conversationId) return Ok(null);
-    const response = await this.client.from("chat_messages").select("id,conversation_id,sender_id,body,image_path,sticker_id,created_at").eq("conversation_id", conversationId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+    const response = await this.client.from("chat_messages").select("id,conversation_id,sender_id,body,image_path,sticker_id,created_at").eq("conversation_id", conversationId).is("deleted_at", null).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
     return response.error ? Err(response.error) : Ok(response.data || null);
   }
   async markRead(payload) {
