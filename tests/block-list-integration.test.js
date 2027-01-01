@@ -10,7 +10,7 @@ test('app owns block list routes', () => {
   assert.match(app, /bindSettingsSurface/);
   // class lives in composition modules: // moved to composition: assert.match(app, /BlockListService/);
   assert.match(surface, /BlockListService/);
-  assert.match(surface, /__RIM_BLOCK_LIST_OWNED\s*=\s*true/);
+  assert.match(surface, /bindGlobal\(['"]__RIM_BLOCK_LIST_OWNED['"], true/);
   assert.match(surface, /rimOpenBlocks/);
   assert.match(app, /4\.1\.8-iteration\.163/);
 });
