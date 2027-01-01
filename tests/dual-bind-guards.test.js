@@ -42,11 +42,11 @@ test('composition roots expose chat audience and settings entrypoints', () => {
   assert.match(audience, /win\.openPinnedMessages = async/);
 
   const settings = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
-  assert.match(settings, /win\.changeTheme = value => appearancePreferences\.changeTheme\(value\)/);
-  assert.match(settings, /win\.openSettings =/);
-  assert.match(settings, /win\.openProfile =/);
-  assert.match(settings, /win\.saveProfile = async/);
-  assert.match(settings, /win\.rimSavePrivacy = async/);
+  assert.match(settings, /bindGlobal\(['"]changeTheme['"], value => appearancePreferences\.changeTheme\(value\)\)/);
+  assert.match(settings, /bindGlobal\(['"]openSettings['"],/);
+  assert.match(settings, /bindGlobal\(['"]openProfile['"],/);
+  assert.match(settings, /bindGlobal\(['"]saveProfile['"], async/);
+  assert.match(settings, /bindGlobal\(['"]rimSavePrivacy['"], async/);
 
   const app = readFileSync(join(root, 'src/app.js'), 'utf8');
   assert.match(app, /bindChatAudience/);
