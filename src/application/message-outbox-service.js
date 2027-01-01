@@ -23,6 +23,7 @@ class MessageOutboxService {
   window;
   getUserId;
   flushing = false;
+  retryTimer = null;
   authSource = null;
   authSubscription = null;
   _onOnline;
@@ -42,6 +43,7 @@ class MessageOutboxService {
     this.window = windowRef;
     this.getUserId = getUserId;
     this._onOnline = () => {
+      this.#clearRetryTimer();
       void this.flush();
     };
   }
@@ -227,6 +229,23 @@ class MessageOutboxService {
     this.logger?.info?.("outbox.enqueued", { id: created.value.id, conversationId });
     return ok(created.value);
   }
+  #clearRetryTimer() {
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+  #scheduleRetry(ownerId) {
+    this.#clearRetryTimer();
+    if (!ownerId || this.#ownerId() !== ownerId || this.window?.navigator?.onLine === false) return;
+    const now = Date.now();
+    const nextAttemptAt = this.#read(ownerId)
+      .filter(item => item.status === "failed" && Number(item.nextAttemptAt) > now)
+      .reduce((earliest, item) => Math.min(earliest, Number(item.nextAttemptAt)), Number.POSITIVE_INFINITY);
+    if (!Number.isFinite(nextAttemptAt)) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (this.#ownerId() === ownerId) void this.flush();
+    }, Math.max(0, nextAttemptAt - Date.now()));
+  }
   async flush() {
     if (this.flushing) return ok({ skipped: true });
     if (!this.sendText) return err(new Error("sendText \u043D\u0435 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D \u043A outbox."));
@@ -249,6 +268,7 @@ class MessageOutboxService {
       return err(new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043E\u0447\u0435\u0440\u0435\u0434\u044C \u043C\u0435\u0436\u0434\u0443 \u0432\u043A\u043B\u0430\u0434\u043A\u0430\u043C\u0438. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443."));
     } finally {
       this.flushing = false;
+      this.#scheduleRetry(ownerId);
     }
   }
   async #flushOwner(ownerId) {
@@ -284,7 +304,8 @@ class MessageOutboxService {
           if (failed.ok) this.#writeItem(failed.value, ownerId);
         }
         this.logger?.warn?.("outbox.item.failed", { id, message: error instanceof Error ? error.message : String(error) });
-        if (isNetworkLikeError(error)) break;
+        // Strict FIFO: a failed head item blocks later messages until it is retried or removed.
+        break;
       }
     }
     return ok({ sent, remaining: listRetryable(this.#read(ownerId)).length });
@@ -325,6 +346,7 @@ class MessageOutboxService {
     return true;
   }
   dispose() {
+    this.#clearRetryTimer();
     try {
       this.authSubscription?.unsubscribe?.();
     } catch {
