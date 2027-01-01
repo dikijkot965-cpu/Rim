@@ -1,22 +1,12 @@
-/**
- * Ownership-safe leases for legacy browser globals.
- *
- * Supports nested composition scopes and out-of-order disposal without
- * restoring a disposed handler or overwriting an unrelated later owner.
- */
-const owners = new WeakMap();
-
-export function bindOwnedGlobal(target, key, handler) {
+const owners = /* @__PURE__ */ new WeakMap();
+function bindOwnedGlobal(target, key, handler) {
   let targetOwners = owners.get(target);
   if (!targetOwners) {
-    targetOwners = new Map();
+    targetOwners = /* @__PURE__ */ new Map();
     owners.set(target, targetOwners);
   }
-
   const registeredParent = targetOwners.get(key) || null;
-  const parent = registeredParent?.active && target[key] === registeredParent.handler
-    ? registeredParent
-    : null;
+  const parent = registeredParent?.active && target[key] === registeredParent.handler ? registeredParent : null;
   const lease = {
     handler,
     previous: target[key],
@@ -25,19 +15,14 @@ export function bindOwnedGlobal(target, key, handler) {
   };
   targetOwners.set(key, lease);
   target[key] = handler;
-
   return () => {
     if (!lease.active) return;
     lease.active = false;
-
-    // A foreign owner replaced this handler. Preserve that replacement.
     if (target[key] !== handler) {
       if (targetOwners?.get(key) === lease) targetOwners.delete(key);
       if (targetOwners?.size === 0) owners.delete(target);
       return;
     }
-
-    // Skip disposed ancestors, including ancestors disposed out of order.
     let cursor = lease.parent;
     let fallback = lease.previous;
     while (cursor) {
@@ -48,10 +33,8 @@ export function bindOwnedGlobal(target, key, handler) {
       }
       cursor = cursor.parent;
     }
-
-    if (fallback === undefined) delete target[key];
+    if (fallback === void 0) delete target[key];
     else target[key] = fallback;
-
     let activeParent = lease.parent;
     while (activeParent && !activeParent.active) activeParent = activeParent.parent;
     if (activeParent) targetOwners?.set(key, activeParent);
@@ -59,3 +42,6 @@ export function bindOwnedGlobal(target, key, handler) {
     if (targetOwners?.size === 0) owners.delete(target);
   };
 }
+export {
+  bindOwnedGlobal
+};
