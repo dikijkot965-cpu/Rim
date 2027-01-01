@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bindOwnedGlobal } from '../src/core/global-lease.js';
+
+test('global lease restores the previous handler on disposal', () => {
+  const previous = () => 'previous';
+  const target = { route: previous };
+  const dispose = bindOwnedGlobal(target, 'route', () => 'owned');
+  assert.equal(target.route(), 'owned');
+  dispose();
+  assert.equal(target.route, previous);
+});
+
+test('nested global leases restore the live parent after child disposal', () => {
+  const target = {};
+  const disposeParent = bindOwnedGlobal(target, 'route', () => 'parent');
+  const parent = target.route;
+  const disposeChild = bindOwnedGlobal(target, 'route', () => 'child');
+  assert.notEqual(target.route, parent);
+  disposeChild();
+  assert.equal(target.route, parent);
+  disposeParent();
+  assert.equal(target.route, undefined);
+});
+
+test('out-of-order disposal skips a dead parent lease', () => {
+  const target = {};
+  const disposeParent = bindOwnedGlobal(target, 'route', () => 'parent');
+  const disposeChild = bindOwnedGlobal(target, 'route', () => 'child');
+  disposeParent();
+  const child = target.route;
+  disposeChild();
+  assert.equal(target.route, undefined);
+  assert.notEqual(child, undefined);
+});
+
+test('foreign replacement is never overwritten by disposal', () => {
+  const target = {};
+  const dispose = bindOwnedGlobal(target, 'route', () => 'owned');
+  const foreign = () => 'foreign';
+  target.route = foreign;
+  dispose();
+  assert.equal(target.route, foreign);
+});
+
+test('disposing an older lease leaves the newer owner intact', () => {
+  const target = {};
+  const disposeOlder = bindOwnedGlobal(target, 'route', () => 'older');
+  const disposeNewer = bindOwnedGlobal(target, 'route', () => 'newer');
+  const newer = target.route;
+  disposeOlder();
+  assert.equal(target.route, newer);
+  disposeNewer();
+  assert.equal(target.route, undefined);
+});
