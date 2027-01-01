@@ -278,7 +278,8 @@
       "tests/zladen-e2e-scope-guard.test.js",
       "tests/zladen-instruction-migration.test.js",
       "tests/channel-feed-repository.test.js",
-      "tests/channel-analytics-migration-contract.test.js"
+      "tests/channel-analytics-migration-contract.test.js",
+      "tests/chat-message-audit-hardening-migration.test.js"
     ],
     "database": [
       "supabase/archive/unapplied/20261217150000_rim_channel_securities_market_v1.sql",
@@ -321,7 +322,8 @@
       "supabase/migrations/20261227183000_rim_channel_daily_analytics_v1.sql",
       "supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql",
       "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql",
-      "supabase/migrations/20261230125741_rim_admin_notification_policy_consolidation.sql"
+      "supabase/migrations/20261230125741_rim_admin_notification_policy_consolidation.sql",
+      "supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -1183,13 +1185,13 @@
   },
   "production_migration_ledger": {
     "applied": 228,
-    "repository_sources": 230,
+    "repository_sources": 231,
     "exact_matches": 228,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 2,
+    "unregistered_local_versions": 3,
     "latest_version": "20261230125741",
-    "pending_local_versions": 2,
+    "pending_local_versions": 3,
     "db_push_allowed": false
   },
   "channel_assets_marketplace": {
@@ -1957,5 +1959,20 @@
     ],
     "ci": "PR #290 passed Full project verification, PostgreSQL 17 message-integrity migration integration, and PostgreSQL 17 admin notification RLS policy integration.",
     "production": "Applied as migration 20261230125741. Live catalog confirms one authenticated SELECT policy per table, with separate campaign write policies. Supabase warning multiple_permissive_policies no longer includes either table."
+  },
+  "iteration_289": {
+    "status": "branch_validation_pending",
+    "changes": [
+      "Corrected Telegram link-mode Bearer header parsing so the whitespace class is interpreted by the regular expression.",
+      "Changed failed voice-message rollback from a forbidden physical DELETE to a confirmed soft-delete tombstone; media cleanup is withheld if the tombstone cannot be confirmed.",
+      "Added a forward migration allowing deleted chat-message tombstones through the legacy non-empty check while preserving live-message validation.",
+      "Scoped chat image and attachment read policies to sender/conversation-prefixed storage paths and excluded tombstoned messages."
+    ],
+    "tests": [
+      "tests/telegram-auth-edge-security.test.js",
+      "tests/voice-message-controller.test.js",
+      "tests/chat-message-audit-hardening-migration.test.js"
+    ],
+    "production": "Migration is pending and has not been applied to production. No live Supabase data or settings were changed."
   }
 }
