@@ -104,6 +104,12 @@ test('missing local browser subscription does not disable other account devices'
   assert.equal(writes, 0);
 });
 
+test('push Edge Function validates endpoint origins before subscribe and unsubscribe operations', () => {
+  const source = fs.readFileSync(path.join(root, 'supabase/functions/rim-push/index.ts'), 'utf8');
+  assert.match(source, /import \{ isAllowedPushEndpoint \} from "\.\.\/_shared\/push-endpoint\.js"/);
+  assert.equal((source.match(/isAllowedPushEndpoint\(endpoint\)/g) || []).length, 2);
+});
+
 test('push subscriptions accept only trusted browser push-service endpoints', () => {
   const allowed = [
     'https://fcm.googleapis.com/fcm/send/opaque-token',
