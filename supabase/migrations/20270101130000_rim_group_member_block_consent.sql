@@ -23,6 +23,16 @@ begin
     raise exception 'conversation_not_found' using errcode = 'P0002';
   end if;
   if v_type <> 'group' then return new; end if;
+
+  -- Preserve idempotent INSERT ... ON CONFLICT paths for existing members.
+  if exists (
+    select 1 from public.conversation_members m
+     where m.conversation_id = new.conversation_id
+       and m.user_id = new.user_id
+  ) then
+    return new;
+  end if;
+
   if v_actor is null or v_actor = new.user_id then return new; end if;
 
   if exists (
