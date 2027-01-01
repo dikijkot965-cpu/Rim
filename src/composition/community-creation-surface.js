@@ -154,17 +154,26 @@ export function bindCommunityCreationSurface({
   };
   modalRoot?.addEventListener?.('click', onClick);
   modalRoot?.addEventListener?.('change', onChange);
-  win.rimOpenCommunityCreate = open;
-  win.newGroupChat = () => open('group');
-  win.createChannel = () => open('channel');
-  win.rimCreateCommunity = () => runSubmit();
+  const routes = [
+    ['rimOpenCommunityCreate', open],
+    ['newGroupChat', () => open('group')],
+    ['createChannel', () => open('channel')],
+    ['rimCreateCommunity', () => runSubmit()]
+  ];
+  const previousRoutes = new Map();
+  for (const [key, handler] of routes) {
+    previousRoutes.set(key, win[key]);
+    win[key] = handler;
+  }
   lifecycle?.add?.(() => {
     modalRoot?.removeEventListener?.('click', onClick);
     modalRoot?.removeEventListener?.('change', onChange);
-    if (win.rimOpenCommunityCreate === open) delete win.rimOpenCommunityCreate;
-    if (win.newGroupChat) delete win.newGroupChat;
-    if (win.createChannel) delete win.createChannel;
-    if (win.rimCreateCommunity) delete win.rimCreateCommunity;
+    for (const [key, handler] of [...routes].reverse()) {
+      if (win[key] !== handler) continue;
+      const previous = previousRoutes.get(key);
+      if (previous === undefined) delete win[key];
+      else win[key] = previous;
+    }
   });
   safeLog('info', 'composition.communityCreation.bound', {});
   return { service, open };
