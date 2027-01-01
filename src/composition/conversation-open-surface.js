@@ -251,13 +251,14 @@ export function bindConversationOpenSurface({
   const markFocus = () => { try { appEl()?.classList.add('rim-chat-focus'); } catch {} };
   win.__rimMarkChatFocus = markFocus;
   lifecycle?.add?.(() => {
-    if (win.backToChats === backToChats) {
+    const ownsBackRoute = win.backToChats === backToChats;
+    if (ownsBackRoute) {
       if (previousBackToChats === undefined) delete win.backToChats;
       else win.backToChats = previousBackToChats;
-    }
-    if (win.__RIM_BACK_TO_CHATS_OWNED === true) {
-      if (previousBackToChatsOwned === undefined) delete win.__RIM_BACK_TO_CHATS_OWNED;
-      else win.__RIM_BACK_TO_CHATS_OWNED = previousBackToChatsOwned;
+      if (win.__RIM_BACK_TO_CHATS_OWNED === true) {
+        if (previousBackToChatsOwned === undefined) delete win.__RIM_BACK_TO_CHATS_OWNED;
+        else win.__RIM_BACK_TO_CHATS_OWNED = previousBackToChatsOwned;
+      }
     }
     if (win.__rimMarkChatFocus === markFocus) {
       if (previousMarkChatFocus === undefined) delete win.__rimMarkChatFocus;
