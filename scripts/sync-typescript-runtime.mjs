@@ -11,6 +11,7 @@ const checkOnly = process.argv.includes('--check');
 const modules = [
   ['src/security/e2e/e2e-timeline-adapter.ts', 'src/security/e2e/e2e-timeline-adapter.js'],
   ['src/security/e2e/scope-policy.ts', 'src/security/e2e/scope-policy.js'],
+  ['src/security/e2e/media-crypto.ts', 'src/security/e2e/media-crypto.js'],
   ['src/security/e2e/e2e-diagnostics-reporter.ts', 'src/security/e2e/e2e-diagnostics-reporter.js'],
   ['src/infrastructure/supabase/e2e-scope-repository.ts', 'src/infrastructure/supabase/e2e-scope-repository.js'],
   ['src/infrastructure/supabase/e2e-device-repository.ts', 'src/infrastructure/supabase/e2e-device-repository.js'],
