@@ -1,3 +1,12 @@
+## Feature composition boundary TypeScript ownership — 2027-01-01
+
+- Added `src/composition/features-surface.ts` as the authoritative typed composition boundary for Favorites, Lite Writer and local music.
+- Typed user/message identity, browser routes, logger, lifecycle and conversation-list activity ports while preserving existing JavaScript ESM imports and browser-global names.
+- Teardown now restores only routes still owned by this composition instance, preserving handlers installed later by another owner.
+- Added compile-time API coverage and runtime teardown regressions; updated the existing bootstrap regression to assert the new route-registration contract rather than implementation-specific global assignment syntax.
+- Runtime TypeScript ownership is now 171 of 202 JavaScript entrypoints (84.7% by module count); 31 runtime modules remain JavaScript-only. This is not a line-of-code or feature-completion percentage.
+- No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes.
+
 - Promoted the privacy-preserving E2E diagnostics reporter to typed source, with explicit event, status, metadata and persisted-row contracts.
 
 - Completed the music provider layer: Audius, YouTube Music and MusicBrainz catalog implementations now have typed sources and runtime parity entries; temporary declaration shims were retired.
