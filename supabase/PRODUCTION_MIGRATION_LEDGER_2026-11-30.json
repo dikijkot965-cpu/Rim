@@ -3,12 +3,12 @@
   "captured_at": "2026-12-30T12:34:59.709Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
   "production_applied_migration_count": 228,
-  "repository_migration_file_count": 231,
+  "repository_migration_file_count": 232,
   "exact_version_matches": 228,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
-  "db_push_block_reason": "Two local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge) and 20261227183000 (channel daily analytics). The admin notification RLS policy consolidation migration 20261230125741 is applied and verified. Do not use supabase db push until the two remaining workstreams are independently reviewed, replayed and reconciled with production. The message trigger ACL migration 20261230123407 is also applied and verified.",
+  "db_push_block_reason": "Four local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge), 20261227183000 (channel daily analytics), 20270101090000 (chat tombstone and media namespace hardening), and 20270101110000 (server-authoritative presence). Each requires independent replay, schema/function/RLS equivalence review and the relevant production integration checks. The admin notification RLS policy consolidation migration 20261230125741 is applied and verified. Do not use supabase db push until all remaining workstreams are independently reviewed and reconciled with production. The message trigger ACL migration 20261230123407 is also applied and verified.",
   "migrations": [
     {
       "version": "20261031195853",
@@ -1398,14 +1398,16 @@
   "unregistered_local_versions": [
     "20261220003600",
     "20261227183000",
-    "20270101090000"
+    "20270101090000",
+    "20270101110000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
     "20261227183000",
-    "20270101090000"
+    "20270101090000",
+    "20270101110000"
   ],
-  "pending_local_migration_count": 3,
+  "pending_local_migration_count": 4,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1427,6 +1429,13 @@
       "source_path": "supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql",
       "source_status": "pending",
       "reason": "Forward hardening for message tombstones and sender/conversation-scoped chat media reads. Requires isolated PostgreSQL 17 replay, schema-equivalence review, and two-account positive/negative Storage-policy checks before production deployment."
+    },
+    {
+      "version": "20270101110000",
+      "name": "rim_server_authoritative_presence",
+      "source_path": "supabase/migrations/20270101110000_rim_server_authoritative_presence.sql",
+      "source_status": "pending",
+      "reason": "Server-authoritative own-presence heartbeat and removal of client last_seen_at writes. Requires isolated PostgreSQL 17 privilege/RPC/hidden-presence checks and production schema-equivalence review before deployment."
     }
   ]
 }

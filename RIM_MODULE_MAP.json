@@ -313,7 +313,6 @@
       "supabase/migrations/20261220053400_rim_channel_comment_replies.sql",
       "supabase/migrations/20261220091424_rim_zladen_instruction_reply_order.sql",
       "supabase/migrations/20261220091432_rim_conversation_activity_monotonic.sql",
-      "supabase/staged/central-bank-policy-v1.sql",
       "supabase/migrations/20261227062836_rim_market_catalogue_v1.sql",
       "supabase/migrations/20261227062842_rim_market_escrow_v1.sql",
       "supabase/migrations/20261227062847_rim_market_completion_v1.sql",
@@ -323,7 +322,9 @@
       "supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql",
       "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql",
       "supabase/migrations/20261230125741_rim_admin_notification_policy_consolidation.sql",
-      "supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql"
+      "supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql",
+      "supabase/migrations/20270101110000_rim_server_authoritative_presence.sql",
+      "supabase/staged/central-bank-policy-v1.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
@@ -427,12 +428,12 @@
     "feed_creation": "FeedPostCommandService is the only client-side feed_posts insert owner. Local-only publishing fallback, duplicate inline SQL writer and channel-to-home-feed cross-post paths are retired; drafts and feed read cache remain.",
     "production_migration_ledger": {
       "applied": 228,
-      "repository_sources": 231,
+      "repository_sources": 232,
       "exact_matches": 228,
       "missing_sources": 0,
       "duplicate_local_versions": 0,
-      "unregistered_local_versions": 3,
-      "pending_local_versions": 3,
+      "unregistered_local_versions": 4,
+      "pending_local_versions": 4,
       "db_push_allowed": false,
       "latest_version": "20261230125741"
     },
@@ -1185,14 +1186,14 @@
   },
   "production_migration_ledger": {
     "applied": 228,
-    "repository_sources": 231,
+    "repository_sources": 232,
     "exact_matches": 228,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
-    "unregistered_local_versions": 3,
-    "latest_version": "20261230125741",
-    "pending_local_versions": 3,
-    "db_push_allowed": false
+    "unregistered_local_versions": 4,
+    "pending_local_versions": 4,
+    "db_push_allowed": false,
+    "latest_version": "20261230125741"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and the integrated Exchanges workspace. RIM Market v1 now has a dedicated Tools entry, moderated catalogue, internal-Ledger escrow checkout, seller inventory/dashboard, verified-purchase reviews, order lifecycle, disputes and seller-provided shipment tracking. External payments, carrier verification and multi-item carts remain future work. The RIM Market production schema is now applied; its public catalogue is empty until approved sellers publish real listings.",

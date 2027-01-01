@@ -173,8 +173,8 @@ const rpcSourceFiles = [
   ...walk(path.join(root, 'assets', 'js')),
   ...walkTypeScript(path.join(root, 'supabase', 'functions'))
 ];
-// Optional RPC fallbacks are allowed only while their forward migrations remain
-// staged under archive/unapplied. Deployed RPCs must be declared by executable SQL.
+// Optional RPC fallbacks remain explicit while their forward migrations are local but pending production.
+// Applied RPCs must be declared by executable SQL.
 const optionalRpcFallbacks = new Map([
   ['rim_music_shared_tracks_ready', {
     source: 'src/features/local-music.js',
@@ -184,7 +184,7 @@ const optionalRpcFallbacks = new Map([
   ['rim_touch_own_presence', {
     source: 'src/application/own-presence-controller.js',
     marker: '#legacyHeartbeatFallback',
-    stagedMigration: 'supabase/archive/unapplied/20261205090000_rim_iteration_207_server_authoritative_presence.sql'
+    stagedMigration: 'supabase/migrations/20270101110000_rim_server_authoritative_presence.sql'
   }],
   ['rim_e2e_cancel_direct_invitation', {
     source: 'src/infrastructure/supabase/e2e-scope-repository.js',
