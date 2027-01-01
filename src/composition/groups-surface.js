@@ -126,9 +126,9 @@ function bindGroupsSurface({
 }) {
   const win = windowRef;
   const doc = documentRef;
-  const safeNotify = (message) => {
+  const safeNotify = (...args) => {
     try {
-      notify?.(message);
+      notify?.(...args);
     } catch (error) {
       try {
         logger?.warn?.("group.notify.failed", { message: errorMessage(error) });
