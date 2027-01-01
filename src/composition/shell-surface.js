@@ -1,6 +1,7 @@
 /**
  * Composition: app shell services — session, notifications, nav, compose, member card, calls, search, imperial cabinet.
  */
+import { bindOwnedGlobal } from '../core/global-lease.js';
 import { SessionLifecycleService } from '../application/session-lifecycle-service.js';
 import { NotificationPreferencesService } from '../application/notification-preferences-service.js';
 import { MemberCardController } from '../application/member-card-controller.js';
@@ -35,6 +36,10 @@ export function bindShellSurface({
   windowRef = globalThis.window
 } = {}) {
   const win = windowRef;
+  const globalCleanups = [];
+  const bindGlobal = (key, handler) => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
 
   const sessionLifecycle = new SessionLifecycleService({
     client,
@@ -43,7 +48,7 @@ export function bindShellSurface({
     logger
   });
   container?.value?.('sessionLifecycle', sessionLifecycle);
-  win.signOut = () => sessionLifecycle.signOut();
+  bindGlobal('signOut', () => sessionLifecycle.signOut());
 
   const shellModal = new ShellModalController({ documentRef, windowRef: win });
   shellModal.bindGlobals();
@@ -96,24 +101,23 @@ export function bindShellSurface({
     logger
   });
   container?.value?.('notificationPreferences', notificationPreferences);
-  win.__RIM_NOTIFICATION_PREFS_OWNED = true;
-  win.openNotificationSettings = () => notificationPreferences.open();
-  win.saveNotificationSettings = async () => {
+  bindGlobal('__RIM_NOTIFICATION_PREFS_OWNED', true);
+  bindGlobal('openNotificationSettings', () => notificationPreferences.open());
+  bindGlobal('saveNotificationSettings', async () => {
     const result = await notificationPreferences.saveFromDom();
     if (!result.ok) notify?.(result.error?.message || 'Не удалось сохранить настройки');
     return result;
-  };
-  win.subscribePushLocally = async () => {
+  });
+  bindGlobal('subscribePushLocally', async () => {
     const result = await notificationPreferences.subscribePush();
     if (!result.ok) notify?.(result.error?.message || 'Не удалось подключить push');
     return result;
-  };
-  win.unsubscribePushLocally = async () => {
+  });
+  bindGlobal('unsubscribePushLocally', async () => {
     const result = await notificationPreferences.unsubscribePush();
     if (!result.ok) notify?.(result.error?.message || 'Не удалось отключить push');
     return result;
-  };
-  lifecycle?.add?.(() => { win.__RIM_NOTIFICATION_PREFS_OWNED = false; });
+  });
 
   const memberCard = new MemberCardController({
     client,
@@ -125,15 +129,15 @@ export function bindShellSurface({
     logger
   });
   container?.value?.('memberCard', memberCard);
-  win.__RIM_MEMBER_CARD_OWNED = true;
-  win.openMemberCard = () => memberCard.open();
-  lifecycle?.add?.(() => { win.__RIM_MEMBER_CARD_OWNED = false; });
+  bindGlobal('__RIM_MEMBER_CARD_OWNED', true);
+  bindGlobal('openMemberCard', () => memberCard.open());
+
 
   const callsPlaceholder = new CallsPlaceholderController();
   container?.value?.('callsPlaceholder', callsPlaceholder);
-  win.__RIM_CALLS_PLACEHOLDER_OWNED = true;
-  win.rimCalls = () => callsPlaceholder.open();
-  lifecycle?.add?.(() => { win.__RIM_CALLS_PLACEHOLDER_OWNED = false; });
+  bindGlobal('__RIM_CALLS_PLACEHOLDER_OWNED', true);
+  bindGlobal('rimCalls', () => callsPlaceholder.open());
+
 
   const shellPage = new ShellPageController({ documentRef, windowRef: win });
   shellPage.bindGlobals();
@@ -146,17 +150,16 @@ export function bindShellSurface({
     windowRef: win
   });
   container?.value?.('navigationPages', navigationPages);
-  win.__RIM_NAV_PAGES_OWNED = true;
-  win.openMorePage = () => navigationPages.openMore();
-  win.openToolsPage = () => navigationPages.openTools();
-  lifecycle?.add?.(() => { win.__RIM_NAV_PAGES_OWNED = false; });
+  bindGlobal('__RIM_NAV_PAGES_OWNED', true);
+  bindGlobal('openMorePage', () => navigationPages.openMore());
+  bindGlobal('openToolsPage', () => navigationPages.openTools());
+
 
   const tabbar = new TabbarController({ documentRef, windowRef: win });
   container?.value?.('tabbar', tabbar);
-  win.__RIM_TABBAR_OWNED = true;
+  bindGlobal('__RIM_TABBAR_OWNED', true);
   tabbar.start();
   lifecycle?.add?.(() => {
-    win.__RIM_TABBAR_OWNED = false;
     tabbar.dispose();
   });
 
@@ -192,11 +195,10 @@ export function bindShellSurface({
   const connectionStatus = new ConnectionStatusController({ documentRef, windowRef: win, logger });
   connectionStatus.bind();
   container?.value?.('connectionStatus', connectionStatus);
-  win.__RIM_CONNECTION_STATUS_OWNED = true;
-  win.rimRefreshConnectionStatus = () => connectionStatus.refresh();
+  bindGlobal('__RIM_CONNECTION_STATUS_OWNED', true);
+  bindGlobal('rimRefreshConnectionStatus', () => connectionStatus.refresh());
   lifecycle?.add?.(() => {
     connectionStatus.dispose();
-    win.__RIM_CONNECTION_STATUS_OWNED = false;
   });
 
 
@@ -211,12 +213,10 @@ export function bindShellSurface({
     logger
   });
   container?.value?.('composeChat', composeChat);
-  win.newDirectChat = async () => {
+  bindGlobal('newDirectChat', async () => {
     const result = await composeChat.newDirect();
     if (!result.ok) notify?.(result.error?.message || 'Не удалось создать чат');
     return result;
-  };
-  lifecycle?.add?.(() => {
   });
 
   const imperialCabinet = new ImperialCabinetController({
@@ -225,8 +225,8 @@ export function bindShellSurface({
     }
   });
   container?.value?.('imperialCabinet', imperialCabinet);
-  win.__RIM_IMPERIAL_CABINET_OWNED = true;
-  win.openImperialCabinet = () => imperialCabinet.open();
+  bindGlobal('__RIM_IMPERIAL_CABINET_OWNED', true);
+  bindGlobal('openImperialCabinet', () => imperialCabinet.open());
   const imperialFeatures = new ImperialFeaturesController({
     client,
     getUser,
@@ -238,8 +238,9 @@ export function bindShellSurface({
   // Prefer injected client from app if present later
   imperialFeatures.bindGlobals();
   container?.value?.('imperialFeatures', imperialFeatures);
+  lifecycle?.add?.(() => imperialFeatures.dispose());
 
-  lifecycle?.add?.(() => { win.__RIM_IMPERIAL_CABINET_OWNED = false; });
+
 
   const searchController = new SearchController({
     client,
@@ -247,13 +248,16 @@ export function bindShellSurface({
     logger
   });
   container?.value?.('search', searchController);
-  win.__RIM_SEARCH_OWNED = true;
-  win.rimSearch = () => searchController.open();
-  win.rimSetSearchKind = (kind, button) => searchController.setKind(kind, button);
-  win.rimDoSearch = () => searchController.schedule(0);
+  bindGlobal('__RIM_SEARCH_OWNED', true);
+  bindGlobal('rimSearch', () => searchController.open());
+  bindGlobal('rimSetSearchKind', (kind, button) => searchController.setKind(kind, button));
+  bindGlobal('rimDoSearch', () => searchController.schedule(0));
   lifecycle?.add?.(() => {
-    win.__RIM_SEARCH_OWNED = false;
     searchController.dispose?.();
+  });
+
+  lifecycle?.add?.(() => {
+    for (const cleanup of globalCleanups.reverse()) cleanup();
   });
 
   logger?.info?.('composition.shellSurface.bound', {});

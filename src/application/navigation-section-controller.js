@@ -1,3 +1,4 @@
+import { bindOwnedGlobal } from "../core/global-lease.js";
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -19,6 +20,7 @@ class NavigationSectionController {
   loadChannels;
   loadMusic;
   logger;
+  globalCleanup = null;
   constructor({
     documentRef = globalThis.document,
     windowRef = globalThis.window,
@@ -85,9 +87,12 @@ class NavigationSectionController {
   }
   bindGlobals() {
     const win = this.window;
-    win.showSection = (section) => this.show(section);
+    if (this.globalCleanup) return;
+    this.globalCleanup = bindOwnedGlobal(win, "showSection", (section) => this.show(section));
   }
   dispose() {
+    this.globalCleanup?.();
+    this.globalCleanup = null;
   }
 }
 export {

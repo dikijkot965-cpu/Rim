@@ -20,7 +20,7 @@ test('bootstrap music and chat-info are ownership stubs', () => {
   const shell = readFileSync(join(root, 'src/composition/shell-surface.js'), 'utf8');
   assert.match(surface, /bindRoute\(['"]loadMusic['"],\s*loadMusic\)/);
   assert.match(audience, /win\.openChatInfo/);
-  assert.match(shell, /win\.signOut/);
+  assert.match(shell, /bindGlobal\(['"]signOut['"]/);
   assert.doesNotMatch(surface + audience + shell, /__RIM_(?:MUSIC|CHAT_INFO|SESSION_LIFECYCLE)_OWNED/);
   assert.doesNotMatch(boot, /from\("music_tracks"\)\.insert/);
   const lines = boot.split(/\n/).length;

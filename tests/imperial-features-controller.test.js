@@ -45,3 +45,88 @@ test('imperial features use the injected user port instead of window state', () 
   assert.match(source, /return user && typeof user\.id === ["']string["']/);
   assert.doesNotMatch(source, /this\.window\?\.currentUser/);
 });
+
+test('imperial global routes restore prior owners and release delegated listeners on disposal', async () => {
+  const handlers = new Map();
+  const root = {
+    dataset: {},
+    addEventListener(type, handler) {
+      const current = handlers.get(type) || new Set();
+      current.add(handler);
+      handlers.set(type, current);
+    },
+    removeEventListener(type, handler) {
+      handlers.get(type)?.delete(handler);
+    }
+  };
+  const previousMemberCard = () => 'previous-member';
+  const previousSettings = () => 'previous-settings';
+  const win = {
+    document: { getElementById: id => id === 'modalRoot' ? root : null },
+    openMemberCard: previousMemberCard,
+    openNotificationSettings: previousSettings
+  };
+  const controller = new ImperialFeaturesController({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          order() { return this; },
+          limit: async () => ({ data: [], error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    showModal: () => {},
+    windowRef: win
+  });
+  assert.equal(controller.bindGlobals(), true);
+  assert.notEqual(win.openMemberCard, previousMemberCard);
+  assert.notEqual(win.openNotificationSettings, previousSettings);
+  await controller.openBulletinBoard();
+  assert.equal(handlers.get('click')?.size, 2);
+  assert.equal(root.dataset.rimBulletinBound, '1');
+
+  controller.dispose();
+  assert.equal(win.openMemberCard, previousMemberCard);
+  assert.equal(win.openNotificationSettings, previousSettings);
+  assert.equal(handlers.get('click')?.size, 0);
+  assert.equal(root.dataset.rimBulletinBound, undefined);
+});
+
+test('imperial bulletin listeners move cleanly when the modal root is replaced', async () => {
+  const makeRoot = () => {
+    const listeners = new Set();
+    return {
+      dataset: {},
+      listeners,
+      addEventListener(type, handler) { if (type === 'click') listeners.add(handler); },
+      removeEventListener(type, handler) { if (type === 'click') listeners.delete(handler); }
+    };
+  };
+  let root = makeRoot();
+  const controller = new ImperialFeaturesController({
+    client: {
+      from() {
+        return {
+          select() { return this; },
+          order() { return this; },
+          limit: async () => ({ data: [], error: null })
+        };
+      }
+    },
+    getUser: () => ({ id: 'u1' }),
+    showModal: () => {},
+    windowRef: { document: { getElementById: id => id === 'modalRoot' ? root : null } }
+  });
+  await controller.openBulletinBoard();
+  const previousRoot = root;
+  assert.equal(previousRoot.listeners.size, 2);
+  root = makeRoot();
+  await controller.openBulletinBoard();
+  assert.equal(previousRoot.listeners.size, 0);
+  assert.equal(previousRoot.dataset.rimBulletinBound, undefined);
+  assert.equal(root.listeners.size, 2);
+  controller.dispose();
+  assert.equal(root.listeners.size, 0);
+});

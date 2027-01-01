@@ -32,6 +32,7 @@ const modules = [
   ['src/core/result.ts', 'src/core/result.js'],
   ['src/core/disposable-scope.ts', 'src/core/disposable-scope.js'],
   ['src/core/logger.ts', 'src/core/logger.js'],
+  ['src/core/global-lease.ts', 'src/core/global-lease.js'],
   ['src/domain/auth-credentials.ts', 'src/domain/auth-credentials.js'],
   ['src/domain/username.ts', 'src/domain/username.js'],
   ['src/domain/recovery-phrase.ts', 'src/domain/recovery-phrase.js'],

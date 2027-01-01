@@ -3,6 +3,7 @@
  * Ported from retired legacy 03 — uses same tables and moderation flow.
  */
 import { escapeHtml as esc } from '../core/html.ts';
+import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 
 export interface ImperialUser { readonly id: string; }
 export interface ImperialFeaturesError { readonly message?: string; }
@@ -69,6 +70,10 @@ export class ImperialFeaturesController {
   private readonly showModal: (html: string) => void;
   private readonly notify: (message: string) => void;
   private readonly handleCloseAction: EventListener;
+  private readonly handleBulletinAction: EventListener;
+  private modalRoot: HTMLElement | null = null;
+  private bulletinRoot: HTMLElement | null = null;
+  private readonly globalCleanups: Array<() => void> = [];
 
   constructor({
     client,
@@ -88,11 +93,26 @@ export class ImperialFeaturesController {
       const target = event.target as Element | null;
       if (target?.closest?.('[data-rim-imperial-close]')) this.window?.closeModal?.();
     };
+    this.handleBulletinAction = (event: Event) => {
+      const target = event.target as Element | null;
+      const button = target?.closest<HTMLElement>('[data-rim-bulletin]');
+      if (!button) return;
+      const action = button.dataset.rimBulletin;
+      const id = button.dataset.id || '';
+      if (action === 'create') void this.createBulletin();
+      else if (action === 'approve') void this.moderateBulletin(id, 'approved');
+      else if (action === 'reject') void this.moderateBulletin(id, 'rejected');
+      else if (action === 'delete') void this.deleteBulletin(id);
+    };
   }
 
   #show(html: string): void {
     this.showModal(html);
-    const root = this.window?.document?.getElementById?.('modalRoot');
+    const root = this.window?.document?.getElementById?.('modalRoot') || null;
+    if (this.modalRoot && this.modalRoot !== root) {
+      this.modalRoot.removeEventListener('click', this.handleCloseAction);
+    }
+    this.modalRoot = root;
     root?.addEventListener?.('click', this.handleCloseAction);
   }
 
@@ -139,20 +159,17 @@ export class ImperialFeaturesController {
   }
 
   #bindBulletin(): void {
-    const root = this.window?.document?.getElementById?.('modalRoot');
-    if (!root || root.dataset.rimBulletinBound) return;
+    const root = this.window?.document?.getElementById?.('modalRoot') || null;
+    if (!root || this.bulletinRoot === root) return;
+    this.bulletinRoot?.removeEventListener('click', this.handleBulletinAction);
+    if (this.bulletinRoot?.dataset.rimBulletinBound === '1') {
+      delete this.bulletinRoot.dataset.rimBulletinBound;
+    }
+    this.bulletinRoot = null;
+    if (root.dataset.rimBulletinBound) return;
+    this.bulletinRoot = root;
     root.dataset.rimBulletinBound = '1';
-    root.addEventListener('click', async (event: Event) => {
-      const target = event.target as Element | null;
-      const button = target?.closest<HTMLElement>('[data-rim-bulletin]');
-      if (!button) return;
-      const action = button.dataset.rimBulletin;
-      const id = button.dataset.id || '';
-      if (action === 'create') return this.createBulletin();
-      if (action === 'approve') return this.moderateBulletin(id, 'approved');
-      if (action === 'reject') return this.moderateBulletin(id, 'rejected');
-      if (action === 'delete') return this.deleteBulletin(id);
-    });
+    root.addEventListener('click', this.handleBulletinAction);
   }
 
   async createBulletin(): Promise<void> {
@@ -276,16 +293,30 @@ export class ImperialFeaturesController {
   bindGlobals(): boolean {
     const win = this.window;
     if (!win) return false;
-    win.openBulletinBoard = () => this.openBulletinBoard();
-    win.openNotifications = () => this.openNotifications();
-    win.openAchievements = () => this.openAchievements();
-    win.openMemberCard = () => this.openMemberCard();
-    win.openNotificationSettings = () => this.openNotificationSettings();
-    win.rimOpenBlocks = () => {
+    if (this.globalCleanups.length > 0) return true;
+    const target = win as unknown as GlobalLeaseTarget;
+    this.globalCleanups.push(bindOwnedGlobal(target, 'openBulletinBoard', () => this.openBulletinBoard()));
+    this.globalCleanups.push(bindOwnedGlobal(target, 'openNotifications', () => this.openNotifications()));
+    this.globalCleanups.push(bindOwnedGlobal(target, 'openAchievements', () => this.openAchievements()));
+    this.globalCleanups.push(bindOwnedGlobal(target, 'openMemberCard', () => this.openMemberCard()));
+    this.globalCleanups.push(bindOwnedGlobal(target, 'openNotificationSettings', () => this.openNotificationSettings()));
+    this.globalCleanups.push(bindOwnedGlobal(target, 'rimOpenBlocks', () => {
       this.#show(`<h2 class="modal-title">🚫 Чёрный список</h2>
         <p class="muted">Управление блокировками пользователей.</p>
         <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">Закрыть</button>`);
-    };
+    }));
     return true;
+  }
+
+  dispose(): void {
+    for (const cleanup of this.globalCleanups.reverse()) cleanup();
+    this.globalCleanups.length = 0;
+    this.modalRoot?.removeEventListener('click', this.handleCloseAction);
+    this.modalRoot = null;
+    this.bulletinRoot?.removeEventListener('click', this.handleBulletinAction);
+    if (this.bulletinRoot?.dataset.rimBulletinBound === '1') {
+      delete this.bulletinRoot.dataset.rimBulletinBound;
+    }
+    this.bulletinRoot = null;
   }
 }
