@@ -76,5 +76,5 @@ test('shell surface leases every global route it installs directly', async () =>
   ]) {
     assert.match(source, new RegExp(`bindGlobal\\(['"]${name}['"]`), `${name} must be lifecycle-owned`);
   }
-  assert.match(source, /for \\(const cleanup of globalCleanups\\.reverse\\(\\)\\) cleanup\\(\\)/);
+  assert.match(source, /for \(const cleanup of globalCleanups\.reverse\(\)\) cleanup\(\)/);
 });
