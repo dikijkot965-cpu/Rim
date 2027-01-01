@@ -255,6 +255,8 @@
       "tests/legacy-integration-contract.test.js",
       "tests/message-timeline-surface-lifecycle.test.js",
       "tests/message-commands-surface-lifecycle.test.js",
+      "tests/message-command-surface-security.test.js",
+      "tests/message-commands-bind-integration.test.js",
       "tests/imperial-features-controller.test.js",
       "tests/navigation-section-controller.test.js",
       "tests/load-target-guard.test.js",
