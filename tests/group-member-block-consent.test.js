@@ -10,6 +10,7 @@ test('group membership inserts reject blocked relationships in either direction'
   assert.match(migration, /b\.blocker_id = v_actor and b\.blocked_id = new\.user_id/i);
   assert.match(migration, /b\.blocker_id = new\.user_id and b\.blocked_id = v_actor/i);
   assert.match(migration, /GROUP_MEMBER_BLOCKED/);
+  assert.match(migration, /existing members[\\s\\S]*?from public\\.conversation_members/i);
 });
 
 test('group block guard preserves self-join, trusted maintenance and direct-chat paths', () => {
