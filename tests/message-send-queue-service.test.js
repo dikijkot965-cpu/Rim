@@ -65,3 +65,22 @@ test('dispose rejects queued work and prevents new sends', async () => {
   release();
   assert.equal(await running, 'running');
 });
+
+
+test('rejects blank conversation IDs and accepts numeric IDs with synchronous operations', async () => {
+  const queue = new MessageSendQueueService();
+  await assert.rejects(queue.enqueue('   ', () => 'never'), /Conversation ID is required/);
+  const result = await queue.enqueue(42, () => 'sent');
+  assert.equal(result, 'sent');
+  assert.equal(queue.pendingCount('42'), 0);
+  queue.dispose();
+  queue.dispose();
+});
+
+test('a synchronous operation failure does not block the next queued send', async () => {
+  const queue = new MessageSendQueueService();
+  const failed = queue.enqueue('chat-sync', () => { throw new Error('sync failure'); });
+  const next = queue.enqueue('chat-sync', () => 'recovered');
+  await assert.rejects(failed, /sync failure/);
+  assert.equal(await next, 'recovered');
+});
