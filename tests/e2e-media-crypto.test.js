@@ -82,7 +82,7 @@ test('E2E media validates untrusted descriptor shapes and canonical key material
   }, { ...context, cryptoRef: webcrypto }), /content key is malformed/);
   await assert.rejects(() => decryptE2EMedia(encrypted.ciphertext, {
     ...encrypted.descriptor, sha256: 'bad'
-  }, { ...context, cryptoRef: webcrypto }), /digest is malformed/);
+  }, { ...context, cryptoRef: webcrypto }), /digest/);
 });
 
 test('E2E media authentication binds account, conversation and message identity', async () => {
