@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const pages = path.join(root, 'cloudflare-pages');
+const checkedInPagesHeaders = fs.readFileSync(path.join(pages, '_headers'), 'utf8');
 
 test('Cloudflare build emits only public RIM client assets', () => {
   execFileSync(process.execPath, ['scripts/build-cloudflare.mjs'], { cwd: root, stdio: 'pipe' });
@@ -35,6 +36,8 @@ test('Cloudflare build emits only public RIM client assets', () => {
     assert.match(headers, /connect-src 'self' https: wss:/, `${target} must allow Supabase HTTPS and Realtime WSS endpoints`);
   }
   assert.equal(workerHeaders, pagesHeaders, 'Worker and Pages deployment headers must stay identical');
+  assert.match(checkedInPagesHeaders, /Content-Security-Policy: default-src 'self'/, 'the committed Pages deployment artifact must not lag behind the build policy');
+  assert.equal((workerHeaders.match(/Content-Security-Policy:/g) || []).length, 1, 'one document-level CSP should govern the deployment instead of ineffective resource-only overrides');
   for (const privateEntry of ['supabase', 'tests', 'docs', 'sql', 'scripts', 'package.json', 'wrangler.jsonc']) {
     assert.equal(fs.existsSync(path.join(dist, privateEntry)), false, `${privateEntry} must not be deployed as a public asset`);
   }
