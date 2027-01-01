@@ -1984,7 +1984,7 @@
     "production": "Migration is pending and has not been applied to production. No live Supabase data or settings were changed."
   },
   "iteration_290": {
-    "status": "branch_validation_pending",
+    "status": "merged_main",
     "changes": [
       "Removed the client-authored last_seen_at fallback; own presence can now be updated only through the authenticated server RPC.",
       "Added a one-time unavailable-RPC state so a missing server migration does not cause repeated failed heartbeat calls or client-side timestamp writes.",
@@ -1996,6 +1996,15 @@
       "tests/types/own-presence-controller.typecheck.ts",
       "tests/push-notifications.test.js"
     ],
-    "production": "The server-authoritative presence migration remains pending production application. The presence client now fails closed until that migration is applied. The push Edge Function source change has not been deployed; production Edge Function deployment was not performed."
+    "production": "The server-authoritative presence migration remains pending production application. The presence client now fails closed until that migration is applied. The push Edge Function source change has not been deployed; production Edge Function deployment was not performed.",
+    "pull_requests": [
+      303,
+      305
+    ],
+    "merge_commits": [
+      "a15e3bbd9cdb8fce53a9d44208d0b19571fd3c1d",
+      "4051a8c94ae179ce3af11f7176b428a08435e3bb"
+    ],
+    "validation": "Merged to main after TypeScript/runtime parity, security regression, architecture/syntax checks, PostgreSQL 17 migration/RLS integration, full project verification (2,638 tests, 0 failures), Cloudflare asset build, browser smoke tests and financial ledger integration passed. No production Supabase migration or Edge Function deployment was performed."
   }
 }
