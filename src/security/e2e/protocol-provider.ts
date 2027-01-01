@@ -116,8 +116,10 @@ export function assertE2EProtocolProvider(provider: unknown): E2EProtocolProvide
     throw new TypeError(`E2E protocol provider is incomplete: ${REQUIRED_PROVIDER_METHODS.join(', ')}.`);
   }
   const missing = REQUIRED_PROVIDER_METHODS.filter(name => typeof provider[name] !== 'function');
-  if (missing.length) {
-    throw new TypeError(`E2E protocol provider is incomplete: ${missing.join(', ')}.`);
+  const missingMetadata = ['id', 'primaryStorageBackend', 'fallbackStorageBackend']
+    .filter(name => typeof provider[name] !== 'string' || !(provider[name] as string).trim());
+  if (missing.length || missingMetadata.length) {
+    throw new TypeError(`E2E protocol provider is incomplete: ${[...missing, ...missingMetadata].join(', ')}.`);
   }
   if (provider.contractVersion !== RIM_E2E_PROTOCOL_CONTRACT_VERSION) {
     throw new TypeError('Unsupported RIM E2E protocol-provider contract version.');
