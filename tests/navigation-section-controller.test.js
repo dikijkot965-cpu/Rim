@@ -87,3 +87,23 @@ test('synchronous section loader errors are logged without breaking navigation',
   assert.deepEqual(warnings, ['section.music.load']);
   assert.equal(ids.musicSection.classList.contains('hidden'), false);
 });
+
+test('section global binding restores its predecessor on disposal', () => {
+  const previous = () => 'previous-section';
+  const win = { showSection: previous };
+  const controller = new NavigationSectionController({ documentRef: {}, windowRef: win });
+  controller.bindGlobals();
+  assert.notEqual(win.showSection, previous);
+  controller.dispose();
+  assert.equal(win.showSection, previous);
+});
+
+test('section disposal does not overwrite a later external owner', () => {
+  const win = {};
+  const controller = new NavigationSectionController({ documentRef: {}, windowRef: win });
+  controller.bindGlobals();
+  const external = () => 'external';
+  win.showSection = external;
+  controller.dispose();
+  assert.equal(win.showSection, external);
+});
