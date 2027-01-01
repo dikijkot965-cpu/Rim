@@ -14,6 +14,12 @@ function fixture(overrides = {}) {
   };
   const repository = {
     async insert(payload) { state.inserted.push(payload); return overrides.insert ? overrides.insert(payload, state) : Ok({ id: `m-${state.inserted.length}`, ...payload }); },
+    async getByClientMessageId(clientMessageId, senderId, conversationId) {
+      state.lookups = (state.lookups || []).concat([{ clientMessageId, senderId, conversationId }]);
+      return overrides.getByClientMessageId
+        ? overrides.getByClientMessageId(clientMessageId, senderId, conversationId, state)
+        : Ok(null);
+    },
     async update(id, userId, body, conversationId) { state.updated.push({ id, userId, body, conversationId }); return overrides.update ? overrides.update(id, userId, body) : Ok({ id, body }); },
     async remove(id, userId, conversationId) { state.removed.push({ id, userId, conversationId }); return overrides.remove ? overrides.remove(id, userId) : Ok({ id }); },
     async react(payload) { state.reacted.push(payload); return overrides.react ? overrides.react(payload, state) : Ok({ active: true, emoji: payload.emoji }); }
@@ -125,6 +131,36 @@ test('image retry reuses the same client ID and storage path for the same file o
   assert.equal(state.inserted[0].client_message_id, state.inserted[1].client_message_id);
   assert.equal(state.inserted[0].image_path, state.inserted[1].image_path);
   assert.equal(state.uploads[0].path, state.uploads[1].path);
+});
+
+test('image send reconciles a committed message after timeout before deleting its upload', async () => {
+  const { service, state } = fixture({
+    insert: async payload => Err(Object.assign(new Error('request timed out'), { code: 'TIMEOUT' })),
+    getByClientMessageId: async (clientMessageId, senderId, conversationId, current) => Ok({
+      id: 'm-image-accepted', sender_id: senderId, conversation_id: conversationId,
+      client_message_id: clientMessageId, image_path: current.uploads[0].path
+    })
+  });
+  const file = { type: 'image/png', size: 100, name: 'accepted.png' };
+  const result = await service.sendImage(file);
+  assert.equal(result.ok, true);
+  assert.equal(result.value.id, 'm-image-accepted');
+  assert.equal(state.lookups.length, 1);
+  assert.equal(state.removals.length, 0, 'accepted media must never be deleted');
+  assert.equal(state.pushes.length, 1);
+  assert.equal(state.reloads, 1);
+});
+
+test('image send preserves upload when timeout reconciliation is inconclusive', async () => {
+  const { service, state } = fixture({
+    insert: async () => Err(Object.assign(new Error('request timed out'), { code: 'TIMEOUT' })),
+    getByClientMessageId: async () => Err(new Error('read timed out'))
+  });
+  const result = await service.sendImage({ type: 'image/png', size: 100, name: 'uncertain.png' });
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /Результат отправки пока неизвестен/);
+  assert.equal(state.removals.length, 0, 'do not delete a file while message acceptance is unknown');
+  assert.equal(state.uploads.length, 1);
 });
 
 test('send locks are scoped to a conversation instead of the whole application', async () => {
