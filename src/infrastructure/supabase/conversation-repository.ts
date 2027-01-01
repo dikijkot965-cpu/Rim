@@ -15,6 +15,7 @@ type Query<T = Row[]> = PromiseLike<QueryResponse<T>> & {
   upsert(payload: unknown, options: Row): Promise<QueryResponse>;
   neq(column: string, value: unknown): Query<T>;
   gt(column: string, value: unknown): Query<T>;
+  is(column: string, value: null | boolean): Query<T>;
 };
 export interface ConversationRepositoryClient { from(table: string): Query<Row[]>; }
 export interface ConversationRepositoryOptions { readonly batchSize?: number; }
@@ -227,7 +228,7 @@ export class ConversationRepository {
   async countUnreadMessages(conversationId: string | null | undefined, userId: string | null | undefined, lastReadAt: string | null = null) {
     if (!conversationId || !userId) return Ok(0);
     let query = this.client.from('chat_messages').select('id', { count: 'exact', head: true })
-      .eq('conversation_id', conversationId).neq('sender_id', userId);
+      .eq('conversation_id', conversationId).neq('sender_id', userId).is('deleted_at', null);
     if (lastReadAt) query = query.gt('created_at', lastReadAt);
     const response = await query;
     return response.error ? Err(response.error) : Ok(response.count || 0);
@@ -237,7 +238,7 @@ export class ConversationRepository {
     if (!conversationId) return Ok(null);
     const response = await this.client.from('chat_messages')
       .select('id,conversation_id,sender_id,body,image_path,sticker_id,created_at')
-      .eq('conversation_id', conversationId).order('created_at', { ascending: false })
+      .eq('conversation_id', conversationId).is('deleted_at', null).order('created_at', { ascending: false })
       .order('id', { ascending: false }).limit(1).maybeSingle();
     return response.error ? Err(response.error) : Ok(response.data || null);
   }

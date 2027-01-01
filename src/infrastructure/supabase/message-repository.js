@@ -164,6 +164,21 @@ class MessageRepository {
     if (response.error) return Err(response.error);
     return Ok(rowsFrom(response.data));
   }
+  /** Resolve an ambiguous send outcome without creating a duplicate or deleting a referenced upload. */
+  async getByClientMessageId(clientMessageId, senderId, conversationId) {
+    if (!clientMessageId || !senderId || !conversationId) {
+      return Err(new Error("clientMessageId, senderId and conversationId are required"));
+    }
+    const query = this.client.from("chat_messages").select(MESSAGE_FIELDS).eq("client_message_id", clientMessageId).eq("sender_id", senderId).eq("conversation_id", conversationId).maybeSingle();
+    let response;
+    try {
+      response = await this.requestWithTimeout(query);
+    } catch (error) {
+      return Err(asDatabaseError(error));
+    }
+    if (response.error) return Err(response.error);
+    return Ok(response.data);
+  }
   async getById(conversationId, messageId) {
     if (!conversationId || !messageId) return Err(new Error("conversationId and messageId are required"));
     const query = this.client.from("chat_messages").select(MESSAGE_FIELDS).eq("conversation_id", conversationId).eq("id", messageId).maybeSingle();

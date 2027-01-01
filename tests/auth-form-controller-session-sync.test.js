@@ -184,6 +184,79 @@ test('redeemed recovery code input is cleared even if app bootstrap subsequently
 
 
 
+test('password recovery sends a same-app redirect and handles PASSWORD_RECOVERY with a new-password form', async () => {
+  let authStateHandler = null;
+  let resetOptions = null;
+  let updatedPassword = null;
+  const user = { id: 'password-recovered-user', email: 'person@example.com' };
+  const elements = {
+    authEmail: { value: 'person@example.com' },
+    authPassword: { value: '' },
+    authPasswordConfirm: { value: '' },
+    authStatus: { textContent: '' },
+    passwordLabel: { textContent: '' },
+    signupExtras: { hidden: true },
+    registerBtn: { hidden: false, textContent: '' },
+    loginBtn: { disabled: false, hidden: false, textContent: '' },
+    rimAuthReset: { hidden: false }
+  };
+  const confirmLabel = { textContent: 'Повторите пароль' };
+  const windowRef = {
+    location: { origin: 'https://rim.example', pathname: '/app/', href: 'https://rim.example/app/' },
+    currentUser: user
+  };
+  const client = {
+    auth: {
+      onAuthStateChange(callback) {
+        authStateHandler = callback;
+        return { data: { subscription: { unsubscribe() {} } } };
+      },
+      async resetPasswordForEmail(email, options) {
+        assert.equal(email, 'person@example.com');
+        resetOptions = options;
+        return { error: null };
+      },
+      async updateUser(attributes) {
+        updatedPassword = attributes.password;
+        return { data: { user }, error: null };
+      }
+    }
+  };
+  let initialized = null;
+  const controller = new AuthFormController({
+    client,
+    documentRef: {
+      getElementById(id) { return elements[id] || null; },
+      querySelector(selector) { return selector === 'label[for="authPasswordConfirm"]' ? confirmLabel : null; }
+    },
+    windowRef,
+    onSignedIn: async value => { initialized = value; }
+  });
+
+  const requested = await controller.resetPassword();
+  assert.equal(requested.ok, true);
+  assert.deepEqual(resetOptions, { redirectTo: 'https://rim.example/app/' });
+  authStateHandler('PASSWORD_RECOVERY', null);
+  assert.equal(controller.mode, 'recovery');
+  assert.equal(elements.signupExtras.hidden, false);
+  assert.equal(elements.registerBtn.hidden, true);
+  assert.equal(elements.rimAuthReset.hidden, true);
+  assert.equal(elements.loginBtn.textContent, 'Сохранить новый пароль');
+  assert.equal(confirmLabel.textContent, 'Повторите новый пароль');
+
+  elements.authPassword.value = 'new-secure-password';
+  elements.authPasswordConfirm.value = 'new-secure-password';
+  const saved = await controller.saveNewPassword();
+  assert.equal(saved.ok, true);
+  assert.equal(updatedPassword, 'new-secure-password');
+  assert.equal(initialized, user);
+  assert.equal(elements.authPassword.value, '');
+  assert.equal(elements.authPasswordConfirm.value, '');
+  assert.equal(controller.mode, 'login');
+  assert.equal(elements.rimAuthReset.hidden, false);
+  assert.match(elements.authStatus.textContent, /Пароль успешно изменён/);
+});
+
 test('Telegram callback bootstrap rejection is contained and reported', async () => {
   const elements = { authStatus: { textContent: '' } };
   const warnings = [];

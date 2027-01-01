@@ -111,7 +111,7 @@ Deno.serve(async (request: Request) => {
     const mode = body.mode === "link" ? "link" : "login";
     if (mode === "link") {
       const authorization = request.headers.get("authorization") ?? "";
-      const accessToken = authorization.replace(/^Bearer\\s+/i, "").trim();
+      const accessToken = authorization.replace(/^Bearer\s+/i, "").trim();
       if (accessToken.length < 20 || accessToken.length > 8192) return json({ error: "existing_rim_session_required", message: "Сначала войдите в существующий аккаунт RIM, затем привяжите Telegram в настройках." }, 401);
       const { data: currentAuth, error: currentAuthError } = await admin.auth.getUser(accessToken);
       if (currentAuthError || !currentAuth.user) return json({ error: "existing_rim_session_required", message: "Сессия RIM недействительна. Войдите в нужный аккаунт и повторите привязку." }, 401);

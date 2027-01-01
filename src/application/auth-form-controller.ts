@@ -4,6 +4,7 @@ import {
   validateEmail
 } from '../domain/auth-credentials.js';
 import { Err, Ok, type Result } from '../core/result.js';
+import { bindAuthStateSubscription } from '../core/auth-state-subscription.js';
 import { TelegramAuthService, type TelegramCallbackResult } from './telegram-auth-service.js';
 import { RecoveryCodesService } from './recovery-codes-service.js';
 import type { RecoveryAuthClient, RecoveryFunctionsClient } from './recovery-codes-service-contracts.ts';
@@ -14,7 +15,9 @@ export interface AuthClientPort {
   readonly auth?: RecoveryAuthClient & {
     readonly signInWithPassword?: (credentials: { readonly email: string; readonly password: string }) => Promise<{ readonly data: { readonly user?: AuthUser | null; readonly session?: unknown } | null; readonly error: AuthError | null }>;
     readonly signUp?: (credentials: { readonly email: string; readonly password: string }) => Promise<{ readonly data: { readonly user?: AuthUser | null; readonly session?: unknown } | null; readonly error: AuthError | null }>;
-    readonly resetPasswordForEmail?: (email: string) => Promise<{ readonly error: AuthError | null }>;
+    readonly resetPasswordForEmail?: (email: string, options?: { readonly redirectTo: string }) => Promise<{ readonly error: AuthError | null }>;
+    readonly updateUser?: (attributes: { readonly password: string }) => Promise<{ readonly data: { readonly user?: AuthUser | null } | null; readonly error: AuthError | null }>;
+    readonly onAuthStateChange?: (callback: (event: string, session: any) => void) => { readonly data?: { readonly subscription?: { unsubscribe(): void } } };
     readonly signInWithOAuth?: (input: { readonly provider: 'google'; readonly options: { readonly redirectTo: string; readonly queryParams: { readonly access_type: 'offline'; readonly prompt: 'consent' } } }) => Promise<{ readonly data: { readonly url?: string | null } | null; readonly error: AuthError | null }>;
   };
   readonly functions?: RecoveryFunctionsClient;
@@ -68,8 +71,9 @@ export class AuthFormController {
   readonly onSignedIn: (user: AuthUser) => void | Promise<void>;
   readonly logger: AuthLogger | null;
   readonly authTimeoutMs: number;
-  mode: 'login' | 'signup';
+  mode: 'login' | 'signup' | 'recovery';
   busy: boolean;
+  readonly disposeAuthStateSubscription: (() => void) | null;
   readonly telegramAuth: TelegramAuthService;
   readonly recoveryCodes: RecoveryCodesService;
 
@@ -91,6 +95,9 @@ export class AuthFormController {
     this.busy = false;
     this.telegramAuth = new TelegramAuthService({ client, windowRef });
     this.recoveryCodes = new RecoveryCodesService({ client });
+    this.disposeAuthStateSubscription = bindAuthStateSubscription(client, event => {
+      if (event === 'PASSWORD_RECOVERY') this.showPasswordRecoveryForm();
+    }, logger, 'password-recovery');
   }
 
   #el<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -134,6 +141,7 @@ export class AuthFormController {
     const login = this.#el<HTMLButtonElement>('loginBtn');
     const pass = this.#el<HTMLInputElement>('authPassword');
     if (reg) {
+      reg.hidden = false;
       reg.textContent = 'Регистрация';
       reg.onclick = () => this.startRegistration();
     }
@@ -149,7 +157,90 @@ export class AuthFormController {
     if (label) label.textContent = 'Пароль для входа';
     const confirm = this.#el<HTMLInputElement>('authPasswordConfirm');
     if (confirm) confirm.value = '';
+    const reset = this.#el<HTMLButtonElement>('rimAuthReset');
+    if (reset) reset.hidden = false;
     this.#setStatus('');
+  }
+
+  showPasswordRecoveryForm(): void {
+    this.mode = 'recovery';
+    const extra = this.#el('signupExtras');
+    if (extra) extra.hidden = false;
+    const reg = this.#el<HTMLButtonElement>('registerBtn');
+    const login = this.#el<HTMLButtonElement>('loginBtn');
+    const pass = this.#el<HTMLInputElement>('authPassword');
+    const confirm = this.#el<HTMLInputElement>('authPasswordConfirm');
+    if (reg) reg.hidden = true;
+    if (pass) {
+      pass.value = '';
+      pass.autocomplete = 'new-password';
+      pass.placeholder = 'Введите новый пароль';
+    }
+    if (confirm) {
+      confirm.value = '';
+      confirm.autocomplete = 'new-password';
+    }
+    const label = this.#el('passwordLabel');
+    if (label) label.textContent = 'Новый пароль';
+    const confirmLabel = this.document.querySelector?.('label[for="authPasswordConfirm"]');
+    if (confirmLabel) confirmLabel.textContent = 'Повторите новый пароль';
+    if (login) {
+      login.disabled = false;
+      login.textContent = 'Сохранить новый пароль';
+      login.onclick = () => { void this.saveNewPassword(); };
+    }
+    const reset = this.#el<HTMLButtonElement>('rimAuthReset');
+    if (reset) reset.hidden = true;
+    this.#setStatus('Ссылка подтверждена. Установите новый пароль для аккаунта RIM.');
+    pass?.focus?.();
+  }
+
+  async saveNewPassword(): Promise<AuthFormResult<AuthUser | null>> {
+    if (this.busy) return Err(new Error('busy'));
+    if (!this.client?.auth?.updateUser) {
+      const error = new Error('Сервис смены пароля недоступен.');
+      this.#setStatus(error.message);
+      return Err(error);
+    }
+    const parsed = validateRegistrationCredentials(
+      this.#el<HTMLInputElement>('authEmail')?.value,
+      this.#el<HTMLInputElement>('authPassword')?.value,
+      this.#el<HTMLInputElement>('authPasswordConfirm')?.value
+    );
+    if (!parsed.ok) {
+      this.#setStatus(parsed.error);
+      return Err(new Error(parsed.error));
+    }
+    this.busy = true;
+    const button = this.#el<HTMLButtonElement>('loginBtn');
+    if (button) button.disabled = true;
+    this.#setStatus('Сохраняем новый пароль…');
+    try {
+      const { data, error } = await this.#withTimeout(
+        this.client.auth.updateUser({ password: parsed.password }),
+        this.authTimeoutMs,
+        'Сервис смены пароля не ответил вовремя. Повторите попытку.'
+      );
+      if (error) throw error;
+      const user = data?.user || this.window.currentUser || null;
+      if (user) {
+        this.#setCurrentUser(user);
+        await this.onSignedIn(user);
+      }
+      const password = this.#el<HTMLInputElement>('authPassword');
+      const confirmation = this.#el<HTMLInputElement>('authPasswordConfirm');
+      if (password) password.value = '';
+      if (confirmation) confirmation.value = '';
+      this.showLoginForm();
+      this.#setStatus('Пароль успешно изменён. Теперь можно войти с новым паролем.');
+      return Ok(user);
+    } catch (error) {
+      this.#setStatus(errorMessage(error) || 'Не удалось сохранить новый пароль.');
+      return Err(error);
+    } finally {
+      this.busy = false;
+      if (button) button.disabled = false;
+    }
   }
 
   startRegistration(): void {
@@ -304,7 +395,12 @@ export class AuthFormController {
       return Err(new Error(parsed.error));
     }
     try {
-      const { error } = await this.client!.auth!.resetPasswordForEmail!(parsed.email);
+      const location = this.window.location;
+      const redirectTo = location?.origin && location?.pathname
+        ? new URL(location.pathname, location.origin).toString()
+        : '';
+      if (!redirectTo) throw new Error('Не удалось определить безопасный адрес возврата для восстановления пароля.');
+      const { error } = await this.client!.auth!.resetPasswordForEmail!(parsed.email, { redirectTo });
       if (error) throw error;
       this.#setStatus('Если аккаунт с таким адресом существует, письмо для восстановления отправлено.');
       return Ok(true);

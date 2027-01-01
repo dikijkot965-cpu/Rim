@@ -123,6 +123,30 @@ test('getAfter uses the stable composite cursor and chronological ordering', asy
   assert.deepEqual(calls.filter(row => row[0] === 'order').map(row => row[1]), ['created_at', 'id']);
 });
 
+test('ambiguous send reconciliation is scoped by client ID, sender and conversation', async () => {
+  const calls = [];
+  const query = {
+    select(fields) { calls.push(['select', fields]); return this; },
+    eq(column, value) { calls.push(['eq', column, value]); return this; },
+    maybeSingle() {
+      return Promise.resolve({ data: {
+        id: 'm-timeout', client_message_id: 'stable-timeout',
+        sender_id: 'u1', conversation_id: 'c1',
+        image_path: 'u1/c1/stable-timeout.png'
+      }, error: null });
+    }
+  };
+  const repository = new MessageRepository({ from(table) { calls.push(['from', table]); return query; } });
+  const result = await repository.getByClientMessageId('stable-timeout', 'u1', 'c1');
+  assert.equal(result.ok, true);
+  assert.equal(result.value.id, 'm-timeout');
+  assert.deepEqual(calls.filter(row => row[0] === 'eq'), [
+    ['eq', 'client_message_id', 'stable-timeout'],
+    ['eq', 'sender_id', 'u1'],
+    ['eq', 'conversation_id', 'c1']
+  ]);
+});
+
 test('message repository timeout helper rejects stalled PostgREST requests', async () => {
   const repository = new MessageRepository({});
   await assert.rejects(() => repository.requestWithTimeout(new Promise(() => {}), 10), /время ожидания/);
