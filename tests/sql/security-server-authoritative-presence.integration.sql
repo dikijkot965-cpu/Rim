@@ -74,7 +74,7 @@ declare
 begin
   v_returned := public.rim_touch_own_presence();
   if v_returned is null then
-    raise exception 'visible user's heartbeat returned NULL';
+    raise exception 'visible user''s heartbeat returned NULL';
   end if;
   select last_seen_at into v_stored from public.profiles
   where id=auth.uid();
@@ -114,10 +114,10 @@ select set_config('request.jwt.claim.sub','71000000-0000-4000-8000-000000000002'
 do $hidden_heartbeat$
 begin
   if public.rim_touch_own_presence() is not null then
-    raise exception 'hidden user's heartbeat must return NULL';
+    raise exception 'hidden user''s heartbeat must return NULL';
   end if;
   if (select last_seen_at from public.profiles where id=auth.uid()) is not null then
-    raise exception 'hidden user's last_seen_at was repopulated';
+    raise exception 'hidden user''s last_seen_at was repopulated';
   end if;
 end
 $hidden_heartbeat$;
