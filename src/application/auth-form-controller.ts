@@ -157,6 +157,8 @@ export class AuthFormController {
     if (label) label.textContent = 'Пароль для входа';
     const confirm = this.#el<HTMLInputElement>('authPasswordConfirm');
     if (confirm) confirm.value = '';
+    const reset = this.#el<HTMLButtonElement>('rimAuthReset');
+    if (reset) reset.hidden = false;
     this.#setStatus('');
   }
 
