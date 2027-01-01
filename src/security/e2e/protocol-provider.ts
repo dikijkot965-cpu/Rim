@@ -100,7 +100,7 @@ export function inspectE2EProtocolRelayAdapter(relay: unknown): RelayAdapterInsp
   if (!isRecord(relay)) {
     return { valid: false, missing: [...REQUIRED_RELAY_METHODS, 'relayConnectionState'] };
   }
-  const missing = REQUIRED_RELAY_METHODS.filter(name => typeof relay[name] !== 'function');
+  const missing: string[] = REQUIRED_RELAY_METHODS.filter(name => typeof relay[name] !== 'function');
   const connection = relay.relayConnectionState;
   if (!isRecord(connection)
     || typeof connection.state !== 'string'
@@ -195,7 +195,7 @@ export function createOpenE2EEProtocolProvider({
     return clientModule;
   };
 
-  return Object.freeze({
+  const provider: E2EProtocolProvider = {
     id: 'open-e2ee-signal',
     contractVersion: RIM_E2E_PROTOCOL_CONTRACT_VERSION,
     primaryStorageBackend: 'web-sqlite-opfs',
@@ -232,6 +232,7 @@ export function createOpenE2EEProtocolProvider({
       if (!isRecord(storage) || typeof storage.getMetadata !== 'function'
         || typeof storage.setMetadata !== 'function'
         || typeof storage.deleteMetadata !== 'function') return null;
+      // @ts-expect-error The group-state adapter remains JavaScript-only; its runtime contract is checked above.
       const { RimSignalGroupStateStore } = await import('./signal-group-state-store.js');
       return new RimSignalGroupStateStore(storage);
     },
@@ -258,5 +259,6 @@ export function createOpenE2EEProtocolProvider({
       const bind = clientModule.bindSignalProtocolRelayLifecycle;
       return typeof bind === 'function' ? bind(client, appState) : null;
     }
-  });
+  };
+  return Object.freeze(provider);
 }
