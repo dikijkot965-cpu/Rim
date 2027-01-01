@@ -24,9 +24,13 @@ create table public.user_blocks(
 );
 insert into public.conversations(id,type) values
  ('72000000-0000-4000-8000-000000000001','group'),
- ('72000000-0000-4000-8000-000000000002','direct');
+ ('72000000-0000-4000-8000-000000000002','direct'),
+ ('72000000-0000-4000-8000-000000000003','group');
 insert into public.user_blocks(blocker_id,blocked_id) values
  ('72000000-0000-4000-8000-000000000011','72000000-0000-4000-8000-000000000012');
+-- A pre-existing membership must remain idempotent even if the pair is blocked later.
+insert into public.conversation_members(conversation_id,user_id)
+values ('72000000-0000-4000-8000-000000000003','72000000-0000-4000-8000-000000000012');
 grant usage on schema auth,public to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select,insert on public.conversation_members to authenticated;
@@ -46,6 +50,10 @@ end
 $function_security$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','72000000-0000-4000-8000-000000000011',false);
+-- Existing member retry remains a no-op despite a block relationship.
+insert into public.conversation_members(conversation_id,user_id)
+values ('72000000-0000-4000-8000-000000000003','72000000-0000-4000-8000-000000000012')
+on conflict(conversation_id,user_id) do nothing;
 do $actor_block$
 begin
  begin
