@@ -38,20 +38,11 @@ class OwnPresenceController {
     };
     this.presenceRpcUnavailable = false;
     this.presenceRpcUnavailableWarned = false;
-    this.lifecycleSequence = 0;
   }
   #warn(event, context) {
     try {
       this.logger?.warn?.(event, context);
     } catch {
-    }
-  }
-  #isCurrentSession(client, userId, generation) {
-    if (this.disposed || this.lifecycleSequence !== generation || this.client !== client) return false;
-    try {
-      return String(this.getUser?.()?.id ?? "") === userId;
-    } catch {
-      return false;
     }
   }
   async touch() {
@@ -109,7 +100,6 @@ class OwnPresenceController {
   }
   start() {
     if (this.disposed) return;
-    this.lifecycleSequence += 1;
     this.stopTimerOnly();
     void this.touch();
     this.timer = setInterval(() => {
@@ -133,7 +123,6 @@ class OwnPresenceController {
     }
   }
   stop() {
-    this.lifecycleSequence += 1;
     this.pendingTouch = false;
     this.stopTimerOnly();
     if (this.document && this.visibilityHandler) {
