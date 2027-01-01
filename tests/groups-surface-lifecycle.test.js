@@ -107,11 +107,15 @@ test('out-of-order teardown skips an already-disposed parent route owner', () =>
   // Dispose the older composition while the newer one still owns the route.
   first.dispose();
   assert.equal(first.windowRef.rimGroupLeave, secondRoute);
+  assert.equal(first.windowRef.__RIM_GROUP_SETTINGS_OWNED, true);
+  assert.equal(first.windowRef.__RIM_GROUP_COMMANDS_OWNED, true);
 
   // The newer disposer must skip the now-disposed parent and restore the
   // original route, not resurrect the handler from the first composition.
   second.dispose();
   assert.equal(first.windowRef.rimGroupLeave, first.previous.rimGroupLeave);
+  assert.equal(first.windowRef.__RIM_GROUP_SETTINGS_OWNED, false);
+  assert.equal(first.windowRef.__RIM_GROUP_COMMANDS_OWNED, false);
 });
 
 test('group surface exposes its owned controllers through the dependency container', () => {
