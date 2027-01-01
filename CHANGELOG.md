@@ -3,7 +3,7 @@
 - Added `src/composition/features-surface.ts` as the authoritative typed composition boundary for Favorites, Lite Writer and local music.
 - Typed user/message identity, browser routes, logger, lifecycle and conversation-list activity ports while preserving existing JavaScript ESM imports and browser-global names.
 - Teardown now restores only routes still owned by this composition instance, preserving handlers installed later by another owner.
-- Added compile-time API coverage and runtime teardown regressions; updated the existing bootstrap regression to assert the new route-registration contract rather than implementation-specific global assignment syntax.
+- Added compile-time API coverage and runtime teardown regressions; updated existing music/bootstrap regressions to assert the generated route-registration and error-state contracts rather than implementation-specific comments or source formatting.
 - Runtime TypeScript ownership is now 171 of 202 JavaScript entrypoints (84.7% by module count); 31 runtime modules remain JavaScript-only. This is not a line-of-code or feature-completion percentage.
 - No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes.
 
