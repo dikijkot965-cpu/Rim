@@ -181,7 +181,8 @@ const modules = [
   ['src/composition/legacy-entrypoint-surface.ts', 'src/composition/legacy-entrypoint-surface.js'],
   ['src/composition/conversation-session-surface.ts', 'src/composition/conversation-session-surface.js'],
   ['src/composition/chat-runtime-surface.ts', 'src/composition/chat-runtime-surface.js'],
-  ['src/composition/channels-surface.ts', 'src/composition/channels-surface.js']
+  ['src/composition/channels-surface.ts', 'src/composition/channels-surface.js'],
+  ['src/composition/features-surface.ts', 'src/composition/features-surface.js']
 ];
 
 let failed = false;
