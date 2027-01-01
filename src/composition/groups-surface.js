@@ -86,9 +86,10 @@ function installFlag(win, key) {
   return () => {
     if (!lease.active) return;
     lease.active = false;
+    if (owners?.get(key) !== lease) return;
     if (win[key] !== true) {
-      if (owners?.get(key) === lease) owners.delete(key);
-      if (owners?.size === 0) flagOwners.delete(win);
+      owners.delete(key);
+      if (owners.size === 0) flagOwners.delete(win);
       return;
     }
     let cursor = lease.parent;
