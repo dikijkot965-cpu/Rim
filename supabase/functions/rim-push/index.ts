@@ -86,7 +86,7 @@ Deno.serve(async request => {
       const endpoint = String(subscription?.endpoint || "");
       const keys = subscription?.keys as Record<string, unknown> | undefined;
       if (!/^https:\/\//i.test(endpoint) || endpoint.length > 2048 || !keys?.p256dh || !keys?.auth) {
-        return json({ error: "invalid_subscription" }, 400);
+      if (!isAllowedPushEndpoint(endpoint) || !keys?.p256dh || !keys?.auth) {
       }
       const { data: existing, error: lookupError } = await admin.from("push_subscriptions")
         .select("id,user_id").eq("endpoint", endpoint).maybeSingle();
@@ -112,7 +112,7 @@ Deno.serve(async request => {
 
     if (action === "unsubscribe") {
       const endpoint = String(body.endpoint || "");
-      if (!/^https:\/\//i.test(endpoint) || endpoint.length > 2048) return json({ error: "invalid_endpoint" }, 400);
+      if (!isAllowedPushEndpoint(endpoint)) return json({ error: "invalid_endpoint" }, 400);
       const { error } = await admin.from("push_subscriptions").delete().eq("user_id", user.id).eq("endpoint", endpoint);
       if (error) throw new Error("subscription_delete_failed");
       // push_enabled is account-wide; removing one device must not disable every
