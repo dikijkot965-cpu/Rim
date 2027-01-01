@@ -197,6 +197,7 @@ export function bindMessageTimelineSurface({
     if (messagesNode?.parentNode) {
       messagesNode.parentNode.insertBefore(historyButton, messagesNode);
     }
+    lifecycle?.add?.(() => historyButton.remove?.());
   }
 
   const messageSearch = new MessageSearchController({
