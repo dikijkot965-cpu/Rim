@@ -11,6 +11,7 @@
       "src/core/health.js",
       "src/core/html.js",
       "src/core/logger.js",
+      "src/core/global-lease.js",
       "src/core/result.js"
     ],
     "domain": [
@@ -248,6 +249,9 @@
       "tests/financial-rate-parser.test.js",
       "tests/financial-recipient-resolver.test.js",
       "tests/group-directory.test.js",
+      "tests/global-lease.test.js",
+      "tests/imperial-features-controller.test.js",
+      "tests/navigation-section-controller.test.js",
       "tests/load-target-guard.test.js",
       "tests/marketplace-product-domain.test.js",
       "tests/mcp-connection-service.test.js",
