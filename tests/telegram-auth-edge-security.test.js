@@ -38,3 +38,9 @@ test('Telegram login never provisions a second RIM account for an unlinked ident
   assert.match(source, /admin\.auth\.getUser\(accessToken\)/);
   assert.match(source, /existing\.user_id !== currentAuth\.user\.id/);
 });
+
+
+test('Telegram link mode strips the Bearer scheme using whitespace semantics', () => {
+  assert.ok(source.includes('authorization.replace(/^Bearer\\s+/i, "").trim()'));
+  assert.doesNotMatch(source, /authorization\\.replace\\(\/\^Bearer\\\\\\\\s\+/);
+});
