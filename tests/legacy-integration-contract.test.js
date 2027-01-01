@@ -25,7 +25,7 @@ test('real inline chat entry point is bridged to the modular paginated loader', 
   const timelineSurface = await readFile(path.join(root, 'src/composition/message-timeline-surface.js'), 'utf8');
   assert.match(app, /bindMessageTimelineSurface/);
   assert.match(timelineSurface, /rimLoadMessagesStable/);
-  assert.match(timelineSurface, /win\.rimLoadMessagesStable = loadActiveTimeline/);
+  assert.match(timelineSurface, /bindGlobal\(['"]rimLoadMessagesStable['"], loadActiveTimeline\)/);
   assert.match(timelineSurface, /loadMessages/);
   assert.match(timelineSurface, /markConversationRead/);
   assert.match(timelineSurface, /loadLatest/);

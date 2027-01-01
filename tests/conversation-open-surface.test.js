@@ -97,10 +97,16 @@ test('sign-out invalidates navigation and releases typing/read-receipt subscript
 test('conversation navigation teardown restores previous global routes and ownership marker', () => {
   const previousBack = () => 'previous-back';
   const previousFocus = () => 'previous-focus';
+  const previousBegin = () => 'previous-begin';
+  const previousIsCurrent = () => 'previous-current';
+  const previousCommit = () => 'previous-commit';
   const windowRef = {
     backToChats: previousBack,
     __RIM_BACK_TO_CHATS_OWNED: false,
     __rimMarkChatFocus: previousFocus,
+    rimBeginConversationNavigation: previousBegin,
+    rimIsConversationNavigationCurrent: previousIsCurrent,
+    rimCommitConversationSelection: previousCommit,
     showSection() {}
   };
   const disposers = [];
@@ -117,10 +123,16 @@ test('conversation navigation teardown restores previous global routes and owner
   });
   assert.notEqual(windowRef.backToChats, previousBack);
   assert.notEqual(windowRef.__rimMarkChatFocus, previousFocus);
+  assert.notEqual(windowRef.rimBeginConversationNavigation, previousBegin);
+  assert.notEqual(windowRef.rimIsConversationNavigationCurrent, previousIsCurrent);
+  assert.notEqual(windowRef.rimCommitConversationSelection, previousCommit);
   for (const dispose of disposers.reverse()) dispose();
   assert.equal(windowRef.backToChats, previousBack);
   assert.equal(windowRef.__RIM_BACK_TO_CHATS_OWNED, false);
   assert.equal(windowRef.__rimMarkChatFocus, previousFocus);
+  assert.equal(windowRef.rimBeginConversationNavigation, previousBegin);
+  assert.equal(windowRef.rimIsConversationNavigationCurrent, previousIsCurrent);
+  assert.equal(windowRef.rimCommitConversationSelection, previousCommit);
 });
 
 test('conversation navigation teardown does not overwrite a newer route owner', () => {
@@ -139,11 +151,14 @@ test('conversation navigation teardown does not overwrite a newer route owner', 
   });
   const newerBack = () => 'newer-back';
   const newerFocus = () => 'newer-focus';
+  const newerNavigation = () => 'newer-navigation';
   windowRef.backToChats = newerBack;
   windowRef.__rimMarkChatFocus = newerFocus;
+  windowRef.rimBeginConversationNavigation = newerNavigation;
   windowRef.__RIM_BACK_TO_CHATS_OWNED = true;
   for (const dispose of disposers.reverse()) dispose();
   assert.equal(windowRef.backToChats, newerBack);
   assert.equal(windowRef.__RIM_BACK_TO_CHATS_OWNED, true);
   assert.equal(windowRef.__rimMarkChatFocus, newerFocus);
+  assert.equal(windowRef.rimBeginConversationNavigation, newerNavigation);
 });
