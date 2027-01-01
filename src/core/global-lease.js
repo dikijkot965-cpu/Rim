@@ -10,6 +10,7 @@ function bindOwnedGlobal(target, key, handler) {
   const lease = {
     handler,
     previous: target[key],
+    previousOwn: Object.prototype.hasOwnProperty.call(target, key),
     parent,
     active: true
   };
@@ -25,15 +26,18 @@ function bindOwnedGlobal(target, key, handler) {
     }
     let cursor = lease.parent;
     let fallback = lease.previous;
+    let fallbackOwn = lease.previousOwn;
     while (cursor) {
       fallback = cursor.previous;
+      fallbackOwn = cursor.previousOwn;
       if (cursor.active) {
         fallback = cursor.handler;
+        fallbackOwn = true;
         break;
       }
       cursor = cursor.parent;
     }
-    if (fallback === void 0) delete target[key];
+    if (fallback === void 0 && !fallbackOwn) delete target[key];
     else target[key] = fallback;
     let activeParent = lease.parent;
     while (activeParent && !activeParent.active) activeParent = activeParent.parent;
