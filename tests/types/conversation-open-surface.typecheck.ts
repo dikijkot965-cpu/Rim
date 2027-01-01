@@ -2,7 +2,7 @@ import type { BindConversationOpenSurfaceOptions } from '../../src/composition/c
 
 const options: BindConversationOpenSurfaceOptions = {
   repository: {
-    getAccessibleConversation: async conversationId => ({
+    getAccessibleConversation: async (conversationId: string | number) => ({
       ok: true,
       value: { id: conversationId }
     })
