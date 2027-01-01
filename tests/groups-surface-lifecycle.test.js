@@ -81,6 +81,39 @@ test('group surface cleanup does not erase routes installed by a newer owner', (
   }
 });
 
+test('out-of-order teardown skips an already-disposed parent route owner', () => {
+  const first = createHarness();
+  const secondRepository = {
+    getSettingsProjection: async () => ({ ok: false, error: new Error('unused') }),
+    getDirectory: async () => ({ ok: true, value: { groups: [], joinedGroupIds: [], hasMore: false, nextOffset: 0 } })
+  };
+  const secondContainer = {
+    get(token) {
+      if (token === 'groupRepository' || token === 'groupDirectoryRepository') return secondRepository;
+      if (token === 'zladenBot') return null;
+      throw new Error('Unexpected dependency: ' + token);
+    },
+    value() {}
+  };
+  const second = bindGroupsSurface({
+    container: secondContainer,
+    getUser: () => ({ id: 'user-2' }),
+    getConversations: () => [],
+    documentRef: { getElementById: () => null, querySelector: () => null },
+    windowRef: first.windowRef
+  });
+  const secondRoute = first.windowRef.rimGroupLeave;
+
+  // Dispose the older composition while the newer one still owns the route.
+  first.dispose();
+  assert.equal(first.windowRef.rimGroupLeave, secondRoute);
+
+  // The newer disposer must skip the now-disposed parent and restore the
+  // original route, not resurrect the handler from the first composition.
+  second.dispose();
+  assert.equal(first.windowRef.rimGroupLeave, first.previous.rimGroupLeave);
+});
+
 test('group surface exposes its owned controllers through the dependency container', () => {
   const harness = createHarness();
   assert.equal(harness.values.get('groupSettings'), harness.binding.groupSettings);
