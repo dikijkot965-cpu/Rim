@@ -77,10 +77,16 @@ test('runtime rejects incomplete provider clients before starting subscriptions'
 test('runtime rejects incomplete or incompatible provider adapters', () => {
   assert.throws(() => assertE2EProtocolProvider({}), /incomplete/);
   assert.throws(() => assertE2EProtocolProvider({
+    id: 'test', primaryStorageBackend: 'test', fallbackStorageBackend: 'test',
     contractVersion: 999,
     load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {},
     createGroupStateStore() {}, inspectRelayAdapter() {}, bindLifecycle() {}
   }), /contract version/);
+  assert.throws(() => assertE2EProtocolProvider({
+    contractVersion: 1,
+    load() {}, openPrimaryStorage() {}, openFallbackStorage() {}, createClient() {},
+    createGroupStateStore() {}, inspectRelayAdapter() {}, bindLifecycle() {}
+  }), /primaryStorageBackend/);
 });
 
 test('provider validates the relay adapter surface before handing it to the protocol client', () => {
