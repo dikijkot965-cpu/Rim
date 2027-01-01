@@ -9,6 +9,7 @@ import {
   normalizeClientMessageId
 } from "../domain/message.js";
 import { evaluateSendAllowed, recordSendTimestamp } from "../domain/send-policy.js";
+import { prepareChatImage } from "./avatar-image-processor.js";
 const MAX_BODY_LENGTH = MESSAGE_BODY_MAX_LENGTH;
 const MAX_IMAGE_BYTES = MESSAGE_IMAGE_MAX_BYTES;
 const IMAGE_EXTENSIONS = MESSAGE_IMAGE_EXTENSIONS;
@@ -21,8 +22,10 @@ class MessageCommandService {
   getTopicId;
   getMessages;
   canSend;
+  prepareImage;
+  preparedImageFiles = /* @__PURE__ */ new WeakMap();
   pendingImageUploads = /* @__PURE__ */ new WeakMap();
-  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, notify = () => {
+  constructor({ repository, storage, getUser, getConversation, getReplyTarget = () => null, getTopicId = () => null, getMessages = () => [], setMessages = null, canSend = async () => true, e2eScopeRepository = null, e2eRuntime = null, e2eEncryptedMediaStorageEnabled = false, prepareImage = prepareChatImage, notify = () => {
   }, reload = async () => {
   }, refreshReactions = null, applyLocal = null, clearReply = () => {
   }, onSent = null, notifyPush = null }) {
@@ -35,6 +38,7 @@ class MessageCommandService {
     this.getMessages = getMessages;
     this.setMessages = setMessages;
     this.canSend = canSend;
+    this.prepareImage = prepareImage;
     this.e2eScopeRepository = e2eScopeRepository;
     this.e2eRuntime = e2eRuntime;
     this.e2eMessageStore = e2eRuntime?.messageStore || null;
@@ -599,6 +603,17 @@ class MessageCommandService {
       ciphertextBlob = null;
     }
   }
+  async prepareImageOnce(file) {
+    let pending = this.preparedImageFiles.get(file);
+    if (!pending) {
+      pending = this.prepareImage(file).catch((error) => {
+        this.preparedImageFiles.delete(file);
+        throw error;
+      });
+      this.preparedImageFiles.set(file, pending);
+    }
+    return pending;
+  }
   async sendImage(file, options = {}) {
     if (!file) return Ok(null);
     if (!IMAGE_EXTENSIONS[file.type]) return Err(new Error("\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F JPG, PNG, WEBP \u0438 GIF."));
@@ -624,8 +639,17 @@ class MessageCommandService {
       const contextIsCurrent = () => String(this.getUser?.()?.id || "") === userId && String(this.getConversation?.()?.id || "") === conversationId;
       const scopeResult = await this.inspectE2EScope(conversation, user);
       if (!scopeResult.ok) return Err(scopeResult.error);
+      let preparedFile;
+      try {
+        preparedFile = await this.prepareImageOnce(file);
+      } catch (error) {
+        return Err(error instanceof Error ? error : new Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u0430\u0442\u044C \u0444\u043E\u0442\u043E."));
+      }
+      if (!preparedFile || preparedFile.type !== file.type) {
+        return Err(new Error("\u041E\u0431\u0440\u0430\u0431\u043E\u0442\u0430\u043D\u043D\u043E\u0435 \u0444\u043E\u0442\u043E \u043D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u043B\u043E \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 MIME-\u0442\u0438\u043F. \u0424\u0430\u0439\u043B \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D."));
+      }
       if (scopeResult.value?.enabled) {
-        return this.sendE2EImageFile(file, {
+        return this.sendE2EImageFile(preparedFile, {
           user,
           conversation,
           reply: replyToMessageId ? { id: replyToMessageId } : null,
@@ -663,8 +687,8 @@ class MessageCommandService {
       if (!pending.uploaded) {
         const upsert = pending.uploadAttempted;
         pending.uploadAttempted = true;
-        const upload = await this.storage.from("chat-files").upload(pending.path, file, {
-          contentType: file.type,
+        const upload = await this.storage.from("chat-files").upload(pending.path, preparedFile, {
+          contentType: preparedFile.type,
           upsert
         });
         if (upload.error) return Err(upload.error);
