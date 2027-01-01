@@ -1,3 +1,9 @@
+## Conversation open surface TypeScript migration — 2027-01-01
+
+- Added a strict TypeScript source for conversation navigation and open orchestration, with explicit ports for conversation state, repository access, lifecycle, container, callbacks, and browser globals.
+- Kept the existing JavaScript module as the runtime output and registered the pair in the TypeScript parity manifest.
+- Preserved the current navigation token, sign-out cleanup, draft restore, secret-chat state, read/typing binding, direct-peer header and back-to-list behavior.
+
 ## Settings global lifecycle — 2027-01-01
 
 - Moved appearance, E2E device-link, recovery, seed-only, MCP, Telegram, block-list, profile and privacy entrypoints to ownership-aware global leases.
