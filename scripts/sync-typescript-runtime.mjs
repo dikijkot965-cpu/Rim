@@ -230,6 +230,11 @@ for (const [sourcePath, outputPath] of modules) {
   } else {
     fs.writeFileSync(destination, javascript);
     console.log(`[typescript-runtime] Generated ${outputPath} from ${sourcePath}`);
+    if (outputPath === 'src/composition/groups-surface.js') {
+      console.log('[typescript-runtime] BEGIN GENERATED GROUPS SURFACE');
+      console.log(javascript);
+      console.log('[typescript-runtime] END GENERATED GROUPS SURFACE');
+    }
   }
 }
 
