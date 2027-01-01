@@ -226,11 +226,6 @@ for (const [sourcePath, outputPath] of modules) {
   } else {
     fs.writeFileSync(destination, javascript);
     console.log(`[typescript-runtime] Generated ${outputPath} from ${sourcePath}`);
-    if (outputPath === 'src/security/e2e/media-crypto.js') {
-      console.log('[typescript-runtime] BEGIN GENERATED MEDIA CRYPTO');
-      console.log(javascript);
-      console.log('[typescript-runtime] END GENERATED MEDIA CRYPTO');
-    }
   }
 }
 
