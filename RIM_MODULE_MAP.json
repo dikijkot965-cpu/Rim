@@ -257,6 +257,7 @@
       "tests/message-commands-surface-lifecycle.test.js",
       "tests/message-command-surface-security.test.js",
       "tests/message-commands-bind-integration.test.js",
+      "tests/regression-bootstrap-budget-111.test.js",
       "tests/imperial-features-controller.test.js",
       "tests/navigation-section-controller.test.js",
       "tests/load-target-guard.test.js",
