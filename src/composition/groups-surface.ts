@@ -244,8 +244,8 @@ export function bindGroupsSurface({
 }: BindGroupsSurfaceOptions) {
   const win = windowRef;
   const doc = documentRef;
-  const safeNotify = (message: string): void => {
-    try { notify?.(message); }
+  const safeNotify: NonNullable<GroupCommandServiceOptions['notify']> = (...args: unknown[]): void => {
+    try { notify?.(...args); }
     catch (error) {
       try { logger?.warn?.('group.notify.failed', { message: errorMessage(error) }); }
       catch { /* notification and diagnostics must not break committed commands */ }
