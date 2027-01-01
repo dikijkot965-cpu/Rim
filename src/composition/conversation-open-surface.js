@@ -202,6 +202,8 @@ export function bindConversationOpenSurface({
 
   
   const appEl = () => documentRef?.getElementById?.('app') || win.document?.getElementById?.('app');
+  const previousBackToChatsOwned = win.__RIM_BACK_TO_CHATS_OWNED;
+  win.__RIM_BACK_TO_CHATS_OWNED = true;
   const backToChats = (...a) => {
     // Back to the list is a navigation boundary: invalidate pending opens and
     // release the current timeline so reopening the same DM gets a fresh cycle.
@@ -247,12 +249,15 @@ export function bindConversationOpenSurface({
     try { documentRef?.getElementById?.('sidebar')?.classList.remove('mobile-hidden'); } catch { /* detached shell */ }
     return true;
   };
-  bindGlobal('__RIM_BACK_TO_CHATS_OWNED', true);
   bindGlobal('backToChats', backToChats);
   // After modular open, focus chat chrome.
   const markFocus = () => { try { appEl()?.classList.add('rim-chat-focus'); } catch {} };
   bindGlobal('__rimMarkChatFocus', markFocus);
   lifecycle?.add?.(() => {
+    if (win.backToChats === backToChats) {
+      if (previousBackToChatsOwned === undefined) delete win.__RIM_BACK_TO_CHATS_OWNED;
+      else win.__RIM_BACK_TO_CHATS_OWNED = previousBackToChatsOwned;
+    }
     for (const cleanup of globalCleanups.reverse()) cleanup();
   });
   logger?.info?.('composition.conversationOpenSurface.bound', {});
