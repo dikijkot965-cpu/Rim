@@ -25,10 +25,12 @@ test('outbox preserves FIFO when the head message fails and blocks later sends',
       return { ok: true, value: { id: 'accepted' } };
     }
   });
-  const first = service.enqueueText({ conversationId: 'chat-a', body: 'first' });
-  const second = service.enqueueText({ conversationId: 'chat-a', body: 'second' });
+  const first = service.enqueueText({ conversationId: 'chat-a', body: 'first', clientCreatedAt: 1234 });
+  const second = service.enqueueText({ conversationId: 'chat-a', body: 'second', clientCreatedAt: 1234 });
   assert.equal(first.ok, true);
   assert.equal(second.ok, true);
+  assert.equal(first.value.clientCreatedAt, 1234);
+  assert.equal(second.value.clientCreatedAt, 1235);
 
   const result = await service.flush();
   assert.equal(result.ok, true);
