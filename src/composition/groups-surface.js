@@ -117,7 +117,7 @@ function bindGroupsSurface({
   client,
   getUser,
   getConversations,
-  notify: safeNotify,
+  notify,
   logger = null,
   container,
   lifecycle = null,
@@ -128,7 +128,7 @@ function bindGroupsSurface({
   const doc = documentRef;
   const safeNotify = (message) => {
     try {
-      safeNotify(message);
+      notify?.(message);
     } catch (error) {
       try {
         logger?.warn?.("group.notify.failed", { message: errorMessage(error) });
@@ -148,7 +148,7 @@ function bindGroupsSurface({
     documentRef: doc,
     windowRef: win,
     logger,
-    notify
+    notify: safeNotify
   });
   container.value("groupSettings", groupSettings);
   cleanups.push(installFlag(win, "__RIM_GROUP_SETTINGS_OWNED"));
