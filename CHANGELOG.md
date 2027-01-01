@@ -2,7 +2,9 @@
 
 - Added a reusable TypeScript-owned global lease helper for legacy browser routes and ownership flags. Nested owners and out-of-order disposal restore only live predecessors; unrelated later replacements are never overwritten.
 - Applied leases to the shell surface's sign-out, notification, member-card, calls, navigation, tabbar, connection-status, compose-chat, imperial-cabinet and search globals so lifecycle teardown restores pre-existing handlers instead of leaving stale closures behind.
-- Added regression coverage for nested scopes, out-of-order teardown, foreign replacements and previous-handler restoration. No user-facing route names or backend contracts changed.
+- Migrated the section-navigation and imperial-feature global bindings to the same lease contract. Their disposal now restores prior handlers, removes modal/bulletin listeners, and clears the bulletin binding marker so a later controller can bind cleanly.
+- Added regression coverage for nested scopes, out-of-order teardown, foreign replacements, prior-handler restoration and modal/listener cleanup. No user-facing route names or backend contracts changed.
+- Runtime TypeScript ownership increases by one helper module; the existing navigation and imperial controller TypeScript sources remain authoritative.
 
 ## E2E protocol provider TypeScript ownership — 2027-01-01
 
