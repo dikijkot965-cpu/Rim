@@ -81,7 +81,12 @@ test('Cloudflare build emits only public RIM client assets', () => {
   const pagesFiles = [];
   const walkPages = dir => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) walkPages(file); else pagesFiles.push(file); } };
   walkPages(pages);
-  assert.ok(pagesFiles.length > 100);
+  const deployedPagesSourceModules = pagesFiles
+    .map(file => path.relative(pages, file).split(path.sep).join('/'))
+    .filter(file => file.startsWith('src/') && file.endsWith('.js'))
+    .sort();
+  assert.deepEqual(deployedPagesSourceModules, expectedSourceModules.sort(),
+    'the Pages upload root must retain every JavaScript-only source module and omit generated TS compatibility shims');
   assert.equal(pagesFiles.some(file => /\.(?:ts|tsx|jsonc?)$/i.test(file) && !file.endsWith('manifest.json')), false, 'Pages upload root must contain no TypeScript or Wrangler config');
 });
 
