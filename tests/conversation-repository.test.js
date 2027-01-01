@@ -113,6 +113,7 @@ test('conversation state repository reads cursors, exact unread counts, latest p
         eq(column, value) { state.filters.push(['eq', column, value]); return this; },
         neq(column, value) { state.filters.push(['neq', column, value]); return this; },
         gt(column, value) { state.filters.push(['gt', column, value]); return this; },
+        is(column, value) { state.filters.push(['is', column, value]); return this; },
         in(column, values) { state.filters.push(['in', column, [...values]]); return this; },
         order(column, options) { state.orders.push([column, options]); return this; },
         limit(value) { state.limit = value; return this; },
@@ -140,6 +141,8 @@ test('conversation state repository reads cursors, exact unread counts, latest p
   assert.deepEqual(calls[0].filters, [['eq', 'user_id', 'me'], ['in', 'conversation_id', ['c1', 'c2']]]);
   assert.ok(calls[1].filters.some(filter => filter[0] === 'neq' && filter[1] === 'sender_id'));
   assert.ok(calls[1].filters.some(filter => filter[0] === 'gt' && filter[1] === 'created_at'));
+  assert.ok(calls[1].filters.some(filter => filter[0] === 'is' && filter[1] === 'deleted_at' && filter[2] === null));
+  assert.ok(calls[2].filters.some(filter => filter[0] === 'is' && filter[1] === 'deleted_at' && filter[2] === null));
   assert.deepEqual(calls[3].upsertOptions, { onConflict: 'user_id,conversation_id' });
 });
 
