@@ -1363,12 +1363,20 @@ body.rim-cf-comments-open { overflow:hidden!important; }
   #rimChannelFull .rim-cf-composer { width:calc(100% - 16px)!important; margin-bottom:calc(8px + env(safe-area-inset-bottom))!important; }
 }
 
-/* Channel navigation belongs to the channel information/section views, not
-   the primary publication timeline. The info icon in the header opens it. */
+/* Keep channel sections discoverable from the main channel screen. */
 #rimChannelFull .rim-cf-tabs {
-  position:relative!important; top:auto!important; margin:0 auto 12px!important;
-  width:min(100%,760px)!important; border-radius:0!important;
+  position:sticky!important; top:0!important; z-index:35!important;
+  display:flex!important; align-items:center!important; gap:4px!important;
+  width:100%!important; max-width:100%!important; margin:0 auto 12px!important;
+  padding:7px max(12px,calc((100% - 760px)/2))!important;
+  overflow-x:auto!important; overscroll-behavior-x:contain!important;
+  border-bottom:1px solid var(--rim-tg-border)!important;
+  border-radius:0!important; background:var(--rim-tg-panel)!important;
+  scrollbar-width:none!important;
 }
+#rimChannelFull .rim-cf-tabs::-webkit-scrollbar { display:none!important; }
+#rimChannelFull .rim-cf-tab { flex:0 0 auto!important; min-height:34px!important; padding:0 12px!important; border:0!important; border-radius:9px!important; color:var(--rim-tg-secondary)!important; background:transparent!important; white-space:nowrap!important; }
+#rimChannelFull .rim-cf-tab.active { color:var(--rim-tg-blue)!important; background:var(--rim-tg-chip)!important; font-weight:650!important; }
 #rimChannelFull .rim-cf-tab-content { width:min(100%,760px)!important; }
 #rimChannelFull .rim-cf-admin-panel-host,
 #rimChannelFull .rim-cf-admin-panel {
@@ -1417,3 +1425,5 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-reaction-picker[hidden] { display:none!important; }
 #app.rim-channel-focus .rim-create-fab,
 #app.rim-channel-focus .rim-create-handle { display:none!important; visibility:hidden!important; pointer-events:none!important; }
+
+#rimChannelFull .rim-cf-tab-content { min-width:0!important; }
