@@ -752,3 +752,12 @@ test('normal voice send stays successful when navigation happens after message a
   assert.equal(controller.sending, false);
   controller.dispose();
 });
+
+
+test('voice rollback uses a confirmed tombstone and preserves media when rollback is rejected', () => {
+  const source = readFileSync(new URL('../src/application/voice-message-controller.ts', import.meta.url), 'utf8');
+  assert.match(source, /\.update\(\{ deleted_at: new Date\(\)\.toISOString\(\) \}\)/);
+  assert.match(source, /rollback\.error/);
+  assert.match(source, /messageCleanupSucceeded/);
+  assert.doesNotMatch(source.slice(source.indexOf("if (uploaded && !attachmentInserted)")), /chat_messages'\)\.delete\(\)/);
+});
