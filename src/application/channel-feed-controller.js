@@ -140,18 +140,39 @@ export class ChannelFeedController {
     }
   }
 
+  #closePostPopovers(exceptPost = null, exceptPicker = null) {
+    for (const post of this.boundRoot?.querySelectorAll?.('.rim-cf-post') || []) {
+      if (post === exceptPost) continue;
+      const menu = post.querySelector?.('.rim-cf-post-context');
+      const picker = post.querySelector?.('.rim-cf-reaction-picker');
+      if (menu) menu.hidden = true;
+      if (picker) picker.hidden = true;
+      post.querySelector?.('[data-rim-cf-action="toggle-reactions"]')?.setAttribute?.('aria-expanded', 'false');
+    }
+    if (exceptPost) {
+      const menu = exceptPost.querySelector?.('.rim-cf-post-context');
+      if (menu && exceptPicker !== menu) menu.hidden = true;
+      const picker = exceptPost.querySelector?.('.rim-cf-reaction-picker');
+      if (picker && exceptPicker !== picker) picker.hidden = true;
+      if (exceptPicker !== picker) exceptPost.querySelector?.('[data-rim-cf-action="toggle-reactions"]')?.setAttribute?.('aria-expanded', 'false');
+    }
+  }
+
   #onClick(event) {
     const actionEl = event.target?.closest?.('[data-rim-cf-action]');
     if (!actionEl || !this.boundRoot?.contains?.(actionEl)) {
       const target = event.target;
+      if (target?.closest?.('.rim-cf-post-context, .rim-cf-reaction-picker')) return;
       const post = target?.closest?.('.rim-cf-post');
       const viewer = target?.closest?.('.rim-cf-lightbox');
       if (viewer && target === viewer) { this.#closeMediaViewer(); return; }
       if (post && this.boundRoot?.contains?.(post) && !target?.closest?.('button,a,video,audio,input,textarea,form,select')) {
         const menu = post.querySelector?.('.rim-cf-post-context');
-        if (menu) menu.hidden = !menu.hidden;
-      } else if (!post) {
-        for (const menu of this.boundRoot?.querySelectorAll?.('.rim-cf-post-context:not([hidden])') || []) menu.hidden = true;
+        const opening = !!menu?.hidden;
+        this.#closePostPopovers(post);
+        if (menu) menu.hidden = !opening;
+      } else {
+        this.#closePostPopovers();
       }
       return;
     }
@@ -162,6 +183,10 @@ export class ChannelFeedController {
     const pollId = actionEl.dataset.pollId;
     const optionIndex = actionEl.dataset.optionIndex;
     const emoji = actionEl.dataset.emoji;
+
+    if (!['post-menu', 'toggle-reactions', 'filter-reactions', 'emoji-category'].includes(action)) {
+      this.#closePostPopovers(actionEl.closest?.('.rim-cf-post') || null);
+    }
 
     switch (action) {
       case 'close':
@@ -242,7 +267,9 @@ export class ChannelFeedController {
         const post = actionEl.closest?.('.rim-cf-post');
         const picker = post?.querySelector?.('.rim-cf-reaction-picker');
         if (picker) {
-          picker.hidden = !picker.hidden;
+          const opening = !!picker.hidden;
+          this.#closePostPopovers(post, picker);
+          picker.hidden = !opening;
           actionEl.setAttribute('aria-expanded', String(!picker.hidden));
           if (!picker.hidden) {
             const grid = picker.querySelector?.('.rim-cf-emoji-grid');
@@ -280,7 +307,9 @@ export class ChannelFeedController {
       case 'post-menu': {
         const post = actionEl.closest?.('.rim-cf-post');
         const menu = post?.querySelector?.('.rim-cf-post-context');
-        if (menu) menu.hidden = !menu.hidden;
+        const opening = !!menu?.hidden;
+        this.#closePostPopovers(post);
+        if (menu) menu.hidden = !opening;
         break;
       }
       case 'copy-post': {
@@ -709,10 +738,10 @@ export class ChannelFeedController {
       <input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
       <div class="rim-cf-media-hint" id="rimChannelPostMediaName" aria-live="polite"></div>
     </section>` : '';
-    if (active === 'posts') content = `${e2eActionHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div><div class="rim-cf-post-list">${postsHtml}</div>${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':'<div class="rim-update-muted rim-cf-end">Вы просмотрели все загруженные публикации</div>'}${composerHtml}`;
+    if (active === 'posts') content = `${e2eActionHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div><div class="rim-cf-post-list">${postsHtml}</div>${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':''}${composerHtml}`;
     else if (active === 'media') content = `<div class="rim-cf-section-heading"><h3>Медиа</h3><span>${assets.media?.length||0}</span></div>${assets.loading?'<div class="rim-cf-empty">Загружаем медиа…</div>':assets.media?.length?`<div class="rim-cf-media-grid">${assets.media.map(item=>{const url=sanitizeChannelMediaUrl(item.media_url);if(!url)return '';const safeUrl=escapeHtml(url);const video=String(item.mime_type||'').toLowerCase().startsWith('video/')||['video','animation','video_note'].includes(String(item.kind||''));const media=video?`<video src="${safeUrl}" muted playsinline preload="metadata"></video><i>▶</i>`:`<img src="${safeUrl}" alt="Медиа канала" loading="lazy">`;return `<button type="button" class="rim-cf-media-tile" data-rim-cf-action="open-media" data-media-url="${safeUrl}" data-media-alt="Медиа канала" data-media-type="${video?'video':'image'}">${media}<span>${formatWhen(item.created_at)}</span></button>`}).filter(Boolean).join('')}</div>`:'<div class="rim-cf-empty"><b>Медиа пока нет</b><span>Фотографии и видео из публикаций будут собираться здесь.</span></div>'}`;
     else if (active === 'links') content = `<div class="rim-cf-section-heading"><h3>Ссылки</h3><span>${assets.links?.length||0}</span></div>${assets.links?.length?assets.links.map(link=>`<div class="rim-cf-link-card"><div><b>${escapeHtml(link.url)}</b><small>${formatWhen(link.created_at)}</small></div><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml(link.url)}">Копировать</button><button type="button" data-rim-cf-action="goto-post" data-post-id="${escapeHtml(link.postId)}">Пост</button></div>`).join(''):'<div class="rim-cf-empty"><b>Ссылок пока нет</b><span>Ссылки из публикаций появятся в этом разделе автоматически.</span></div>'}`;
-    else if (active === 'about') content = `${tabHtml}${profileDetailsHtml}`;
+    else if (active === 'about') content = profileDetailsHtml;
     else if (active === 'management') content = manager ? '<div class="rim-cf-management-hint">Инструменты владельца и администраторов канала.</div>' : profileDetailsHtml;
     else if (active === 'stats') {
       const dailyRows = Array.isArray(profileDetails.dailyStats) ? [...profileDetails.dailyStats].sort((a, b) => new Date(a.stat_date || a.date || a.day || a.created_at || 0) - new Date(b.stat_date || b.date || b.day || b.created_at || 0)).slice(-30) : [];
@@ -736,7 +765,7 @@ export class ChannelFeedController {
     else if (active === 'requests') { const rows=state.joinRequests||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Заявки на вступление</h3><span>${state.requestsLoading?'Загрузка…':rows.length}</span></div>${state.requestsError?'<div class="rim-cf-empty">Не удалось загрузить заявки. Проверьте права доступа.</div>':rows.map(row=>{const profile=row.profile||{};return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>'}</div><div class="rim-cf-member-copy"><b>${escapeHtml(profile.display_name||profile.username||'Участник')}</b><small>${escapeHtml(row.message||'Без комментария')} · ${formatWhen(row.created_at)}</small></div><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="approved">Принять</button><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="rejected">Отклонить</button></div>`}).join('')||'<div class="rim-cf-empty"><b>Новых заявок нет</b></div>'}</section>`:profileDetailsHtml; }
     else if (active === 'audit') { const rows=state.adminActionLog||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Журнал действий</h3><span>${state.auditLoading?'Загрузка…':rows.length}</span></div>${state.auditError?'<div class="rim-cf-empty">Не удалось загрузить журнал.</div>':rows.map(row=>{const profile=row.profile||{};return `<article class="rim-cf-audit-row"><div><b>${escapeHtml(profile.display_name||profile.username||'Администратор')}</b><span>${escapeHtml(row.action)}</span></div><small>${escapeHtml(row.target_type||'—')} ${escapeHtml(row.target_id||'')} · ${formatWhen(row.created_at)}</small></article>`}).join('')||'<div class="rim-cf-empty">Действий пока нет.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'scheduled') { const rows=state.scheduledPosts||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Отложенные публикации</h3><span>${rows.length}</span></div><form class="rim-cf-schedule-form"><textarea class="field" name="body" maxlength="10000" rows="3" placeholder="Текст публикации" required></textarea><label class="field-label">Дата и время публикации</label><input class="field" type="datetime-local" name="scheduled_at" required><button class="primary-btn rim-cf-wide-action" type="submit">Запланировать публикацию</button></form>${state.scheduledError?'<div class="rim-cf-empty">Не удалось загрузить расписание.</div>':''}${rows.map(row=>`<div class="rim-cf-scheduled-row"><div><b>${escapeHtml(row.body||'Медиа-публикация')}</b><small>${formatWhen(row.scheduled_at)}</small></div><button type="button" data-rim-cf-action="publish-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Опубликовать сейчас</button><button type="button" data-rim-cf-action="cancel-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Отменить</button></div>`).join('')||'<div class="rim-cf-empty">Отложенных публикаций пока нет.</div>'}</section>`:profileDetailsHtml; }
-    const sectionTabs = active !== 'posts' && active !== 'about' ? tabHtml : '';
+    const sectionTabs = tabHtml;
     const managerPanelMarkup = manager && active === 'management' ? `<div class="rim-cf-admin-panel-host" data-active-tab="${active}">${managerPanel}</div>` : '';
     return `${searchBar}${sectionTabs}${managerPanelMarkup}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div><div class="rim-cf-comments-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rimCfCommentsTitle"><div class="rim-cf-comments-backdrop" data-rim-cf-action="close-comments" aria-hidden="true"></div><section class="rim-cf-comments-window"><header><div><h3 id="rimCfCommentsTitle">Комментарии</h3><p data-rim-cf-comments-post-title></p></div><button type="button" class="rim-cf-comments-close" data-rim-cf-action="close-comments" aria-label="Закрыть">×</button></header><div class="rim-cf-comments-dialog-body" data-rim-cf-comments-body></div></section></div>`;
   }
@@ -816,6 +845,15 @@ export class ChannelFeedController {
         event.preventDefault?.();
         tabs[nextIndex].focus?.();
         tabs[nextIndex].click?.();
+        return;
+      }
+    }
+    if (event.key === 'Escape') {
+      const openMenu = this.boundRoot?.querySelector?.('.rim-cf-post-context:not([hidden])');
+      const openPicker = this.boundRoot?.querySelector?.('.rim-cf-reaction-picker:not([hidden])');
+      if (openMenu || openPicker) {
+        event.preventDefault?.();
+        this.#closePostPopovers();
         return;
       }
     }

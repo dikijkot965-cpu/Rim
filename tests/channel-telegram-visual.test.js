@@ -107,8 +107,8 @@ test('channel composer is compact and section tabs are no longer pinned to the m
 
 test('main channel timeline keeps section navigation and admin shortcuts out of the publication feed', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /active === 'about'\) content = `\$\{tabHtml\}\$\{profileDetailsHtml\}/);
-  assert.match(controller, /active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /active === 'about'\) content = profileDetailsHtml/);
+  assert.match(controller, /const sectionTabs = tabHtml/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /active === 'stats'/);
@@ -131,7 +131,7 @@ test('channel information is not overloaded with duplicate administration shortc
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
-  assert.match(controller, /const sectionTabs = active !== 'posts' && active !== 'about' \? tabHtml : ''/);
+  assert.match(controller, /const sectionTabs = tabHtml/);
 });
 
 test('all supported account themes map to a channel palette and composer stays one line', () => {
@@ -142,4 +142,22 @@ test('all supported account themes map to a channel palette and composer stays o
   assert.match(controller, /rows="1"/);
   assert.match(controller, /rim-cf-composer-row/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
+});
+
+
+test('current channel UI does not show the end-of-feed filler or a second global create control', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(controller, /Вы просмотрели все загруженные публикации/);
+  assert.match(controller, /#closePostPopovers/);
+  assert.match(controller, /closest\?\.\('\.rim-cf-post-context, \.rim-cf-reaction-picker'\)/);
+  assert.match(controller, /event\.key === 'Escape'[\s\S]{0,260}#closePostPopovers/);
+  assert.match(css, /#app\.rim-channel-focus \.rim-create-fab/);
+  assert.match(css, /\.rim-cf-post-context\[hidden\][\s\S]{0,100}display:none!important/);
+});
+
+test('channel composer is in normal scroll flow and cannot cover the post list', () => {
+  const composerBlock = css.slice(css.lastIndexOf('/* Stable in-flow composer:'), css.lastIndexOf('/* Keep channel sections discoverable'));
+  assert.match(composerBlock, /position:sticky!important/);
+  assert.doesNotMatch(composerBlock, /position:fixed!important/);
+  assert.match(composerBlock, /safe-area-inset-bottom/);
 });

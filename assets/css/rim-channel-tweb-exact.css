@@ -1326,14 +1326,15 @@ body[data-theme="new-year"] {
 
 body.rim-cf-comments-open { overflow:hidden!important; }
 
-/* Compact fixed-bottom composer: one-line input, attach/poll/send controls. */
-#rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:104px!important; }
+/* Stable in-flow composer: it must not overlap posts or the mobile safe area. */
+#rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:calc(12px + env(safe-area-inset-bottom))!important; }
 #rimChannelFull .rim-cf-composer {
-  position:fixed!important; left:50%!important; bottom:0!important; transform:translateX(-50%)!important;
-  z-index:10070!important; width:min(calc(100% - 24px),760px)!important; margin:0!important;
-  padding:7px 0 calc(8px + env(safe-area-inset-bottom))!important; border:0!important; border-radius:0!important;
-  background:linear-gradient(180deg,transparent 0,var(--rim-tg-chat-bg) 18px)!important;
-  box-shadow:none!important; pointer-events:none!important;
+  position:sticky!important; left:auto!important; right:auto!important; bottom:0!important; transform:none!important;
+  z-index:40!important; display:block!important; width:min(calc(100% - 24px),760px)!important;
+  margin:12px auto calc(8px + env(safe-area-inset-bottom))!important;
+  padding:7px 8px!important; border:1px solid var(--rim-tg-border)!important; border-radius:14px!important;
+  background:var(--rim-tg-panel)!important; box-shadow:0 3px 14px rgba(0,0,0,.12)!important;
+  pointer-events:auto!important;
 }
 #rimChannelFull .rim-cf-composer-row {
   display:flex!important; align-items:center!important; gap:7px!important; width:100%!important;
@@ -1359,16 +1360,23 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-media-input,
 #rimChannelFull .rim-cf-media-hint { display:none!important; }
 @media(max-width:560px) {
-  #rimChannelFull .rim-cf-composer { width:100%!important; padding-right:8px!important; padding-left:8px!important; }
-  #rimChannelFull .rim-cf-scroll.rim-cf-has-composer { padding-bottom:100px!important; }
+  #rimChannelFull .rim-cf-composer { width:calc(100% - 16px)!important; margin-bottom:calc(8px + env(safe-area-inset-bottom))!important; }
 }
 
-/* Channel navigation belongs to the channel information/section views, not
-   the primary publication timeline. The info icon in the header opens it. */
+/* Keep channel sections discoverable from the main channel screen. */
 #rimChannelFull .rim-cf-tabs {
-  position:relative!important; top:auto!important; margin:0 auto 12px!important;
-  width:min(100%,760px)!important; border-radius:0!important;
+  position:sticky!important; top:0!important; z-index:35!important;
+  display:flex!important; align-items:center!important; gap:4px!important;
+  width:100%!important; max-width:100%!important; margin:0 auto 12px!important;
+  padding:7px max(12px,calc((100% - 760px)/2))!important;
+  overflow-x:auto!important; overscroll-behavior-x:contain!important;
+  border-bottom:1px solid var(--rim-tg-border)!important;
+  border-radius:0!important; background:var(--rim-tg-panel)!important;
+  scrollbar-width:none!important;
 }
+#rimChannelFull .rim-cf-tabs::-webkit-scrollbar { display:none!important; }
+#rimChannelFull .rim-cf-tab { flex:0 0 auto!important; min-height:34px!important; padding:0 12px!important; border:0!important; border-radius:9px!important; color:var(--rim-tg-secondary)!important; background:transparent!important; white-space:nowrap!important; }
+#rimChannelFull .rim-cf-tab.active { color:var(--rim-tg-blue)!important; background:var(--rim-tg-chip)!important; font-weight:650!important; }
 #rimChannelFull .rim-cf-tab-content { width:min(100%,760px)!important; }
 #rimChannelFull .rim-cf-admin-panel-host,
 #rimChannelFull .rim-cf-admin-panel {
@@ -1410,3 +1418,12 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-post-admin-actions { margin-left:auto!important; }
 #rimChannelFull .rim-cf-reaction-more { display:grid!important; place-items:center!important; font-size:0!important; }
 #rimChannelFull .rim-cf-reaction-more svg { width:13px!important; height:13px!important; }
+
+
+/* Regression guards: one active popover per post, correct visibility semantics. */
+#rimChannelFull .rim-cf-post-context[hidden],
+#rimChannelFull .rim-cf-reaction-picker[hidden] { display:none!important; }
+#app.rim-channel-focus .rim-create-fab,
+#app.rim-channel-focus .rim-create-handle { display:none!important; visibility:hidden!important; pointer-events:none!important; }
+
+#rimChannelFull .rim-cf-tab-content { min-width:0!important; }
