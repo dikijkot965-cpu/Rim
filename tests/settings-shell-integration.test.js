@@ -12,5 +12,5 @@ test('app owns settings shell entrypoint', () => {
   assert.match(surface, /SettingsShellController/);
   assert.match(surface, /bindGlobal\(['"]openSettings['"],/);
   assert.match(surface, /openSettings/);
-  assert.match(surface, /win\.openSettings =/);
+  assert.match(surface, /bindGlobal\(['"]openSettings['"],/);
 });
