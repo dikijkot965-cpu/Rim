@@ -44,6 +44,7 @@ export type MessageCommandResult<T> = Result<T, Error>;
 export type MessageCommandRuntimeValue = any;
 export interface MessageCommandRepositoryPort {
   insert(payload: Record<string, unknown>): Promise<MessageCommandResult<MessageCommandMessage>>;
+  getByClientMessageId?(clientMessageId: string, senderId: string, conversationId: string): Promise<MessageCommandResult<MessageCommandMessage | null>>;
   update(messageId: unknown, userId: unknown, body: string, conversationId: unknown): Promise<MessageCommandResult<unknown>>;
   remove(messageId: unknown, userId: unknown, conversationId: unknown): Promise<MessageCommandResult<unknown>>;
   react(payload: Record<string, unknown>): Promise<MessageCommandResult<unknown>>;
@@ -784,6 +785,28 @@ export class MessageCommandService {
         ...(topicId ? { topic_id: topicId } : {})
       });
       if (!result.ok) {
+        const sendError = result.error as Error & { code?: string; cause?: { code?: string } };
+        const ambiguousTimeout = sendError?.code === 'TIMEOUT' || sendError?.cause?.code === 'TIMEOUT';
+        if (ambiguousTimeout) {
+          if (typeof this.repository.getByClientMessageId !== 'function') {
+            return Err(new Error('Сервер не подтвердил результат отправки из-за тайм-аута. Загруженный файл сохранён; повторная отправка с тем же client_message_id безопасна после восстановления соединения.', { cause: result.error }));
+          }
+          const lookup = await this.repository.getByClientMessageId(clientMessageId, userId, conversationId);
+          if (!lookup.ok) {
+            return Err(new Error('Результат отправки пока неизвестен. Файл сохранён, чтобы не потерять уже принятое сообщение. Повторите проверку соединения.', { cause: lookup.error }));
+          }
+          if (lookup.value) {
+            if (String(lookup.value.image_path || '') !== pending.path) {
+              return Err(new Error('Сервер принял client_message_id, но путь вложения не совпадает. Файл сохранён для безопасного восстановления.'));
+            }
+            this.pendingImageUploads.delete(file);
+            try { void this.notifyPush?.(lookup.value); } catch { /* best effort */ }
+            this.clearReplyIfUnchanged(conversation.id, replyToMessageId);
+            await this.refreshIfCurrent(conversation.id, lookup.value);
+            return Ok(lookup.value);
+          }
+          // An authoritative read found no accepted row, so normal cleanup is now safe.
+        }
         try {
           const cleanup = await this.storage.from('chat-files').remove([pending.path]);
           if (cleanup.error) {
