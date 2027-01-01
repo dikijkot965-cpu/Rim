@@ -250,6 +250,8 @@
       "tests/financial-recipient-resolver.test.js",
       "tests/group-directory.test.js",
       "tests/global-lease.test.js",
+      "tests/conversation-open-surface.test.js",
+      "tests/message-timeline-surface-lifecycle.test.js",
       "tests/imperial-features-controller.test.js",
       "tests/navigation-section-controller.test.js",
       "tests/load-target-guard.test.js",
