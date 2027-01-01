@@ -1,4 +1,5 @@
 import { escapeHtml as esc } from "../core/html.js";
+import { bindOwnedGlobal } from "../core/global-lease.js";
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -21,6 +22,10 @@ class ImperialFeaturesController {
   showModal;
   notify;
   handleCloseAction;
+  handleBulletinAction;
+  modalRoot = null;
+  bulletinRoot = null;
+  globalCleanups = [];
   constructor({
     client,
     getUser,
@@ -39,10 +44,25 @@ class ImperialFeaturesController {
       const target = event.target;
       if (target?.closest?.("[data-rim-imperial-close]")) this.window?.closeModal?.();
     };
+    this.handleBulletinAction = (event) => {
+      const target = event.target;
+      const button = target?.closest?.("[data-rim-bulletin]");
+      if (!button) return;
+      const action = button.dataset.rimBulletin;
+      const id = button.dataset.id || "";
+      if (action === "create") void this.createBulletin();
+      else if (action === "approve") void this.moderateBulletin(id, "approved");
+      else if (action === "reject") void this.moderateBulletin(id, "rejected");
+      else if (action === "delete") void this.deleteBulletin(id);
+    };
   }
   #show(html) {
     this.showModal(html);
-    const root = this.window?.document?.getElementById?.("modalRoot");
+    const root = this.window?.document?.getElementById?.("modalRoot") || null;
+    if (this.modalRoot && this.modalRoot !== root) {
+      this.modalRoot.removeEventListener("click", this.handleCloseAction);
+    }
+    this.modalRoot = root;
     root?.addEventListener?.("click", this.handleCloseAction);
   }
   #user() {
@@ -81,20 +101,12 @@ class ImperialFeaturesController {
     this.#bindBulletin();
   }
   #bindBulletin() {
-    const root = this.window?.document?.getElementById?.("modalRoot");
-    if (!root || root.dataset.rimBulletinBound) return;
+    const root = this.window?.document?.getElementById?.("modalRoot") || null;
+    if (!root || this.bulletinRoot === root) return;
+    this.bulletinRoot?.removeEventListener("click", this.handleBulletinAction);
+    this.bulletinRoot = root;
     root.dataset.rimBulletinBound = "1";
-    root.addEventListener("click", async (event) => {
-      const target = event.target;
-      const button = target?.closest("[data-rim-bulletin]");
-      if (!button) return;
-      const action = button.dataset.rimBulletin;
-      const id = button.dataset.id || "";
-      if (action === "create") return this.createBulletin();
-      if (action === "approve") return this.moderateBulletin(id, "approved");
-      if (action === "reject") return this.moderateBulletin(id, "rejected");
-      if (action === "delete") return this.deleteBulletin(id);
-    });
+    root.addEventListener("click", this.handleBulletinAction);
   }
   async createBulletin() {
     const user = this.#user();
@@ -197,17 +209,30 @@ class ImperialFeaturesController {
   bindGlobals() {
     const win = this.window;
     if (!win) return false;
-    win.openBulletinBoard = () => this.openBulletinBoard();
-    win.openNotifications = () => this.openNotifications();
-    win.openAchievements = () => this.openAchievements();
-    win.openMemberCard = () => this.openMemberCard();
-    win.openNotificationSettings = () => this.openNotificationSettings();
-    win.rimOpenBlocks = () => {
+    if (this.globalCleanups.length > 0) return true;
+    const target = win;
+    this.globalCleanups.push(bindOwnedGlobal(target, "openBulletinBoard", () => this.openBulletinBoard()));
+    this.globalCleanups.push(bindOwnedGlobal(target, "openNotifications", () => this.openNotifications()));
+    this.globalCleanups.push(bindOwnedGlobal(target, "openAchievements", () => this.openAchievements()));
+    this.globalCleanups.push(bindOwnedGlobal(target, "openMemberCard", () => this.openMemberCard()));
+    this.globalCleanups.push(bindOwnedGlobal(target, "openNotificationSettings", () => this.openNotificationSettings()));
+    this.globalCleanups.push(bindOwnedGlobal(target, "rimOpenBlocks", () => {
       this.#show(`<h2 class="modal-title">\u{1F6AB} \u0427\u0451\u0440\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A</h2>
         <p class="muted">\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u043A\u0430\u043C\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u0439.</p>
         <button class="primary-btn" style="width:100%;margin-top:12px" type="button" data-rim-imperial-close="1">\u0417\u0430\u043A\u0440\u044B\u0442\u044C</button>`);
-    };
+    }));
     return true;
+  }
+  dispose() {
+    for (const cleanup of this.globalCleanups.reverse()) cleanup();
+    this.globalCleanups.length = 0;
+    this.modalRoot?.removeEventListener("click", this.handleCloseAction);
+    this.modalRoot = null;
+    this.bulletinRoot?.removeEventListener("click", this.handleBulletinAction);
+    if (this.bulletinRoot?.dataset.rimBulletinBound === "1") {
+      delete this.bulletinRoot.dataset.rimBulletinBound;
+    }
+    this.bulletinRoot = null;
   }
 }
 export {
