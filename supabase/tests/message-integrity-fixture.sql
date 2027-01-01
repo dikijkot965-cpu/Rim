@@ -79,12 +79,12 @@ CREATE TABLE public.conversation_members (
 );
 CREATE OR REPLACE FUNCTION public.app_is_conversation_member(p_conversation_id uuid)
 RETURNS boolean LANGUAGE sql STABLE
-AS $
+AS $app_is_conversation_member$
   SELECT EXISTS (
     SELECT 1 FROM public.conversation_members
     WHERE conversation_id = p_conversation_id AND user_id = auth.uid()
   )
-$;
+$app_is_conversation_member$;
 GRANT EXECUTE ON FUNCTION public.app_is_conversation_member(uuid) TO authenticated;
 
 CREATE TABLE public.channels (
