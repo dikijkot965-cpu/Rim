@@ -19,8 +19,7 @@ import {
 } from '../application/group-settings-controller.ts';
 import {
   GroupDirectoryController,
-  type GroupDirectoryRepositoryPort,
-  type GroupDirectoryLogger
+  type GroupDirectoryRepositoryPort
 } from '../application/group-directory-controller.ts';
 import {
   ZladenGroupConsoleController,
