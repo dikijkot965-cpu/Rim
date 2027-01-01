@@ -29,8 +29,8 @@ test('bootstrap music and chat-info are ownership stubs', () => {
 
 test('features surface owns music routes', () => {
   const surface = readFileSync(join(root, 'src/composition/features-surface.js'), 'utf8');
-  assert.match(surface, /bindRoute\(['"]loadMusic['"],\s*loadMusic\)/);
+  assert.match(surface, /bindRoute\(['"]uploadMusic['"],\s*uploadMusic\)/);
   assert.doesNotMatch(surface, /__RIM_MUSIC_OWNED/);
   assert.match(surface, /bindRoute\(['"]loadMusic['"],\s*loadMusic\)/);
-  assert.match(surface, /bindRoute\(['"]loadMusic['"],\s*loadMusic\)/);
+  assert.match(surface, /bindRoute\(['"]uploadMusic['"],\s*uploadMusic\)/);
 });
