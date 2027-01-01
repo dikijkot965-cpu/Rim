@@ -54,20 +54,21 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-function fromBase64Url(value: unknown, length: number, label: string): Uint8Array {
+function fromBase64Url(value: unknown, length: number, label: string): Uint8Array<ArrayBuffer> {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) {
     throw new TypeError(`${label} is malformed.`);
   }
   const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
   const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
-  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   if (bytes.length !== length || toBase64Url(bytes) !== value) {
     throw new TypeError(`${label} has an invalid or non-canonical length.`);
   }
   return bytes;
 }
 
-function copyMediaBytes(inputBytes: E2EMediaByteInput, maxBytes: number): Uint8Array {
+function copyMediaBytes(inputBytes: E2EMediaByteInput, maxBytes: number): Uint8Array<ArrayBuffer> {
   if (inputBytes instanceof ArrayBuffer) {
     if (inputBytes.byteLength > maxBytes) {
       throw new RangeError('E2E media is empty or exceeds the encrypted upload limit.');
@@ -79,7 +80,9 @@ function copyMediaBytes(inputBytes: E2EMediaByteInput, maxBytes: number): Uint8A
   if (!Number.isSafeInteger(length) || length < 0 || length > maxBytes) {
     throw new RangeError('E2E media is empty or exceeds the encrypted upload limit.');
   }
-  return Uint8Array.from(source);
+  const bytes = new Uint8Array(new ArrayBuffer(length));
+  for (let index = 0; index < length; index += 1) bytes[index] = source[index] ?? 0;
+  return bytes;
 }
 
 function validateContext(context: Partial<E2EMediaContext> | null | undefined): E2EMediaContext {
@@ -107,7 +110,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function makeAad(context: E2EMediaContext, metadata: MediaMetadata): Uint8Array {
+function makeAad(context: E2EMediaContext, metadata: MediaMetadata): Uint8Array<ArrayBuffer> {
   return encoder.encode(JSON.stringify({
     domain: DOMAIN,
     userId: context.userId,
@@ -119,7 +122,7 @@ function makeAad(context: E2EMediaContext, metadata: MediaMetadata): Uint8Array 
   }));
 }
 
-async function digest(bytes: Uint8Array, cryptoRef: Crypto): Promise<string> {
+async function digest(bytes: Uint8Array<ArrayBuffer>, cryptoRef: Crypto): Promise<string> {
   return toBase64Url(new Uint8Array(await cryptoRef.subtle.digest('SHA-256', bytes)));
 }
 
@@ -154,7 +157,7 @@ export async function encryptE2EMedia(
     throw new RangeError('E2E media is empty or exceeds the encrypted upload limit.');
   }
 
-  const keyBytes = new Uint8Array(32);
+  const keyBytes = new Uint8Array(new ArrayBuffer(32));
   try {
     cryptoRef.getRandomValues(keyBytes);
     const iv = cryptoRef.getRandomValues(new Uint8Array(12));
@@ -210,8 +213,8 @@ export async function decryptE2EMedia(
   }
 
   const keyBytes = fromBase64Url(descriptor.key, 32, 'E2E media content key');
-  let digestValue: Uint8Array | undefined;
-  let plaintext: Uint8Array | undefined;
+  let digestValue: Uint8Array<ArrayBuffer> | undefined;
+  let plaintext: Uint8Array<ArrayBuffer> | undefined;
   try {
     const iv = fromBase64Url(descriptor.iv, 12, 'E2E media nonce');
     if (typeof descriptor.sha256 !== 'string') {
