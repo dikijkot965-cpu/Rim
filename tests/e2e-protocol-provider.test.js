@@ -14,6 +14,7 @@ test('default provider maps the stable RIM profile to the pinned SDK policy', as
   const primaryStore = { close() {} };
   const sdk = {
     async createSignalProtocolClient(config) {
+      assert.equal(this, sdk, 'provider preserves the SDK factory receiver');
       clientConfig = config;
       return {
         send() {}, syncToServer() {}, startRelaySubscription() {},
@@ -97,6 +98,10 @@ test('provider validates the relay adapter surface before handing it to the prot
   const relay = Object.fromEntries(names.map(name => [name, () => {}]));
   relay.relayConnectionState = { state: 'stopped', since: 0 };
   assert.deepEqual(inspectE2EProtocolRelayAdapter(relay), { valid: true, missing: [] });
+  assert.deepEqual(
+    inspectE2EProtocolRelayAdapter({ ...relay, relayConnectionState: { state: 42, since: 0 } }),
+    { valid: false, missing: ['relayConnectionState'] }
+  );
 });
 
 test('provider does not create an SDK group-state store for incompatible storage', async () => {
