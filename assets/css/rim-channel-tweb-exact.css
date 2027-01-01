@@ -1363,13 +1363,13 @@ body.rim-cf-comments-open { overflow:hidden!important; }
   #rimChannelFull .rim-cf-composer { width:calc(100% - 16px)!important; margin-bottom:calc(8px + env(safe-area-inset-bottom))!important; }
 }
 
-/* Keep channel sections discoverable from the main channel screen. */
+/* Channel navigation belongs to the information/section views, not the
+   primary publication timeline. The header info action opens these sections. */
 #rimChannelFull .rim-cf-tabs {
-  position:sticky!important; top:0!important; z-index:35!important;
+  position:relative!important; top:auto!important; z-index:8!important;
   display:flex!important; align-items:center!important; gap:4px!important;
-  width:100%!important; max-width:100%!important; margin:0 auto 12px!important;
-  padding:7px max(12px,calc((100% - 760px)/2))!important;
-  overflow-x:auto!important; overscroll-behavior-x:contain!important;
+  width:min(100%,760px)!important; max-width:100%!important; margin:0 auto 12px!important;
+  padding:7px 12px!important; overflow-x:auto!important; overscroll-behavior-x:contain!important;
   border-bottom:1px solid var(--rim-tg-border)!important;
   border-radius:0!important; background:var(--rim-tg-panel)!important;
   scrollbar-width:none!important;
