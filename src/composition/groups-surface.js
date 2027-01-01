@@ -126,19 +126,29 @@ function bindGroupsSurface({
 }) {
   const win = windowRef;
   const doc = documentRef;
+  const safeNotify = (...args) => {
+    try {
+      notify?.(...args);
+    } catch (error) {
+      try {
+        logger?.warn?.("group.notify.failed", { message: errorMessage(error) });
+      } catch {
+      }
+    }
+  };
   const cleanups = [];
   let disposed = false;
   const route = (key, handler) => {
     cleanups.push(installRoute(win, key, handler));
   };
-  const report = (result) => reportGroupCommand(result, { notify, logger });
+  const report = (result) => reportGroupCommand(result, { notify: safeNotify, logger });
   const groupSettings = new GroupSettingsController({
     repository: container.get("groupRepository"),
     getUser,
     documentRef: doc,
     windowRef: win,
     logger,
-    notify
+    notify: safeNotify
   });
   container.value("groupSettings", groupSettings);
   cleanups.push(installFlag(win, "__RIM_GROUP_SETTINGS_OWNED"));
@@ -147,7 +157,7 @@ function bindGroupsSurface({
     client,
     getUser,
     zladenService: container.get("zladenBot"),
-    notify,
+    notify: safeNotify,
     documentRef: doc,
     windowRef: win,
     logger
@@ -158,7 +168,7 @@ function bindGroupsSurface({
     client: client ?? void 0,
     getUser,
     getConversations,
-    notify,
+    notify: safeNotify,
     closeModal: () => {
       win.closeModal?.();
     },
@@ -183,7 +193,7 @@ function bindGroupsSurface({
     repository: container.get("groupDirectoryRepository"),
     groupCommands,
     getUser,
-    notify,
+    notify: safeNotify,
     documentRef: doc,
     windowRef: win,
     logger
@@ -192,7 +202,7 @@ function bindGroupsSurface({
   route("rimOpenGroupDirectory", () => groupDirectory.open());
   route("rimJoinPublicGroup", async (id) => {
     const result = report(await groupCommands.joinPublic(id));
-    if (result?.ok) notify?.("\u0412\u044B \u0432\u0441\u0442\u0443\u043F\u0438\u043B\u0438 \u0432 \u0433\u0440\u0443\u043F\u043F\u0443.");
+    if (result?.ok) safeNotify("\u0412\u044B \u0432\u0441\u0442\u0443\u043F\u0438\u043B\u0438 \u0432 \u0433\u0440\u0443\u043F\u043F\u0443.");
     return result;
   });
   route("rimSaveGroupSettings", async (id) => {
@@ -201,28 +211,28 @@ function bindGroupsSurface({
       description: doc.getElementById("rimGroupDesc")?.value || "",
       isPrivate: doc.getElementById("rimGroupPrivate")?.checked !== false
     }));
-    if (result?.ok) notify?.("\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0433\u0440\u0443\u043F\u043F\u044B \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B.");
+    if (result?.ok) safeNotify("\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0433\u0440\u0443\u043F\u043F\u044B \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B.");
     return result;
   });
   route("rimGroupAddMember", async (id, username = null) => {
     const input = doc.getElementById("rimGroupAddUsername")?.value;
     const result = report(await groupCommands.addMember(id, username ?? input));
-    if (result?.ok) notify?.("\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D.");
+    if (result?.ok) safeNotify("\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D.");
     return result;
   });
   route("rimGroupAddZladen", async (id) => {
     const zladen = container.get("zladenBot");
     if (typeof zladen?.getPublicProfile !== "function") {
-      notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0417\u043B\u044B\u0434\u0438.");
+      safeNotify("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0417\u043B\u044B\u0434\u0438.");
       return null;
     }
     const profile = await zladen.getPublicProfile();
     if (!profile?.ok || !profile.value?.username) {
-      notify?.(profile?.error?.message || "\u041F\u0440\u043E\u0444\u0438\u043B\u044C \u0417\u043B\u044B\u0434\u0438 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D.");
+      safeNotify(profile?.error?.message || "\u041F\u0440\u043E\u0444\u0438\u043B\u044C \u0417\u043B\u044B\u0434\u0438 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D.");
       return profile;
     }
     const result = report(await groupCommands.addMember(id, profile.value.username));
-    if (result?.ok) notify?.("\u0417\u043B\u044B\u0434\u044F \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D \u0432 \u0433\u0440\u0443\u043F\u043F\u0443. \u041E\u043D \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u0438\u0442\u0441\u044F \u043F\u0435\u0440\u0432\u044B\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C.");
+    if (result?.ok) safeNotify("\u0417\u043B\u044B\u0434\u044F \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D \u0432 \u0433\u0440\u0443\u043F\u043F\u0443. \u041E\u043D \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u0438\u0442\u0441\u044F \u043F\u0435\u0440\u0432\u044B\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C.");
     return result;
   });
   route("rimGroupRemoveMember", async (id, userId) => report(await groupCommands.removeMember(id, userId)));
@@ -244,7 +254,7 @@ function bindGroupsSurface({
         await win.navigator?.clipboard?.writeText(code);
       } catch {
       }
-      notify?.("\u041A\u043E\u0434 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F \u0441\u043E\u0437\u0434\u0430\u043D: " + code);
+      safeNotify("\u041A\u043E\u0434 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F \u0441\u043E\u0437\u0434\u0430\u043D: " + code);
     }
     return result;
   });
@@ -252,9 +262,9 @@ function bindGroupsSurface({
     try {
       if (!win.navigator?.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await win.navigator.clipboard.writeText(String(code));
-      notify?.("\u041A\u043E\u0434 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.");
+      safeNotify("\u041A\u043E\u0434 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.");
     } catch {
-      notify?.("\u041A\u043E\u0434: " + String(code));
+      safeNotify("\u041A\u043E\u0434: " + String(code));
     }
   });
   route("rimGroupRevokeInvite", async (id) => report(await groupCommands.revokeInvite(id)));
@@ -264,7 +274,7 @@ function bindGroupsSurface({
     const result = report(await groupCommands.transferOwner(id, username));
     const value = result?.value;
     if (result?.ok && !(value && typeof value === "object" && "cancelled" in value && value.cancelled)) {
-      notify?.("\u0412\u043B\u0430\u0434\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u043D\u043E.");
+      safeNotify("\u0412\u043B\u0430\u0434\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u043D\u043E.");
     }
     return result;
   });
@@ -273,7 +283,7 @@ function bindGroupsSurface({
     if (code == null) return;
     const result = report(await groupCommands.joinByInvite(code));
     if (result?.ok && !(result.value && typeof result.value === "object" && "cancelled" in result.value && result.value.cancelled)) {
-      notify?.("\u0412\u044B \u0432\u0441\u0442\u0443\u043F\u0438\u043B\u0438 \u0432 \u0433\u0440\u0443\u043F\u043F\u0443.");
+      safeNotify("\u0412\u044B \u0432\u0441\u0442\u0443\u043F\u0438\u043B\u0438 \u0432 \u0433\u0440\u0443\u043F\u043F\u0443.");
     }
     return result;
   });

@@ -244,6 +244,13 @@ export function bindGroupsSurface({
 }: BindGroupsSurfaceOptions) {
   const win = windowRef;
   const doc = documentRef;
+  const safeNotify: NonNullable<GroupCommandServiceOptions['notify']> = (...args: unknown[]): void => {
+    try { notify?.(...args); }
+    catch (error) {
+      try { logger?.warn?.('group.notify.failed', { message: errorMessage(error) }); }
+      catch { /* notification and diagnostics must not break committed commands */ }
+    }
+  };
   const cleanups: Array<() => void> = [];
   let disposed = false;
   const route = (key: RouteKey, handler: RouteHandler): void => {
@@ -251,7 +258,7 @@ export function bindGroupsSurface({
   };
   const report = <T extends { readonly ok?: boolean; readonly error?: unknown }>(
     result: T | null | undefined
-  ) => reportGroupCommand(result, { notify, logger });
+  ) => reportGroupCommand(result, { notify: safeNotify, logger });
 
   const groupSettings = new GroupSettingsController({
     repository: container.get('groupRepository') as GroupSettingsRepository,
@@ -259,7 +266,7 @@ export function bindGroupsSurface({
     documentRef: doc,
     windowRef: win as unknown as GroupSettingsWindow,
     logger,
-    notify
+    notify: safeNotify
   });
   container.value('groupSettings', groupSettings);
   cleanups.push(installFlag(win, '__RIM_GROUP_SETTINGS_OWNED'));
@@ -269,7 +276,7 @@ export function bindGroupsSurface({
     client: client as unknown as ZladenConsoleClient,
     getUser: getUser as (() => ZladenConsoleUser | null | undefined) | undefined,
     zladenService: container.get('zladenBot') as { getPublicProfile?: () => Promise<{ ok?: boolean; value?: { username?: string | null } | null; error?: { message?: string } }> } | null,
-    notify,
+    notify: safeNotify,
     documentRef: doc,
     windowRef: win as unknown as ZladenConsoleWindow,
     logger
@@ -281,7 +288,7 @@ export function bindGroupsSurface({
     client: client ?? undefined,
     getUser,
     getConversations,
-    notify,
+    notify: safeNotify,
     closeModal: () => { win.closeModal?.(); },
     afterCreate: async id => {
       await win.loadConversations?.();
@@ -299,7 +306,7 @@ export function bindGroupsSurface({
     repository: container.get('groupDirectoryRepository') as GroupDirectoryRepositoryPort,
     groupCommands: groupCommands as unknown as GroupDirectoryCommandsPort,
     getUser,
-    notify,
+    notify: safeNotify,
     documentRef: doc,
     windowRef: win,
     logger: logger as unknown as GroupDirectoryLogger | null
@@ -309,7 +316,7 @@ export function bindGroupsSurface({
 
   route('rimJoinPublicGroup', async id => {
     const result = report(await groupCommands.joinPublic(id));
-    if (result?.ok) notify?.('Вы вступили в группу.');
+    if (result?.ok) safeNotify('Вы вступили в группу.');
     return result;
   });
 
@@ -319,14 +326,14 @@ export function bindGroupsSurface({
       description: (doc.getElementById('rimGroupDesc') as HTMLInputElement | null)?.value || '',
       isPrivate: (doc.getElementById('rimGroupPrivate') as HTMLInputElement | null)?.checked !== false
     }));
-    if (result?.ok) notify?.('Настройки группы сохранены.');
+    if (result?.ok) safeNotify('Настройки группы сохранены.');
     return result;
   });
 
   route('rimGroupAddMember', async (id, username = null) => {
     const input = (doc.getElementById('rimGroupAddUsername') as HTMLInputElement | null)?.value;
     const result = report(await groupCommands.addMember(id, username ?? input));
-    if (result?.ok) notify?.('Участник добавлен.');
+    if (result?.ok) safeNotify('Участник добавлен.');
     return result;
   });
 
@@ -335,16 +342,16 @@ export function bindGroupsSurface({
       getPublicProfile?: () => Promise<{ ok?: boolean; value?: { username?: string | null } | null; error?: { message?: string } }>;
     } | null;
     if (typeof zladen?.getPublicProfile !== 'function') {
-      notify?.('Не удалось получить профиль Злыди.');
+      safeNotify('Не удалось получить профиль Злыди.');
       return null;
     }
     const profile = await zladen.getPublicProfile();
     if (!profile?.ok || !profile.value?.username) {
-      notify?.(profile?.error?.message || 'Профиль Злыди пока недоступен.');
+      safeNotify(profile?.error?.message || 'Профиль Злыди пока недоступен.');
       return profile;
     }
     const result = report(await groupCommands.addMember(id, profile.value.username));
-    if (result?.ok) notify?.('Злыдя добавлен в группу. Он представится первым сообщением.');
+    if (result?.ok) safeNotify('Злыдя добавлен в группу. Он представится первым сообщением.');
     return result;
   });
 
@@ -365,7 +372,7 @@ export function bindGroupsSurface({
     if (result?.ok && value != null) {
       const code = String(value);
       try { await win.navigator?.clipboard?.writeText(code); } catch { /* clipboard is optional */ }
-      notify?.('Код приглашения создан: ' + code);
+      safeNotify('Код приглашения создан: ' + code);
     }
     return result;
   });
@@ -374,9 +381,9 @@ export function bindGroupsSurface({
     try {
       if (!win.navigator?.clipboard?.writeText) throw new Error('Clipboard unavailable');
       await win.navigator.clipboard.writeText(String(code));
-      notify?.('Код приглашения скопирован.');
+      safeNotify('Код приглашения скопирован.');
     } catch {
-      notify?.('Код: ' + String(code));
+      safeNotify('Код: ' + String(code));
     }
   });
 
@@ -387,7 +394,7 @@ export function bindGroupsSurface({
     const result = report(await groupCommands.transferOwner(id, username));
     const value = (result as typeof result & { value?: unknown } | null)?.value;
     if (result?.ok && !(value && typeof value === 'object' && 'cancelled' in value && value.cancelled)) {
-      notify?.('Владение передано.');
+      safeNotify('Владение передано.');
     }
     return result;
   });
@@ -397,7 +404,7 @@ export function bindGroupsSurface({
     if (code == null) return;
     const result = report(await groupCommands.joinByInvite(code));
     if (result?.ok && !(result.value && typeof result.value === 'object' && 'cancelled' in result.value && result.value.cancelled)) {
-      notify?.('Вы вступили в группу.');
+      safeNotify('Вы вступили в группу.');
     }
     return result;
   });

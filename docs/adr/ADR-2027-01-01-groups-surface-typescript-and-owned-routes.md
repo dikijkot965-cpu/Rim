@@ -26,6 +26,8 @@ Model optional DOM form values accurately in the existing group command service 
 
 ## Consequences
 
+- Notification adapters are treated as non-critical UI effects: thrown notification or diagnostic errors cannot replace the original group command result. The guarded adapter is shared by the group settings, Zladen console, group command and directory composition dependencies.
+
 - Group composition dependencies, route names, logger, lifecycle, user and client ports are checked by TypeScript.
 - Re-disposal is safe.
 - Previous route owners are restored on disposal.
@@ -39,6 +41,8 @@ Model optional DOM form values accurately in the existing group command service 
 No database schema, RLS policy, RPC definition, message format, E2E cryptographic behavior, storage path or production deployment configuration is changed. Existing runtime entrypoint paths and browser-global route names are retained.
 
 ## Verification
+
+- `tests/groups-surface-lifecycle.test.js` verifies successful and failed public-group joins remain authoritative when the notification adapter throws.
 
 - TypeScript strict compiler.
 - Generated TypeScript-to-JavaScript parity check.
