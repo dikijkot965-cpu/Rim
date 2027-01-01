@@ -78,13 +78,15 @@ CREATE TABLE public.conversation_members (
   PRIMARY KEY (conversation_id, user_id)
 );
 CREATE OR REPLACE FUNCTION public.app_is_conversation_member(p_conversation_id uuid)
-RETURNS boolean LANGUAGE sql STABLE
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public, auth
 AS $app_is_conversation_member$
   SELECT EXISTS (
     SELECT 1 FROM public.conversation_members
     WHERE conversation_id = p_conversation_id AND user_id = auth.uid()
   )
 $app_is_conversation_member$;
+REVOKE ALL ON FUNCTION public.app_is_conversation_member(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.app_is_conversation_member(uuid) TO authenticated;
 
 CREATE TABLE public.channels (
