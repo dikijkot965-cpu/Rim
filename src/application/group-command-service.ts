@@ -278,7 +278,7 @@ export class GroupCommandService {
     });
   }
 
-  async addMember(conversationId: string, username: string): Promise<Result<boolean>> {
+  async addMember(conversationId: string, username: string | null | undefined): Promise<Result<boolean>> {
     const user = this.#requireUser();
     if (!user.ok) return user;
     const name = String(username ?? '').trim();
@@ -344,7 +344,7 @@ export class GroupCommandService {
     });
   }
 
-  async uploadAvatar(conversationId: string, file: File): Promise<Result<unknown>> {
+  async uploadAvatar(conversationId: string, file: File | null | undefined): Promise<Result<unknown>> {
     const user = this.#requireUser();
     if (!user.ok) return user;
     if (!conversationId || !file) return Err(new Error('Нет файла или группы.'));

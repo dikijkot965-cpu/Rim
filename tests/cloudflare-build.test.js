@@ -52,7 +52,28 @@ test('Cloudflare build emits only public RIM client assets', () => {
     }
   };
   walk(dist);
-  assert.ok(publicFiles.length > 100, 'expected the full modular client to be included');
+  // The static source tree intentionally excludes every JS compatibility output
+  // whose TypeScript source is bundled into the application. Compare the remaining
+  // JavaScript-only modules with the source tree instead of relying on a brittle
+  // total file-count threshold that changes as modules migrate to TypeScript.
+  const expectedSourceModules = [];
+  const walkExpectedSourceModules = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkExpectedSourceModules(file);
+      else if (entry.isFile() && entry.name.endsWith('.js') &&
+        !fs.existsSync(file.slice(0, -3) + '.ts')) {
+        expectedSourceModules.push(path.relative(root, file).split(path.sep).join('/'));
+      }
+    }
+  };
+  walkExpectedSourceModules(path.join(root, 'src'));
+  const deployedSourceModules = publicFiles
+    .map(file => path.relative(dist, file).split(path.sep).join('/'))
+    .filter(file => file.startsWith('src/') && file.endsWith('.js'))
+    .sort();
+  assert.deepEqual(deployedSourceModules, expectedSourceModules.sort(),
+    'the deployment must retain every JavaScript-only source module and omit generated TS compatibility shims');
   assert.equal(publicFiles.some(file => file.endsWith('.ts')), false, 'TypeScript server functions must not leak into the static bundle');
   for (const privateEntry of ['supabase', 'tests', 'docs', 'scripts', 'package.json', 'wrangler.jsonc']) {
     assert.equal(fs.existsSync(path.join(pages, privateEntry)), false, `${privateEntry} must not exist in the Pages upload root`);
@@ -60,7 +81,12 @@ test('Cloudflare build emits only public RIM client assets', () => {
   const pagesFiles = [];
   const walkPages = dir => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) walkPages(file); else pagesFiles.push(file); } };
   walkPages(pages);
-  assert.ok(pagesFiles.length > 100);
+  const deployedPagesSourceModules = pagesFiles
+    .map(file => path.relative(pages, file).split(path.sep).join('/'))
+    .filter(file => file.startsWith('src/') && file.endsWith('.js'))
+    .sort();
+  assert.deepEqual(deployedPagesSourceModules, expectedSourceModules.sort(),
+    'the Pages upload root must retain every JavaScript-only source module and omit generated TS compatibility shims');
   assert.equal(pagesFiles.some(file => /\.(?:ts|tsx|jsonc?)$/i.test(file) && !file.endsWith('manifest.json')), false, 'Pages upload root must contain no TypeScript or Wrangler config');
 });
 

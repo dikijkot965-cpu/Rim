@@ -183,6 +183,7 @@ const modules = [
   ['src/composition/conversation-session-surface.ts', 'src/composition/conversation-session-surface.js'],
   ['src/composition/chat-runtime-surface.ts', 'src/composition/chat-runtime-surface.js'],
   ['src/composition/channels-surface.ts', 'src/composition/channels-surface.js'],
+  ['src/composition/groups-surface.ts', 'src/composition/groups-surface.js'],
   ['src/composition/features-surface.ts', 'src/composition/features-surface.js']
 ];
 

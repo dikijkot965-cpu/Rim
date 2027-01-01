@@ -4,14 +4,17 @@
 - Preserved the compact single-line channel composer and the existing Telegram-style card, reaction and media layout.
 - The current channel feed controller already closes post menus and reaction pickers with Escape; the full project regression suite now checks that contract against the current mainline controller.
 
-## Feature composition boundary TypeScript ownership — 2027-01-01
+## TypeScript composition boundaries and group route lifecycle — 2027-01-01
 
 - Added `src/composition/features-surface.ts` as the authoritative typed composition boundary for Favorites, Lite Writer and local music.
+- Added `src/composition/groups-surface.ts` as the typed composition boundary for group settings, group commands, public group discovery and the Zladen group console. Browser globals remain compatibility adapters.
 - Typed user/message identity, browser routes, logger, lifecycle and conversation-list activity ports while preserving existing JavaScript ESM imports and browser-global names.
-- Teardown now restores only routes still owned by this composition instance, preserving handlers installed later by another owner.
+- Feature and group composition teardown now restores only routes still owned by the disposing composition instance, preserving handlers installed later by another owner. Nested route and ownership-flag leases also handle out-of-order teardown without resurrecting an already-disposed owner. Group-surface disposal is idempotent and disposes its controllers.
 - Added compile-time API coverage and runtime teardown regressions; updated existing music/bootstrap regressions to assert the generated route-registration and error-state contracts rather than implementation-specific comments or source formatting.
 - Registered the existing per-conversation message send queue as a TypeScript-owned runtime module. Expanded queue tests for blank/numeric IDs, synchronous operations and synchronous failures; compile-time coverage checks generic results and rejects invalid arguments.
-- Runtime TypeScript ownership is now 172 of 202 JavaScript entrypoints (85.1% by module count); 30 runtime modules remain JavaScript-only. This is not a line-of-code or feature-completion percentage.
+- Runtime TypeScript ownership is now 173 of 202 JavaScript entrypoints (85.6% by module count); 29 runtime modules remain JavaScript-only. This is not a line-of-code or feature-completion percentage.
+- Corrected group command input types so absent DOM form values are represented explicitly and validated by the service instead of being hidden by overly narrow TypeScript signatures.
+- Added group composition lifecycle/route ownership tests and TypeScript API coverage. The Cloudflare build regression now checks the exact set of JavaScript-only source modules instead of a brittle total-file threshold as TypeScript shims are removed from static output.
 - No SQL, RLS, storage, message payload, cryptographic protocol or production deployment changes.
 
 - Promoted the privacy-preserving E2E diagnostics reporter to typed source, with explicit event, status, metadata and persisted-row contracts.
