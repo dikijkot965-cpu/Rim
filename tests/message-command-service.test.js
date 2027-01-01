@@ -35,6 +35,7 @@ function fixture(overrides = {}) {
     e2eScopeRepository: Object.hasOwn(overrides, 'e2eScopeRepository') ? overrides.e2eScopeRepository : { getScope: async () => Ok({ enabled: false, readiness: { ready: false } }) },
     e2eRuntime: overrides.e2eRuntime || null,
     e2eEncryptedMediaStorageEnabled: overrides.e2eEncryptedMediaStorageEnabled === true,
+    prepareImage: overrides.prepareImage || (async file => file),
     applyLocal: overrides.applyLocal || null,
     notify: value => state.notices.push(value),
     notifyPush: message => { state.pushes.push(message); overrides.notifyPush?.(message, state); },
@@ -113,6 +114,24 @@ test('image send uploads a MIME-derived safe extension and inserts matching path
   assert.equal(state.uploads[0].options.upsert, false);
   assert.equal(state.cleared, 1);
   assert.equal(state.reloads, 1);
+});
+
+test('chat image upload uses the metadata-stripped image returned by the processor', async () => {
+  const sanitized = new Blob(['sanitized-image'], { type: 'image/png' });
+  let processed = 0;
+  const { service, state } = fixture({
+    prepareImage: async file => {
+      processed += 1;
+      assert.equal(file.type, 'image/png');
+      return sanitized;
+    }
+  });
+  const original = { type: 'image/png', size: 100, name: 'camera-photo.png' };
+  const result = await service.sendImage(original, { clientMessageId: 'image-sanitized-1' });
+  assert.equal(result.ok, true);
+  assert.equal(processed, 1);
+  assert.equal(state.uploads[0].file, sanitized);
+  assert.equal(state.uploads[0].options.contentType, 'image/png');
 });
 
 test('image retry reuses the same client ID and storage path for the same file object', async () => {
