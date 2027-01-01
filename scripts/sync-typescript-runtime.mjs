@@ -45,6 +45,7 @@ const modules = [
   ['src/application/message-outbox-service.ts', 'src/application/message-outbox-service.js'],
   ['src/application/offline-message-cache.ts', 'src/application/offline-message-cache.js'],
   ['src/application/message-command-service.ts', 'src/application/message-command-service.js'],
+  ['src/application/message-send-queue-service.ts', 'src/application/message-send-queue-service.js'],
   ['src/application/e2e-message-outbox-service.ts', 'src/application/e2e-message-outbox-service.js'],
   ['src/application/message-search-controller.ts', 'src/application/message-search-controller.js'],
   ['src/application/message-timeline-controller.ts', 'src/application/message-timeline-controller.js'],
