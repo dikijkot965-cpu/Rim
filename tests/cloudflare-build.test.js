@@ -69,6 +69,7 @@ test('Cloudflare build emits only public RIM client assets', () => {
   };
   walkExpectedSourceModules(path.join(root, 'src'));
   const deployedSourceModules = publicFiles
+    .map(file => path.relative(dist, file).split(path.sep).join('/'))
     .filter(file => file.startsWith('src/') && file.endsWith('.js'))
     .sort();
   assert.deepEqual(deployedSourceModules, expectedSourceModules.sort(),
