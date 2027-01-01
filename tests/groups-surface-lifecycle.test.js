@@ -11,7 +11,7 @@ const routeNames = [
   'rimJoinGroupByInvite'
 ];
 
-function createHarness({ notify = () => {}, client } = {}) {
+function createHarness({ notify = () => {}, logger = { info() {}, warn() {}, error() {} }, client } = {}) {
   const values = new Map();
   const previous = Object.fromEntries(routeNames.map(name => [name, function previousRoute() { return name; }]));
   const windowRef = {
@@ -141,6 +141,23 @@ test('throwing notification adapters cannot turn successful group mutations into
 test('throwing notification adapters cannot mask group command errors', async () => {
   const h = createHarness({
     notify() { throw new Error('notification service unavailable'); },
+    client: { rpc: async () => ({ data: null, error: new Error('permission denied') }) }
+  });
+  const result = await h.windowRef.rimJoinPublicGroup('group-1');
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /permission denied/);
+  h.dispose();
+});
+
+
+test('throwing diagnostics cannot mask a failed group command when notifications also fail', async () => {
+  const h = createHarness({
+    notify() { throw new Error('notification service unavailable'); },
+    logger: {
+      info() {},
+      warn() { throw new Error('diagnostics unavailable'); },
+      error() {}
+    },
     client: { rpc: async () => ({ data: null, error: new Error('permission denied') }) }
   });
   const result = await h.windowRef.rimJoinPublicGroup('group-1');
