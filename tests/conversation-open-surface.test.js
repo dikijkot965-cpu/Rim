@@ -92,3 +92,58 @@ test('sign-out invalidates navigation and releases typing/read-receipt subscript
   assert.ok(calls.includes('typing:unbind'));
   assert.ok(calls.includes('receipts:unbind'));
 });
+
+
+test('conversation navigation teardown restores previous global routes and ownership marker', () => {
+  const previousBack = () => 'previous-back';
+  const previousFocus = () => 'previous-focus';
+  const windowRef = {
+    backToChats: previousBack,
+    __RIM_BACK_TO_CHATS_OWNED: false,
+    __rimMarkChatFocus: previousFocus,
+    showSection() {}
+  };
+  const disposers = [];
+  bindConversationOpenSurface({
+    client: null,
+    lifecycle: { disposed: false, add(dispose) { disposers.push(dispose); } },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [],
+    getActiveConversation: () => null,
+    setActiveConversation() {},
+    entrypoints: { wrap() {} },
+    documentRef: { getElementById() { return null; } },
+    windowRef
+  });
+  assert.notEqual(windowRef.backToChats, previousBack);
+  assert.notEqual(windowRef.__rimMarkChatFocus, previousFocus);
+  for (const dispose of disposers.reverse()) dispose();
+  assert.equal(windowRef.backToChats, previousBack);
+  assert.equal(windowRef.__RIM_BACK_TO_CHATS_OWNED, false);
+  assert.equal(windowRef.__rimMarkChatFocus, previousFocus);
+});
+
+test('conversation navigation teardown does not overwrite a newer route owner', () => {
+  const disposers = [];
+  const windowRef = { showSection() {} };
+  bindConversationOpenSurface({
+    client: null,
+    lifecycle: { disposed: false, add(dispose) { disposers.push(dispose); } },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [],
+    getActiveConversation: () => null,
+    setActiveConversation() {},
+    entrypoints: { wrap() {} },
+    documentRef: { getElementById() { return null; } },
+    windowRef
+  });
+  const newerBack = () => 'newer-back';
+  const newerFocus = () => 'newer-focus';
+  windowRef.backToChats = newerBack;
+  windowRef.__rimMarkChatFocus = newerFocus;
+  windowRef.__RIM_BACK_TO_CHATS_OWNED = true;
+  for (const dispose of disposers.reverse()) dispose();
+  assert.equal(windowRef.backToChats, newerBack);
+  assert.equal(windowRef.__RIM_BACK_TO_CHATS_OWNED, true);
+  assert.equal(windowRef.__rimMarkChatFocus, newerFocus);
+});

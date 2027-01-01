@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bindCommunityCreationSurface } from '../src/composition/community-creation-surface.js';
 
-function harness(commandResult, notify = () => {}) {
+function harness(commandResult, notify = () => {}, initialRoutes = {}) {
   const elements = {};
   const listeners = {};
   let closeCount = 0;
@@ -42,6 +42,7 @@ function harness(commandResult, notify = () => {}) {
     },
     closeModal() { closeCount += 1; }
   };
+  Object.assign(win, initialRoutes);
   const groupCommands = {
     async create() {
       created += 1;
@@ -50,9 +51,10 @@ function harness(commandResult, notify = () => {}) {
       return result;
     }
   };
+  const disposers = [];
   bindCommunityCreationSurface({
     groupCommands, channelCommands: {}, documentRef: doc, windowRef: win,
-    lifecycle: { add() {} }, notify,
+    lifecycle: { add(dispose) { disposers.push(dispose); } }, notify,
     logger: { info() {}, warn() {}, error() {} }
   });
   return {
@@ -68,7 +70,9 @@ function harness(commandResult, notify = () => {}) {
     },
     get closeCount() { return closeCount; },
     get created() { return created; },
-    get modalMarkup() { return modalMarkup; }
+    get modalMarkup() { return modalMarkup; },
+    windowRef: win,
+    dispose() { for (const dispose of disposers.reverse()) dispose(); }
   };
 }
 
@@ -120,4 +124,23 @@ test('community creation result survives a throwing success notification adapter
   await h.clickSubmit();
   assert.equal(h.created, 1);
   assert.equal(h.closeCount, 1);
+});
+
+
+test('community surface teardown restores prior routes and preserves routes installed by a newer owner', () => {
+  const priorNewGroup = () => 'prior-group-owner';
+  const h = harness({ ok: true, value: { id: 'group-1' } }, () => {}, { newGroupChat: priorNewGroup });
+  assert.notEqual(h.windowRef.newGroupChat, priorNewGroup);
+  h.dispose();
+  assert.equal(h.windowRef.newGroupChat, priorNewGroup);
+  assert.equal(h.windowRef.rimOpenCommunityCreate, undefined);
+  assert.equal(h.windowRef.createChannel, undefined);
+  assert.equal(h.windowRef.rimCreateCommunity, undefined);
+
+  const second = harness({ ok: true, value: { id: 'group-2' } });
+  const newerOwner = () => 'newer-owner';
+  second.windowRef.newGroupChat = newerOwner;
+  second.dispose();
+  assert.equal(second.windowRef.newGroupChat, newerOwner);
+  assert.equal(second.windowRef.rimOpenCommunityCreate, undefined);
 });
