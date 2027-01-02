@@ -63,6 +63,28 @@ export function bindCommunityCreationSurface({
     catch (error: unknown) { safeLog('warn', 'community.create.notify_failed', { message: error instanceof Error ? error.message : String(error) }); }
   };
 
+  const runExternalAction = (
+    action: (() => unknown) | undefined,
+    actionName: string,
+    unavailableMessage: string
+  ): void => {
+    try { win.closeModal?.(); }
+    catch (error: unknown) {
+      safeLog('warn', 'community.create.modal_close_failed', {
+        action: actionName,
+        message: error instanceof Error ? error.message : String(error)
+      });
+    }
+    if (!action) { safeNotify(unavailableMessage); return; }
+    void Promise.resolve().then(action).catch((error: unknown) => {
+      safeLog('warn', 'community.create.external_action_failed', {
+        action: actionName,
+        message: error instanceof Error ? error.message : String(error)
+      });
+      safeNotify(unavailableMessage);
+    });
+  };
+
   const service = new CommunityCreationService({ groupCommands, channelCommands });
   let submitting = false;
   container?.value?.('communityCreation', service);
@@ -181,16 +203,21 @@ export function bindCommunityCreationSurface({
     const directory = target?.closest?.('[data-rim-community-directory]');
     if (directory && modalRoot?.contains?.(directory)) {
       event.preventDefault();
-      win.closeModal?.();
-      if (typeof win.rimOpenGroupDirectory === 'function') void win.rimOpenGroupDirectory();
-      else safeNotify('Каталог групп временно недоступен.');
+      runExternalAction(
+        typeof win.rimOpenGroupDirectory === 'function' ? () => win.rimOpenGroupDirectory?.() : undefined,
+        'open_group_directory',
+        'Каталог групп временно недоступен.'
+      );
       return;
     }
     const secretDirect = target?.closest?.('[data-rim-community-secret-direct]');
     if (secretDirect && modalRoot?.contains?.(secretDirect)) {
       event.preventDefault();
-      win.closeModal?.();
-      void win.newSecretDirectChat?.();
+      runExternalAction(
+        typeof win.newSecretDirectChat === 'function' ? () => win.newSecretDirectChat?.() : undefined,
+        'new_secret_direct_chat',
+        'Создание секретного чата временно недоступно.'
+      );
       return;
     }
     const cancel = target?.closest?.('[data-rim-community-cancel]');
