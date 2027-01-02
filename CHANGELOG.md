@@ -3,6 +3,7 @@
 - Migrated the shared group/channel creation composition boundary to an authoritative TypeScript source with generated JavaScript runtime parity.
 - Typed browser globals, DOM access, profile lookup, dependency container, lifecycle, logger, notification and group/channel command ports.
 - Kept existing modal routes, validation, secret E2E-required mapping and command-adapter ownership intact.
+- Fixed unhandled failures from directory/secret-chat navigation callbacks; missing handlers and rejected promises now produce diagnostics and a visible fallback message.
 - Updated source-contract tests to inspect the authoritative TypeScript file while runtime behavior remains covered through the generated JavaScript entrypoint.
 - No database schema, RLS policy, message payload or production deployment changes.
 
