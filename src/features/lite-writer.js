@@ -60,6 +60,9 @@ export class LiteWriterWorkspace {
     this.generation++;
     const generation = this.generation;
     this.mount();
+    this.loading = true;
+    const editor = this.root?.querySelector('#rimWriterEditor');
+    if (editor) editor.contentEditable = 'false';
     this.setStatus('Загружаем документы…');
     try {
       const { data, error } = await this.db.from('rim_writer_documents')
@@ -87,6 +90,10 @@ export class LiteWriterWorkspace {
       this.mode = 'local';
       this.docs = this.readLocal(user.id);
       this.setStatus('Локальный режим · облачная таблица недоступна');
+    } finally {
+      this.loading = false;
+      const activeEditor = this.root?.querySelector('#rimWriterEditor');
+      if (activeEditor) activeEditor.contentEditable = 'true';
     }
     if (generation !== this.generation || !this.root?.isConnected) return;
     this.activeId = this.docs[0]?.id ?? null;
@@ -379,7 +386,13 @@ export class LiteWriterWorkspace {
     this.generation += 1;
     this.disposePromise = (async () => {
       try {
-        if (this.root) await this.save();
+        if (this.loading) {
+          // The document list has not loaded yet; saving the empty mount would
+          // create a blank cloud document during an early surface teardown.
+          clearTimeout(this.timer);
+          this.timer = null;
+          await this.saveChain;
+        } else if (this.root) await this.save();
         else {
           clearTimeout(this.timer);
           this.timer = null;
