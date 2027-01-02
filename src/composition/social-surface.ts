@@ -57,6 +57,23 @@ export interface SocialSurfaceWindow extends GlobalLeaseTarget, ForwardWindow, R
   alert?: (message: string) => unknown;
 }
 
+export type SocialSurfaceRouteKey =
+  | 'showUserProfile'
+  | 'findUserByName'
+  | 'rimOpenAddUserToGroup'
+  | 'startChatWith'
+  | 'startSecretChatWith'
+  | 'newSecretDirectChat'
+  | '__RIM_REPORTS_OWNED'
+  | 'openReportForm'
+  | 'submitReport'
+  | 'rimSubmitReport'
+  | '__RIM_FORWARD_OWNED'
+  | 'rimForwardChoose'
+  | 'rimForwardMessage'
+  | 'rimDoForward'
+  | 'rimForward';
+
 export interface BindSocialSurfaceOptions {
   readonly client?: SocialSurfaceClient;
   readonly e2eScopeRepository?: ForwardE2EScopeRepository | null;
@@ -108,7 +125,7 @@ export function bindSocialSurface({
   const win = windowRef;
   const doc = documentRef;
   const globalCleanups: Array<() => void> = [];
-  const bindGlobal = (key: string, handler: unknown): void => {
+  const bindGlobal = (key: SocialSurfaceRouteKey, handler: unknown): void => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
   };
 
