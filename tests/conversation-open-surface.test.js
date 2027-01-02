@@ -162,3 +162,51 @@ test('conversation navigation teardown does not overwrite a newer route owner', 
   assert.equal(windowRef.__rimMarkChatFocus, newerFocus);
   assert.equal(windowRef.rimBeginConversationNavigation, newerNavigation);
 });
+
+test('conversation navigation uses injected cancel, composer resize and draft storage ports', () => {
+  const calls = [];
+  let activeConversation = { id: 'c1', type: 'direct' };
+  const composer = { value: 'draft-from-c1', style: { height: '90px' } };
+  const stored = new Map([['rim.chat.draft.v1:u1:c2', 'draft-for-c2']]);
+  const draftStorage = {
+    getItem(key) { calls.push('get:' + key); return stored.get(key) ?? null; },
+    setItem(key, value) { calls.push('set:' + key + ':' + value); stored.set(key, value); },
+    removeItem(key) { calls.push('remove:' + key); stored.delete(key); }
+  };
+  const windowRef = {
+    cancelReply() { throw new Error('window cancel fallback must not run'); },
+    resizeComposer() { throw new Error('window resize fallback must not run'); },
+    localStorage: {
+      getItem() { throw new Error('window storage fallback must not run'); },
+      setItem() { throw new Error('window storage fallback must not run'); },
+      removeItem() { throw new Error('window storage fallback must not run'); }
+    }
+  };
+  const bound = bindConversationOpenSurface({
+    repository: { async getAccessibleConversation() { return { ok: true, value: { id: 'c2', type: 'direct' } }; } },
+    getUser: () => ({ id: 'u1' }),
+    getConversations: () => [activeConversation],
+    setConversations() {},
+    getActiveConversation: () => activeConversation,
+    setActiveConversation(value) { activeConversation = value; },
+    setReplyTarget() {},
+    resolveChatHeader: () => null,
+    cancelReply: () => calls.push('cancel-reply'),
+    resizeComposer: () => calls.push('resize-composer'),
+    draftStorage,
+    documentRef: { getElementById: id => id === 'messageInput' ? composer : null },
+    windowRef,
+    entrypoints: { wrap() {} },
+    lifecycle: { disposed: false, add() {} }
+  });
+
+  const token = bound.conversationNavigation.begin('c2');
+  assert.equal(bound.conversationNavigation.commit(token, { id: 'c2', type: 'direct' }), true);
+  assert.equal(activeConversation.id, 'c2');
+  assert.equal(composer.value, 'draft-for-c2');
+  assert.equal(composer.style.height, '42px');
+  assert.ok(calls.includes('cancel-reply'));
+  assert.ok(calls.includes('resize-composer'));
+  assert.ok(calls.includes('set:rim.chat.draft.v1:u1:c1:draft-from-c1'));
+  assert.ok(calls.includes('get:rim.chat.draft.v1:u1:c2'));
+});
