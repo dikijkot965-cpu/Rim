@@ -55,7 +55,7 @@ export interface MessageCommandsSurfaceDependencies {
   replyTargets?: any;
 }
 function messageCommandsErrorMessage(error: any): string {
-  return String(error?.message || error || '');
+  return String(messageCommandsErrorMessage(error) || '');
 }
 
 /**
@@ -69,18 +69,18 @@ import { E2EMessageOutboxService } from '../application/e2e-message-outbox-servi
 import { toRimE2ETimelineMessage } from '../security/e2e/e2e-timeline-adapter.ts';
 import { createClientMessageId } from '../domain/message.ts';
 
-function isQueueableSendError(error) {
-  const message = String(error?.message || error || '').toLowerCase();
+function isQueueableSendError(error: any) {
+  const message = String(messageCommandsErrorMessage(error) || error || '').toLowerCase();
   return isNetworkLikeError(error) || /relay.*(not ready|disconnected|unavailable|offline)|transport.*(not ready|disconnected|unavailable)|realtime.*(not ready|disconnected)|websocket.*(closed|disconnect)/.test(message);
 }
 import { ReplyTargetController } from '../application/reply-target-controller.ts';
 import { ForwardMessageService } from '../application/forward-message-service.ts';
 import { bindOwnedGlobal } from '../core/global-lease.ts';
 
-function reportMessageCommand(result, { notify, logger } = {}) {
+function reportMessageCommand(result: any, { notify, logger }: { notify?: (...args: any[]) => void; logger?: MessageCommandsSurfaceLogger | null } = {}) {
   if (!result) return result;
   if (!result.ok) {
-    const message = result.error?.message || result.error || 'Операция с сообщением не выполнена.';
+    const message = result.messageCommandsErrorMessage(error) || result.error || 'Операция с сообщением не выполнена.';
     notify?.(String(message));
     logger?.warn?.('message.command.failed', { message: String(message) });
   }
@@ -107,7 +107,7 @@ export function bindMessageCommandsSurface({
   container,
   lifecycle,
   documentRef = globalThis.document,
-  windowRef = globalThis.window,
+  windowRef = globalThis.window as unknown as MessageCommandsSurfaceWindow,
   renderMessages = null,
   loadMessages = null,
   resizeComposer = null,
@@ -115,8 +115,8 @@ export function bindMessageCommandsSurface({
   setReplyTarget = () => {},
   replyTargets: sharedReplyTargets = null
 }: MessageCommandsSurfaceDependencies = {} as MessageCommandsSurfaceDependencies) {
-  const win = windowRef;
-  const doc = documentRef;
+  const win = windowRef as MessageCommandsSurfaceWindow;
+  const doc = documentRef as Document;
   // Timeline IO is injected by the composition root; globals remain only as a
   // compatibility fallback for older embedders and isolated test harnesses.
   const renderTimeline = async () => typeof renderMessages === 'function'
@@ -131,14 +131,14 @@ export function bindMessageCommandsSurface({
   const clearReplyTarget = () => typeof cancelReply === 'function'
     ? cancelReply()
     : win.cancelReply?.();
-  const globalCleanups = [];
-  const bindGlobal = (key, handler) => {
+  const globalCleanups: Array<() => void> = [];
+  const bindGlobal = (key: string, handler: (...args: any[]) => unknown) => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
   };
   const messageSendQueue = new MessageSendQueueService();
-  const lastClientCreatedAtByConversation = new Map();
-  const pendingImageClientIds = new WeakMap();
-  const nextClientCreatedAt = conversationId => {
+  const lastClientCreatedAtByConversation = new Map<string, number>();
+  const pendingImageClientIds = new WeakMap<Blob, string>();
+  const nextClientCreatedAt = (conversationId: string | number) => {
     const now = Date.now();
     const next = Math.max(now, Number(lastClientCreatedAtByConversation.get(conversationId) || 0) + 1);
     lastClientCreatedAtByConversation.set(conversationId, next);
@@ -149,7 +149,7 @@ export function bindMessageCommandsSurface({
     lastClientCreatedAtByConversation.clear();
   });
 
-  const canSendCache = new Map(); // conversationId -> {ok, at}
+  const canSendCache = new Map<string, { ok: boolean; at: number }>(); // conversationId -> {ok, at}
   const messageCommands = new MessageCommandService({
     repository: messageRepository,
     storage,
@@ -215,9 +215,9 @@ export function bindMessageCommandsSurface({
         : { action: 'send_message', message_id: message.id };
       void client.functions.invoke('rim-push', { body })
         .then(({ error, data }) => {
-          if (error || data?.error) logger?.warn?.('push.message.delivery.failed', { message: String(error?.message || data?.error || 'unknown') });
+          if (error || data?.error) logger?.warn?.('push.message.delivery.failed', { message: String(messageCommandsErrorMessage(error) || data?.error || 'unknown') });
         })
-        .catch(error => logger?.warn?.('push.message.delivery.failed', { message: String(error?.message || error) }));
+        .catch(error => logger?.warn?.('push.message.delivery.failed', { message: String(messageCommandsErrorMessage(error) || error) }));
     },
     canSend: async ({ user, conversation }) => {
       if (conversation.type === 'group') return true;
@@ -301,7 +301,7 @@ export function bindMessageCommandsSurface({
     event.preventDefault?.();
     const messageId = button.getAttribute('data-rim-e2e-outbox-retry');
     void e2eOutbox.retry(messageId).then(result => {
-      if (!result?.ok) notify?.(result?.error?.message || 'Не удалось повторить отправку E2E-сообщения.');
+      if (!result?.ok) notify?.(result?.messageCommandsErrorMessage(error) || 'Не удалось повторить отправку E2E-сообщения.');
       else if (result.value?.sent) notify?.('E2E-сообщение отправлено.');
     });
   };
@@ -340,7 +340,7 @@ export function bindMessageCommandsSurface({
     try {
       clientMessageId = createClientMessageId(win.crypto || globalThis.crypto);
     } catch (error) {
-      notify?.(error?.message || 'Не удалось создать безопасный идентификатор сообщения.');
+      notify?.(messageCommandsErrorMessage(error) || 'Не удалось создать безопасный идентификатор сообщения.');
       return null;
     }
 
@@ -601,7 +601,7 @@ export function bindMessageCommandsSurface({
   bindGlobal('rimForwardChoose', id => forwardService.chooseTarget(id));
   const doForwardMessage = async (id, targetId, hideSender = false, caption = '') => {
     const result = await forwardService.forward(id, targetId, hideSender, caption);
-    if (!result?.ok) notify?.(result?.error?.message || 'Не удалось переслать сообщение.');
+    if (!result?.ok) notify?.(result?.messageCommandsErrorMessage(error) || 'Не удалось переслать сообщение.');
     return result;
   };
   bindGlobal('rimDoForward', doForwardMessage);
@@ -610,8 +610,8 @@ export function bindMessageCommandsSurface({
 
 
   const messageActionRoot = doc.getElementById?.('modalRoot');
-  const messageActionHandler = event => {
-    const forwardButton = event.target?.closest?.('[data-rim-forward-target]');
+  const messageActionHandler = (event: Event) => {
+    const forwardButton = (event.target as Element | null)?.closest?.('[data-rim-forward-target]') as HTMLElement | null;
     if (forwardButton && messageActionRoot?.contains?.(forwardButton)) {
       const item = forwardButton.closest?.('[data-rim-forward-item]');
       const messageId = forwardButton.dataset?.messageId || '';
@@ -621,7 +621,7 @@ export function bindMessageCommandsSurface({
       return;
     }
 
-    const button = event.target?.closest?.('[data-rim-message-action]');
+    const button = (event.target as Element | null)?.closest?.('[data-rim-message-action]') as HTMLElement | null;
     if (!button || !messageActionRoot?.contains?.(button)) return;
     const action = button.dataset?.rimMessageAction;
     const messageId = button.dataset?.messageId || '';
