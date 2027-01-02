@@ -1,3 +1,9 @@
+## Imperial cabinet TypeScript ownership — 2027-01-02
+
+- Registered the existing imperial cabinet TypeScript implementation as the authoritative source and added strict compile-time contracts.
+- Made notification badge retrieval fail-soft: unavailable or throwing counters now render a zero-count cabinet instead of preventing the modal from opening.
+- Added regression coverage for fractional, negative, non-finite and throwing notification counts. No database or authorization behavior changed.
+
 ## Composition TypeScript and lifecycle follow-up — 2027-01-02
 
 - Added authoritative TypeScript composition/runtime pairs for conversation opening, social actions and Favorites Workspace, bringing TypeScript-owned runtime modules to 179 of 203 (88.2%).
