@@ -140,7 +140,6 @@ function bindConversationOpenSurface({
       }
     },
     documentRef,
-    windowRef: win,
     logger
   });
   container?.value?.("conversationOpenService", conversationOpenService);
