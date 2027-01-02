@@ -9,6 +9,10 @@ import { OfflineMessageCache } from '../application/offline-message-cache.js';
 import { decryptE2EMedia } from '../security/e2e/media-crypto.js';
 import { bindOwnedGlobal } from '../core/global-lease.js';
 
+function messageTimelineErrorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /**
  * @param {object} deps
  */
@@ -167,7 +171,7 @@ export function bindMessageTimelineSurface({
       win.setTimeout?.(() => { if (objectUrl) win.URL.revokeObjectURL(objectUrl); }, 60_000);
       objectUrl = null;
     } catch (error) {
-      notify?.(error?.message || 'Не удалось загрузить или расшифровать E2E-вложение.');
+      notify?.(messageTimelineErrorMessage(error) || 'Не удалось загрузить или расшифровать E2E-вложение.');
     } finally {
       if (objectUrl) win.URL.revokeObjectURL(objectUrl);
       button.disabled = false;
@@ -185,8 +189,8 @@ export function bindMessageTimelineSurface({
       try {
         await timeline.loadNewer();
       } catch (error) {
-        logger?.warn?.('messages.history.load_newer.failed', { message: error?.message });
-        notify?.(`Не удалось загрузить более поздние сообщения: ${error?.message || error}`);
+        logger?.warn?.('messages.history.load_newer.failed', { message: messageTimelineErrorMessage(error) });
+        notify?.(`Не удалось загрузить более поздние сообщения: ${messageTimelineErrorMessage(error)}`);
       } finally {
         updateHistoryButton();
       }
@@ -202,8 +206,8 @@ export function bindMessageTimelineSurface({
       try {
         await timeline.loadOlder();
       } catch (error) {
-        logger?.warn?.('messages.history.load.failed', { message: error?.message });
-        notify?.(`Не удалось загрузить историю: ${error?.message || error}`);
+        logger?.warn?.('messages.history.load.failed', { message: messageTimelineErrorMessage(error) });
+        notify?.(`Не удалось загрузить историю: ${messageTimelineErrorMessage(error)}`);
       } finally {
         updateHistoryButton();
       }
@@ -258,8 +262,8 @@ export function bindMessageTimelineSurface({
       win.setTimeout?.(() => node?.classList?.remove('rim-search-hit-active'), 2200);
       return rows;
     } catch (error) {
-      logger?.warn?.('messages.pinned.jump.failed', { messageId: id, message: error?.message || String(error) });
-      notify?.(error?.message || 'Не удалось перейти к сообщению.');
+      logger?.warn?.('messages.pinned.jump.failed', { messageId: id, message: messageTimelineErrorMessage(error) });
+      notify?.(messageTimelineErrorMessage(error) || 'Не удалось перейти к сообщению.');
       return [];
     }
   };
@@ -332,7 +336,7 @@ export function bindMessageTimelineSurface({
     } catch (error) {
       logger?.error?.('messages.latest.load.failed', error, { conversationId });
       if (isCurrent() && node()) {
-        node().innerHTML = `<div class="notice" role="alert">Не удалось загрузить сообщения: ${escapeHtml(error?.message || error)}</div>`;
+        node().innerHTML = `<div class="notice" role="alert">Не удалось загрузить сообщения: ${escapeHtml(messageTimelineErrorMessage(error))}</div>`;
       }
       throw error;
     }
@@ -347,7 +351,7 @@ export function bindMessageTimelineSurface({
   const onNetworkOnline = () => {
     if (!timeline.offlineFallback) return;
     void loadAndMarkActiveTimeline().catch(error =>
-      logger?.warn?.('offline.messages.reconnect.refresh.failed', { message: error?.message || String(error) })
+      logger?.warn?.('offline.messages.reconnect.refresh.failed', { message: messageTimelineErrorMessage(error) })
     );
   };
   win.addEventListener?.('online', onNetworkOnline);
@@ -360,7 +364,7 @@ export function bindMessageTimelineSurface({
     const message = event?.detail?.message;
     const conversationId = message?.conversationId || message?.conversation_id;
     if (!conversationId || String(getActiveConversation?.()?.id) !== String(conversationId)) return;
-    timeline.refreshLocalMessages(conversationId).catch(error => logger?.warn?.('e2e.timeline.refresh.failed', { message: error?.message || String(error) }));
+    timeline.refreshLocalMessages(conversationId).catch(error => logger?.warn?.('e2e.timeline.refresh.failed', { message: messageTimelineErrorMessage(error) }));
   };
   win.addEventListener?.('rim:e2e-message', onE2EMessage);
   bindGlobal('subscribeToMessages', options => timeline.subscribe(options));
