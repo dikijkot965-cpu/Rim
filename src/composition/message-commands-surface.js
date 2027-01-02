@@ -51,11 +51,21 @@ export function bindMessageCommandsSurface({
   lifecycle,
   documentRef = globalThis.document,
   windowRef = globalThis.window,
+  renderMessages = null,
+  loadMessages = null,
   setReplyTarget = () => {},
   replyTargets: sharedReplyTargets = null
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  // Timeline IO is injected by the composition root; globals remain only as a
+  // compatibility fallback for older embedders and isolated test harnesses.
+  const renderTimeline = async () => typeof renderMessages === 'function'
+    ? renderMessages()
+    : win.renderMessages?.();
+  const reloadTimeline = async () => typeof loadMessages === 'function'
+    ? loadMessages()
+    : win.loadMessages?.();
   const globalCleanups = [];
   const bindGlobal = (key, handler) => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
@@ -89,7 +99,7 @@ export function bindMessageCommandsSurface({
     setMessages,
     applyLocal: async (message, conversationId) => {
       if (!message?.id) {
-        await win.loadMessages?.();
+        await reloadTimeline();
         return;
       }
       const activeId = getConversation?.()?.id;
@@ -111,7 +121,7 @@ export function bindMessageCommandsSurface({
         delete reconciled._rimOptimisticId;
         updated[targetIndex] = reconciled;
         setMessages?.(updated);
-        await win.renderMessages?.();
+        await renderTimeline();
         const box = doc.getElementById('messages');
         if (box) box.scrollTop = box.scrollHeight;
         return;
@@ -121,7 +131,7 @@ export function bindMessageCommandsSurface({
       setMessages?.([...updated, reconciled]);
       const box = doc.getElementById('messages');
       const stickBottom = box ? (box.scrollHeight - box.scrollTop - box.clientHeight < 120) : true;
-      await win.renderMessages?.();
+      await renderTimeline();
       const stick = () => {
         const box2 = doc.getElementById('messages');
         if (box2 && stickBottom) box2.scrollTop = box2.scrollHeight;
@@ -176,7 +186,7 @@ export function bindMessageCommandsSurface({
       return true;
     },
     notify,
-    reload: async () => { await win.loadMessages?.(); },
+    reload: async () => { await reloadTimeline(); },
     refreshReactions: async () => {
       const decorations = container?.get?.('messageDecorations');
       if (typeof decorations?.decorate === 'function') await decorations.decorate();
@@ -279,7 +289,7 @@ export function bindMessageCommandsSurface({
       _rimPending: true
     };
     setMessages?.([...(getMessages?.() || []), optimistic]);
-    void win.renderMessages?.();
+    void renderTimeline();
 
     if (input) {
       input.value = '';
@@ -305,7 +315,7 @@ export function bindMessageCommandsSurface({
       if (!result?.ok) {
         if (isCurrentConversation()) {
           setMessages?.((getMessages?.() || []).filter(row => String(row.id) !== String(optimisticId)));
-          try { await win.renderMessages?.(); } catch { /* optional render */ }
+          try { await renderTimeline(); } catch { /* optional render */ }
         }
 
         const err = result?.error;
@@ -347,7 +357,7 @@ export function bindMessageCommandsSurface({
                 messageCommands.clearReplyIfUnchanged?.(conversationId, replyToMessageId);
                 notify?.('Нет сети. Сообщение сохранено в очереди и уйдёт при восстановлении связи.');
                 if (isCurrentConversation()) {
-                  try { await win.renderMessages?.(); } catch { /* optional */ }
+                  try { await renderTimeline(); } catch { /* optional */ }
                 }
                 return queued;
               }
@@ -521,7 +531,7 @@ export function bindMessageCommandsSurface({
     getConversations: listForwardConversations,
     getActiveConversation: getConversation,
     notify, windowRef: win, documentRef: doc, logger,
-    reloadMessages: async () => { await win.loadMessages?.(); }
+    reloadMessages: async () => { await reloadTimeline(); }
   });
   bindGlobal('rimForwardChoose', id => forwardService.chooseTarget(id));
   const doForwardMessage = async (id, targetId, hideSender = false, caption = '') => {
