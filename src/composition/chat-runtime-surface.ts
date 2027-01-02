@@ -88,7 +88,7 @@ export function bindChatRuntimeSurface({
   lifecycle,
   pinnedMessages: sharedPinnedMessages = null,
   documentRef = globalThis.document,
-  windowRef = globalThis.window as ChatRuntimeWindow
+  windowRef = globalThis.window as unknown as ChatRuntimeWindow
 }: ChatRuntimeSurfaceDependencies): ChatRuntimeSurfaceControllers {
   const win = windowRef;
   const globalCleanups: Array<() => void> = [];
