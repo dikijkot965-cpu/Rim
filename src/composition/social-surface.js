@@ -4,6 +4,7 @@
 import { DirectChatService } from '../application/direct-chat-service.js';
 import { ReportService } from '../application/report-service.js';
 import { ForwardMessageService } from '../application/forward-message-service.js';
+import { bindOwnedGlobal } from '../core/global-lease.js';
 
 /**
  * @param {object} deps
@@ -24,6 +25,10 @@ export function bindSocialSurface({
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  const globalCleanups = [];
+  const bindGlobal = (key, handler) => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
 
   const directChat = new DirectChatService({
     client,
@@ -48,7 +53,7 @@ export function bindSocialSurface({
     logger
   });
   container?.value?.('directChat', directChat);
-  win.showUserProfile = async profile => {
+  const showUserProfile = async profile => {
     if (typeof win.openUserProfile === 'function' && profile?.id) return win.openUserProfile(profile.id);
     const name = profile?.display_name || profile?.username || 'Пользователь';
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({
@@ -77,12 +82,14 @@ export function bindSocialSurface({
       <button class="primary-btn" onclick="closeModal();startChatWith('${esc(profile?.id)}')">Написать</button>
       <button class="action-btn" onclick="closeModal();startSecretChatWith('${esc(profile?.id)}')">Секретный чат E2E</button><button class="action-btn" onclick="closeModal();rimOpenAddUserToGroup('${esc(profile?.id)}','${esc(profile?.username || '')}')">Добавить в группу</button></div>`);
   };
-  win.findUserByName = async username => {
+  bindGlobal('showUserProfile', showUserProfile);
+  const findUserByName = async username => {
     const result = await directChat.findByUsername(username);
     if (!result.ok) notify?.(result.error?.message || 'Пользователь не найден.');
     return result;
   };
-  win.rimOpenAddUserToGroup = async (userId, username) => {
+  bindGlobal('findUserByName', findUserByName);
+  const rimOpenAddUserToGroup = async (userId, username) => {
     const groups = (getConversations?.() || []).filter(row => row?.type === 'group');
     if (!groups.length) { notify?.('Сначала создайте группу или вступите в существующую.'); return null; }
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -90,17 +97,20 @@ export function bindSocialSurface({
     win.showModal?.('<h2 class="modal-title">Добавить пользователя в группу</h2><p class="feature-small">Права администратора проверяются на сервере.</p>' + rows + '<button class="action-btn" style="width:100%;margin-top:10px" onclick="closeModal()">Отмена</button>');
     return { userId, username };
   };
-  win.startChatWith = async userId => {
+  bindGlobal('rimOpenAddUserToGroup', rimOpenAddUserToGroup);
+  const startChatWith = async userId => {
     const result = await directChat.startWith(userId);
     if (!result.ok) notify?.(result.error?.message || 'Не удалось начать чат.');
     return result;
   };
-  win.startSecretChatWith = async userId => {
+  bindGlobal('startChatWith', startChatWith);
+  const startSecretChatWith = async userId => {
     const result = await directChat.startSecretWith(userId);
     if (!result.ok) notify?.(result.error?.message || 'Не удалось создать секретный чат.');
     else notify?.('Секретный чат создан. Сквозное шифрование включается автоматически; проверка личности собеседника доступна отдельно.');
     return result;
   };
+  bindGlobal('startSecretChatWith', startSecretChatWith);
   const secretDirectPickerRoot = doc?.getElementById?.('modalRoot');
   const openSecretDirectPicker = () => {
     if (typeof win.showModal !== 'function') { notify?.('Модуль окон ещё не готов.'); return false; }
@@ -139,12 +149,7 @@ export function bindSocialSurface({
   };
   secretDirectPickerRoot?.addEventListener?.('click', handleSecretDirectPickerClick);
   secretDirectPickerRoot?.addEventListener?.('keydown', handleSecretDirectPickerKeydown);
-  win.newSecretDirectChat = openSecretDirectPicker;
-  lifecycle?.add?.(() => {
-    secretDirectPickerRoot?.removeEventListener?.('click', handleSecretDirectPickerClick);
-    secretDirectPickerRoot?.removeEventListener?.('keydown', handleSecretDirectPickerKeydown);
-    if (win.newSecretDirectChat === openSecretDirectPicker) delete win.newSecretDirectChat;
-    });
+  bindGlobal('newSecretDirectChat', openSecretDirectPicker);
 
   const reportService = new ReportService({
     client,
@@ -153,7 +158,7 @@ export function bindSocialSurface({
     logger
   });
   container?.value?.('reports', reportService);
-  win.__RIM_REPORTS_OWNED = true;
+  bindGlobal('__RIM_REPORTS_OWNED', true);
   const openReportForm = (prefill = {}) => reportService.openForm(prefill);
   const submitReport = async () => {
     const result = await reportService.submitFromDom();
@@ -169,16 +174,9 @@ export function bindSocialSurface({
     if (!result.ok) notify?.(result.error?.message || 'Не удалось отправить жалобу');
     return result;
   };
-  win.openReportForm = openReportForm;
-  win.submitReport = submitReport;
-  win.rimSubmitReport = submitStructuredReport;
-  lifecycle?.add?.(() => {
-    reportService.dispose();
-    win.__RIM_REPORTS_OWNED = false;
-    if (win.openReportForm === openReportForm) delete win.openReportForm;
-    if (win.submitReport === submitReport) delete win.submitReport;
-    if (win.rimSubmitReport === submitStructuredReport) delete win.rimSubmitReport;
-  });
+  bindGlobal('openReportForm', openReportForm);
+  bindGlobal('submitReport', submitReport);
+  bindGlobal('rimSubmitReport', submitStructuredReport);
 
   const forwardMessages = new ForwardMessageService({
     client,
@@ -192,19 +190,27 @@ export function bindSocialSurface({
     logger
   });
   container?.value?.('forwardMessages', forwardMessages);
-  win.__RIM_FORWARD_OWNED = true;
-  win.rimForwardChoose = id => forwardMessages.chooseTarget(id);
-  win.rimForwardMessage = async (id, targetId) => {
+  bindGlobal('__RIM_FORWARD_OWNED', true);
+  const rimForwardChoose = id => forwardMessages.chooseTarget(id);
+  const rimForwardMessage = async (id, targetId) => {
     const hide = doc.getElementById('rimForwardHideSender')?.checked === true;
     const result = await forwardMessages.forward(id, targetId, hide);
     // ForwardMessageService already notifies, closes modal, and reloads when active.
     if (!result.ok) notify?.('Не удалось переслать: ' + (result.error?.message || result.error));
     return result;
   };
-  win.rimDoForward = (id, conversationId, hideSender = false) =>
+  const rimDoForward = (id, conversationId, hideSender = false) =>
     forwardMessages.forward(id, conversationId, hideSender);
-  win.rimForward = win.rimForwardChoose;
-  lifecycle?.add?.(() => { win.__RIM_FORWARD_OWNED = false; });
+  bindGlobal('rimForwardChoose', rimForwardChoose);
+  bindGlobal('rimForwardMessage', rimForwardMessage);
+  bindGlobal('rimDoForward', rimDoForward);
+  bindGlobal('rimForward', rimForwardChoose);
+  lifecycle?.add?.(() => {
+    secretDirectPickerRoot?.removeEventListener?.('click', handleSecretDirectPickerClick);
+    secretDirectPickerRoot?.removeEventListener?.('keydown', handleSecretDirectPickerKeydown);
+    reportService.dispose();
+    for (const cleanup of globalCleanups.reverse()) cleanup();
+  });
 
   logger?.info?.('composition.socialSurface.bound', {});
   return { directChat, reportService, forwardMessages };
