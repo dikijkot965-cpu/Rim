@@ -41,3 +41,22 @@ test('dispose clears an orphaned autosave timer and waits for queued saves', asy
   assert.equal(workspace.timer, null);
   assert.equal(workspace.root, null);
 });
+
+test('dispose keeps the editor mounted until the final save settles', async () => {
+  let finishSave;
+  let removed = false;
+  const workspace = new LiteWriterWorkspace({
+    db: null,
+    getUser: () => ({ id: 'user-1' }),
+    logger: null
+  });
+  workspace.root = { remove() { removed = true; } };
+  workspace.save = () => new Promise(resolve => { finishSave = resolve; });
+
+  const disposal = workspace.dispose();
+  assert.equal(removed, false);
+  finishSave();
+  await disposal;
+  assert.equal(removed, true);
+  assert.equal(workspace.root, null);
+});
