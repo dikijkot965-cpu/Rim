@@ -18,7 +18,7 @@ test('message action and forward chooser IDs never enter inline JavaScript', () 
   assert.match(block, /data-rim-message-action="copy"/);
   assert.match(block, /data-message-id=/);
   assert.match(block, /messageActionRoot\?\.addEventListener\?\.\((['"])click\1, messageActionHandler\)/);
-  assert.match(block, /removeEventListener\?.\((['"])click\1, messageActionHandler\)/);
+  assert.match(block, /removeEventListener\?\.\((['"])click\1, messageActionHandler\)/);
   assert.doesNotMatch(block, /rimFwdHide-/);
 
   assert.doesNotMatch(forward, /onclick\s*=/i);
