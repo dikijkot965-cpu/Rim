@@ -49,7 +49,6 @@ function bindCommunityCreationSurface({
       safeNotify(unavailableMessage);
     });
   };
-
   const service = new CommunityCreationService({ groupCommands, channelCommands });
   let submitting = false;
   container?.value?.("communityCreation", service);
