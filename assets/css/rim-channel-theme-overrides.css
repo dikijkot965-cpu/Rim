@@ -276,3 +276,9 @@ body.rim-cf-comments-open { overflow:hidden!important; }
   --font-size:16px;
   --line-height:1.3125;
 }
+
+/* Behavior guards that must survive the upstream stylesheet cascade. */
+#rimChannelFull .rim-cf-post-context[hidden],
+#rimChannelFull .rim-cf-reaction-picker[hidden] { display:none!important; }
+#app.rim-channel-focus .rim-create-fab,
+#app.rim-channel-focus .rim-create-handle { display:none!important; }
