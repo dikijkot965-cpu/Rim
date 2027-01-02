@@ -394,3 +394,138 @@ body.rim-cf-comments-open { overflow:hidden!important; }
   color:var(--rim-tg-text)!important;background:var(--rim-tg-chip)!important;
   border:1px solid var(--rim-tg-border)!important;
 }
+
+
+/* RIM-to-Web-K token bridge. Upstream chat, bubble, topbar and composer rules
+   are used directly; only Telegram's application theme tokens are mapped here. */
+#rimChannelFull.chat {
+  --primary-color:var(--gold,#c9a45d);
+  --primary-color-rgb:201,164,93;
+  --primary-text-color:var(--text,#f3e8d2);
+  --secondary-text-color:var(--muted,#b7a78c);
+  --surface-color:var(--panel,#211b13);
+  --background-color:var(--bg,#17130e);
+  --input-search-border-color:var(--border,rgba(201,164,93,.25));
+  --border-color:var(--border,rgba(201,164,93,.25));
+  --secondary-color:var(--muted,#b7a78c);
+  --message-primary-color:var(--gold,#c9a45d);
+  --message-primary-color-rgb:201,164,93;
+  --message-status-color:var(--muted,#b7a78c);
+  --chat-width:min(760px,100%);
+  --chat-topbar-height:56px;
+  --chat-input-height:56px;
+  --chat-input-max-width:760px;
+  --chat-input-background:var(--panel,#211b13);
+  --chat-input-border-radius:22px;
+  --page-chats-padding:0px;
+  --chat-bubbles-padding:12px;
+  --menu-box-shadow-color:rgba(0,0,0,.28);
+  --section-box-shadow-color:rgba(0,0,0,.12);
+  --section-box-shadow-big-color:rgba(0,0,0,.18);
+  --font-family:Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-regular:var(--font-family);
+  --font-size:16px;
+  --line-height:1.3125;
+}
+#rimChannelFull .rim-cf-head.topbar {
+  position:relative!important;
+  z-index:20!important;
+  flex:0 0 var(--chat-topbar-height)!important;
+  min-height:var(--chat-topbar-height)!important;
+  height:var(--chat-topbar-height)!important;
+}
+#rimChannelFull .rim-cf-scroll.bubbles {
+  position:absolute!important;
+  inset:var(--chat-topbar-height) 0 var(--chat-input-height)!important;
+  display:block!important;
+  flex:none!important;
+  min-height:0!important;
+  padding:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+#rimChannelFull .rim-cf-tab-content.bubbles-inner {
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:min(100%,760px)!important;
+  max-width:760px!important;
+  min-height:100%!important;
+  margin:0 auto!important;
+  padding:12px 12px 18px!important;
+}
+#rimChannelFull .rim-cf-composer.chat-input.chat-input-main {
+  position:absolute!important;
+  inset:auto 0 0!important;
+  z-index:24!important;
+  display:block!important;
+  flex:none!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:var(--chat-input-height)!important;
+  margin:0!important;
+  padding:6px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;
+  background:var(--chat-input-background)!important;
+  border-top:1px solid var(--rim-tg-border)!important;
+  box-shadow:0 -1px 5px rgba(0,0,0,.08)!important;
+}
+#rimChannelFull .rim-cf-composer-row.chat-input-wrapper {
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  width:min(100%,760px)!important;
+  min-height:44px!important;
+  margin:0 auto!important;
+  padding:3px!important;
+  border:1px solid var(--rim-tg-border)!important;
+  border-radius:var(--chat-input-border-radius)!important;
+  background:var(--surface-color)!important;
+}
+#rimChannelFull .rim-cf-composer .input-message-input {
+  flex:1 1 auto!important;
+  width:1px!important;
+  min-width:0!important;
+  min-height:38px!important;
+  max-height:120px!important;
+  margin:0!important;
+  padding:8px 10px!important;
+  border:0!important;
+  outline:0!important;
+  color:var(--primary-text-color)!important;
+  background:transparent!important;
+  resize:none!important;
+}
+#rimChannelFull .rim-cf-composer .chat-input-control-button {
+  flex:0 0 38px!important;
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  min-height:38px!important;
+  margin:0!important;
+  border-radius:50%!important;
+}
+#rimChannelFull .rim-cf-post.bubble {
+  max-width:min(88%,680px)!important;
+  margin:0 0 5px!important;
+}
+#rimChannelFull .rim-cf-post .bubble-content-wrapper,
+#rimChannelFull .rim-cf-post .bubble-content {
+  max-width:100%!important;
+  min-width:0!important;
+}
+#rimChannelFull .rim-cf-post .bubble-content {
+  overflow:hidden!important;
+  border-radius:15px!important;
+}
+#rimChannelFull .rim-cf-post-footer.reactions-block,
+#rimChannelFull .rim-cf-post-footer .reactions {
+  display:flex!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+}
+#rimChannelFull .rim-cf-reaction.reaction {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
