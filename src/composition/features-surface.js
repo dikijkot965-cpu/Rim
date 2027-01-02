@@ -111,7 +111,8 @@ function bindFeaturesSurface({
       win.alert?.("\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u0432 \u0442\u0435\u043A\u0443\u0449\u0435\u0439 \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0435.");
       return;
     }
-    await favorites.saveMessage(message);
+    const saved = await favorites.saveMessage(message);
+    if (!saved) return;
     try {
       conversationList?.touchFavoritesActivity?.();
       conversationList?.ensureFavoritesRow?.();
