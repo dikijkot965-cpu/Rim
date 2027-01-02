@@ -10,14 +10,37 @@ function createWorker({ failMatchAll = false } = {}) {
   const notifications = [];
   const opened = [];
   const clients = [];
+  const network = { offline: false };
+  const stores = new Map();
+  const caches = {
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name);
+      return {
+        async match(request) {
+          const key = typeof request === 'string' ? request : request.url;
+          return store.get(key);
+        },
+        async put(request, response) {
+          const key = typeof request === 'string' ? request : request.url;
+          store.set(key, response);
+        }
+      };
+    },
+    async keys() { return [...stores.keys()]; },
+    async delete(name) { return stores.delete(name); }
+  };
   const self = {
     location: { origin: 'https://rim.example' },
     registration: {
+      scope: 'https://rim.example/',
       showNotification: async (title, options) => {
         notifications.push({ title, options });
       }
     },
+    skipWaiting: async () => {},
     clients: {
+      claim: async () => {},
       matchAll: async () => {
         if (failMatchAll) throw new Error('client enumeration unavailable');
         return clients;
@@ -29,8 +52,16 @@ function createWorker({ failMatchAll = false } = {}) {
     },
     addEventListener: (name, callback) => listeners.set(name, callback)
   };
-  vm.runInNewContext(source, { self, URL, Date });
-  return { listeners, notifications, opened, clients };
+  vm.runInNewContext(source, {
+    self, URL, Date, caches,
+    fetch: async request => {
+      if (network.offline) throw new Error('offline');
+      const url = typeof request === 'string' ? request : request.url;
+      return { ok: true, type: 'basic', url, clone() { return this; } };
+    },
+    Response: { error: () => ({ ok: false, offline: true }) }
+  });
+  return { listeners, notifications, opened, clients, network, stores };
 }
 
 function pushEvent(payload, { malformed = false } = {}) {
@@ -149,4 +180,39 @@ test('notification click opens a safe destination if window enumeration fails', 
   worker.listeners.get('notificationclick')(event);
   await event.pending;
   assert.deepEqual(worker.opened, ['/messages?chat=7']);
+});
+
+
+test('service worker caches a same-origin app shell and reopens it when navigation is offline', async () => {
+  const worker = createWorker();
+  const install = { waitUntil(promise) { this.pending = promise; } };
+  worker.listeners.get('install')(install);
+  await install.pending;
+
+  worker.network.offline = true;
+  const navigation = {
+    request: { method: 'GET', mode: 'navigate', url: 'https://rim.example/chats' },
+    respondWith(promise) { this.pending = promise; }
+  };
+  worker.listeners.get('fetch')(navigation);
+  const response = await navigation.pending;
+  assert.equal(response.url, 'https://rim.example/');
+  assert.equal(response.ok, true);
+});
+
+test('service worker caches only same-origin static app assets, not API requests', async () => {
+  const worker = createWorker();
+  const asset = {
+    request: { method: 'GET', mode: 'cors', url: 'https://rim.example/assets/css/rim.css' },
+    respondWith(promise) { this.pending = promise; }
+  };
+  worker.listeners.get('fetch')(asset);
+  await asset.pending;
+  assert.ok(worker.stores.get('rim-shell-v1').has('https://rim.example/assets/css/rim.css'));
+
+  const api = {
+    request: { method: 'GET', mode: 'cors', url: 'https://rim.example/rest/v1/chat_messages' },
+    respondWith() { throw new Error('API requests must not be intercepted or cached'); }
+  };
+  worker.listeners.get('fetch')(api);
 });
