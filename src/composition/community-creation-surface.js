@@ -173,9 +173,11 @@ function bindCommunityCreationSurface({
     const directory = target?.closest?.("[data-rim-community-directory]");
     if (directory && modalRoot?.contains?.(directory)) {
       event.preventDefault();
-      win.closeModal?.();
-      if (typeof win.rimOpenGroupDirectory === "function") void win.rimOpenGroupDirectory();
-      else safeNotify("\u041A\u0430\u0442\u0430\u043B\u043E\u0433 \u0433\u0440\u0443\u043F\u043F \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D.");
+      runExternalAction(
+        typeof win.rimOpenGroupDirectory === "function" ? () => win.rimOpenGroupDirectory?.() : void 0,
+        "open_group_directory",
+        "\u041a\u0430\u0442\u0430\u043b\u043e\u0433 \u0433\u0440\u0443\u043f\u043f \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d."
+      );
       return;
     }
     const secretDirect = target?.closest?.("[data-rim-community-secret-direct]");
