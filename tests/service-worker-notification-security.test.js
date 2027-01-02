@@ -11,6 +11,7 @@ function createWorker({ failMatchAll = false } = {}) {
   const opened = [];
   const clients = [];
   const network = { offline: false };
+  let networkFetches = 0;
   const stores = new Map();
   const caches = {
     async open(name) {
@@ -57,7 +58,7 @@ function createWorker({ failMatchAll = false } = {}) {
     fetch: async request => {
       if (network.offline) throw new Error('offline');
       const url = typeof request === 'string' ? request : request.url;
-      return { ok: true, type: 'basic', url, clone() { return this; } };
+      return { ok: true, type: 'basic', url, version: ++networkFetches, clone() { return this; } };
     },
     Response: { error: () => ({ ok: false, offline: true }) }
   });
@@ -207,8 +208,17 @@ test('service worker caches only same-origin static app assets, not API requests
     respondWith(promise) { this.pending = promise; }
   };
   worker.listeners.get('fetch')(asset);
-  await asset.pending;
+  const firstAsset = await asset.pending;
+  assert.equal(firstAsset.version, 1);
   assert.ok(worker.stores.get('rim-shell-v1').has('https://rim.example/assets/css/rim.css'));
+
+  const refreshedAsset = {
+    request: { method: 'GET', mode: 'cors', url: 'https://rim.example/assets/css/rim.css' },
+    respondWith(promise) { this.pending = promise; }
+  };
+  worker.listeners.get('fetch')(refreshedAsset);
+  const freshResponse = await refreshedAsset.pending;
+  assert.equal(freshResponse.version, 2, 'online requests must refresh stale cached assets');
 
   worker.network.offline = true;
   const offlineAsset = {
@@ -219,6 +229,7 @@ test('service worker caches only same-origin static app assets, not API requests
   const cachedAsset = await offlineAsset.pending;
   assert.equal(cachedAsset.url, 'https://rim.example/assets/css/rim.css');
   assert.equal(cachedAsset.ok, true);
+  assert.equal(cachedAsset.version, 2, 'offline fallback must use the most recently refreshed asset');
 
   const api = {
     request: { method: 'GET', mode: 'cors', url: 'https://rim.example/rest/v1/chat_messages' },
