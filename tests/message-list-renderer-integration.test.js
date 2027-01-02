@@ -12,6 +12,6 @@ test('app prefers modular message list renderer', () => {
   assert.match(app(), /bindChatRuntimeSurface/);
   assert.match(app(), /bindLegacyEntrypointSurface/);
   assert.match(runtime(), /MessageListRenderer/);
-  assert.match(runtime(), /win\.__rimMessageListRenderer = messageListRenderer/);
+  assert.match(runtime(), /bindGlobal\(["']__rimMessageListRenderer["'], messageListRenderer\)/);
   assert.match(entrypoints(), /messageListRenderer/);
 });
