@@ -730,8 +730,8 @@ export class ChannelFeedController {
     return `<header class="rim-cf-head sidebar-header topbar">
       <button class="rim-cf-back sidebar-close-button" type="button" data-rim-cf-action="close" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="rim-cf-profile-trigger chat-info-container" type="button" data-rim-cf-action="profile" aria-label="Открыть информацию о канале">
+        <span class="rim-cf-head-avatar person-avatar">${avatar}</span>
         <span class="rim-cf-head-copy chat-info"><span class="person">
-          <span class="rim-cf-head-avatar person-avatar">${avatar}</span>
           <span class="content"><span class="top"><span class="user-title">${escapeHtml(channel.title)}</span></span>
           <span class="bottom">${memberCount.toLocaleString('ru-RU')} подписчиков${channel.username ? ' · @' + escapeHtml(channel.username) : ''}${manager ? ' · команда: ' + managerCount.toLocaleString('ru-RU') : ''}</span></span>
         </span></span>
