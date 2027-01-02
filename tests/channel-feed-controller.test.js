@@ -659,7 +659,7 @@ test('channel feed groups posts by date and exposes expanded reactions and post 
   assert.match(html, /data-rim-cf-action="forward-post"/);
   assert.match(html, /08:15|09:30/);
   assert.equal((html.match(/data-rim-cf-action="react"/g) || []).length, 0);
-  assert.match(html, /class="rim-cf-reaction-more"/);
+  assert.match(html, /class="rim-cf-reaction-more reaction btn-icon"/);
   assert.match(html, /<div class="rim-cf-emoji-grid"><\/div>/);
   controller.dispose();
 });
@@ -1111,7 +1111,7 @@ test('channel reactions update the visible post immediately after the database w
   await controller.reactToPost('post-1', '🔥');
   assert.deepEqual(saved, { post_id: 'post-1', user_id: 'user-1', emoji: '🔥' });
   assert.deepEqual(state.reactions, [{ post_id: 'post-1', user_id: 'user-1', emoji: '🔥' }]);
-  assert.match(scroll.innerHTML, /class="rim-cf-reaction active"/);
+  assert.match(scroll.innerHTML, /class="rim-cf-reaction reaction active"/);
   assert.match(scroll.innerHTML, /🔥/);
   controller.dispose();
 });

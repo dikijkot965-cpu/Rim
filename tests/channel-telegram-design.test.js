@@ -61,7 +61,7 @@ test('channel feed uses the compact Telegram conversation hierarchy rather than 
   assert.ok(source.includes('data-active-tab="${active}"'));
   assert.ok(source.includes('${managerPanel}'));
   assert.ok(source.includes("const sectionTabs = active === 'posts' ? '' : tabHtml"));
-  assert.ok(source.includes('return `${searchBar}${sectionTabs}'));
+  assert.ok(source.includes('return `<div class="rim-cf-feed-content bubbles-inner is-broadcast">${searchBar}${sectionTabs}'));
   assert.doesNotMatch(source.slice(source.indexOf('  #renderEnrichedFeed(state)'), source.indexOf('  #renderCommentRows')), /return `<section class="rim-cf-hero"/);
 });
 
@@ -86,7 +86,7 @@ test('channel post composer follows the message history and Telegram album layou
   assert.ok(!postsLine.includes('${composerHtml}'));
   assert.match(source, /<\/main>\s*\$\{composerHtml\}/);
   assert.ok(postsLine.indexOf('${pinnedHtml}') < postsLine.indexOf('rim-cf-post-list'));
-  assert.match(themeCss, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
+  assert.match(themeCss, /#rimChannelFull\.chat\s*\{[\s\S]*?--chat-input-height:56px/);
   assert.match(css, /data-media-count="3"\]\s*\{/);
   assert.match(css, /grid-row:span 2/);
 });
