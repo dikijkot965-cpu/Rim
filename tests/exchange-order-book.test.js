@@ -60,7 +60,7 @@ test('matching rejects duplicate IDs, mixed markets and wrong-side arrays',()=>{
 test('matching rejects invalid timestamps and cross-currency batches',()=>{
  assert.throws(()=>matchLimitOrders([],[],{asOf:'bad'}),/valid timestamp/);
  assert.throws(()=>matchLimitOrders([order('future','buy','buyer',100,1,'2027-01-02T10:00:00.000Z')],[],{asOf:'2027-01-01T10:00:00.000Z'}),/before their creation time/);
- const usd=createLimitOrder({id:'usd',marketId:'PMIZ',ownerId:'u',side:'buy',quoteCurrencyCode:'USD',limitPriceMinorUnits:1n,quantityUnits:1n});
+ const usd=createLimitOrder({id:'usd',marketId:'PMIZ',ownerId:'u',side:'buy',quoteCurrencyCode:'USD',limitPriceMinorUnits:1n,quantityUnits:1n,createdAt:'2027-01-01T10:00:00.000Z'});
  const luna=order('luna','sell','v',1,1);
  assert.throws(()=>matchLimitOrders([usd],[luna],{asOf:'2027-01-02T00:00:00.000Z'}),/quote currencies/);
 });
