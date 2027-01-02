@@ -1,30 +1,71 @@
-import { ReadReceiptController } from '../application/read-receipt-controller.ts';
-import { MessageDecorationsController } from '../application/message-decorations-controller.ts';
-import { MessageListRenderer } from '../application/message-list-renderer.ts';
-import { TypingPresenceController } from '../application/typing-presence-controller.ts';
-import { OwnPresenceController } from '../application/own-presence-controller.ts';
+import { ReadReceiptController, type ReadReceiptControllerOptions, type ReadReceiptMessage } from '../application/read-receipt-controller.ts';
+import { MessageDecorationsController, type MessageDecorationsControllerOptions, type MessageDecorationMessage } from '../application/message-decorations-controller.ts';
+import { MessageListRenderer, type MessageRendererOptions, type MessageRendererMessage } from '../application/message-list-renderer.ts';
+import { TypingPresenceController, type TypingPresenceControllerOptions, type PresenceConnectionStatus } from '../application/typing-presence-controller.ts';
+import { OwnPresenceController, type OwnPresenceOptions } from '../application/own-presence-controller.ts';
 import { bindAuthStateSubscription } from '../core/auth-state-subscription.ts';
-import { VoiceMessageController, type VoiceMessageControllerOptions } from '../application/voice-message-controller.ts';
-import { PinnedMessagesController } from '../application/pinned-messages-controller.ts';
+import { VoiceMessageController, type VoiceMessageControllerOptions, type VoiceMessageClient } from '../application/voice-message-controller.ts';
+import { PinnedMessagesController, type PinnedMessagesControllerOptions } from '../application/pinned-messages-controller.ts';
 
-export interface ChatRuntimeContainer { value?(key: string, value: unknown): unknown; has?(key: string): boolean; get?(key: string): any; }
+export interface ChatRuntimeOutbox {
+  toLocalMessages?(conversationId: string | number, userId: string | number | undefined): MessageRendererMessage[];
+}
+
+export interface ChatRuntimeContainer {
+  value?(key: string, value: unknown): unknown;
+  has?(key: 'messageOutbox'): boolean;
+  get?(key: 'messageOutbox'): ChatRuntimeOutbox | null | undefined;
+  get?(key: 'connectionStatus'): PresenceConnectionStatus | null | undefined;
+}
 export interface ChatRuntimeLifecycle { add?(cleanup: () => unknown): unknown; }
-export interface ChatRuntimeLogger { info?(event: string, context?: Record<string, unknown>): void; warn?(event: string, context?: Record<string, unknown>): void; }
+export interface ChatRuntimeLogger {
+  info?(event: string, context?: Record<string, unknown>): void;
+  warn?(event: string, context?: Record<string, unknown>): void;
+}
+export interface ChatRuntimeUser { readonly id: string | number }
+export interface ChatRuntimeConversation {
+  readonly id: string | number;
+  readonly type: string;
+  readonly is_private?: boolean;
+}
+export type ChatRuntimeMessage = MessageRendererMessage & MessageDecorationMessage & ReadReceiptMessage;
+export type ChatRuntimeClient =
+  & NonNullable<ReadReceiptControllerOptions['client']>
+  & NonNullable<MessageDecorationsControllerOptions['client']>
+  & NonNullable<MessageRendererOptions['client']>
+  & NonNullable<TypingPresenceControllerOptions['client']>
+  & NonNullable<OwnPresenceOptions['client']>
+  & NonNullable<VoiceMessageControllerOptions['client']>
+  & NonNullable<PinnedMessagesControllerOptions['client']>;
+export interface ChatRuntimeWindow extends Window {
+  __RIM_READ_RECEIPTS_OWNED?: boolean;
+  __RIM_MESSAGE_DECORATIONS_OWNED?: boolean;
+  __rimMessageOutbox?: ChatRuntimeOutbox | null;
+  __rimMessageListRenderer?: { setDeliveryContext?(context: { readonly peerReadAt: number | null; readonly receiptsEnabled: boolean }): void };
+  openPinnedMessages?: () => unknown;
+  refreshPinnedMessageBanner?: () => unknown;
+  __RIM_VOICE_OWNED?: boolean;
+  rimStartVoiceMessage?: () => unknown;
+  loadMessages?: () => unknown | Promise<unknown>;
+  moveChatToTop?: (id: string, createdAt: string, preview: string) => unknown;
+  __RIM_TYPING_PRESENCE_OWNED?: boolean;
+  __RIM_OWN_PRESENCE_OWNED?: boolean;
+}
 export interface ChatRuntimeSurfaceDependencies {
-  client: any;
-  e2eScopeRepository?: VoiceMessageControllerOptions['e2eScopeRepository'];
-  e2eRuntime?: VoiceMessageControllerOptions['e2eRuntime'];
-  e2eEncryptedMediaStorageEnabled?: boolean;
-  getUser: () => { id: string | number } | null;
-  getActiveConversation: () => { id: string | number; type: string; is_private?: boolean } | null;
-  getMessages: () => any[];
-  notify?: (message: string) => void;
-  logger?: ChatRuntimeLogger | null;
-  container?: ChatRuntimeContainer | null;
-  lifecycle?: ChatRuntimeLifecycle | null;
-  pinnedMessages?: PinnedMessagesController | null;
-  documentRef?: Document;
-  windowRef?: any;
+  readonly client: ChatRuntimeClient;
+  readonly e2eScopeRepository?: VoiceMessageControllerOptions['e2eScopeRepository'];
+  readonly e2eRuntime?: VoiceMessageControllerOptions['e2eRuntime'];
+  readonly e2eEncryptedMediaStorageEnabled?: boolean;
+  readonly getUser: () => ChatRuntimeUser | null;
+  readonly getActiveConversation: () => ChatRuntimeConversation | null;
+  readonly getMessages: () => ChatRuntimeMessage[];
+  readonly notify?: (message: string) => void;
+  readonly logger?: ChatRuntimeLogger | null;
+  readonly container?: ChatRuntimeContainer | null;
+  readonly lifecycle?: ChatRuntimeLifecycle | null;
+  readonly pinnedMessages?: PinnedMessagesController | null;
+  readonly documentRef?: Document;
+  readonly windowRef?: ChatRuntimeWindow;
 }
 export interface ChatRuntimeSurfaceControllers { readReceipts: ReadReceiptController; messageDecorations: MessageDecorationsController; messageListRenderer: MessageListRenderer; voiceMessages: VoiceMessageController; typingPresence: TypingPresenceController; ownPresence: OwnPresenceController; }
 
@@ -43,7 +84,7 @@ export function bindChatRuntimeSurface({
   lifecycle,
   pinnedMessages: sharedPinnedMessages = null,
   documentRef = globalThis.document,
-  windowRef = globalThis.window
+  windowRef = globalThis.window as ChatRuntimeWindow
 }: ChatRuntimeSurfaceDependencies): ChatRuntimeSurfaceControllers {
   const win = windowRef;
 
