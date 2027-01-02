@@ -390,3 +390,8 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #modalRoot .modal:has(.rim-cf-forward-list) .action-btn {
   color:var(--text)!important;background:var(--panel2)!important;border:1px solid var(--border)!important;
 }
+
+#rimChannelFull .rim-cf-compose-attach {
+  color:var(--rim-tg-text)!important;background:var(--rim-tg-chip)!important;
+  border:1px solid var(--rim-tg-border)!important;
+}
