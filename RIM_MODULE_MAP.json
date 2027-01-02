@@ -347,7 +347,8 @@
       "supabase/migrations/20270102051959_rim_chat_tombstone_constraint_and_media_namespace.sql",
       "supabase/migrations/20270101110000_rim_server_authoritative_presence.sql",
       "supabase/migrations/20270101130000_rim_group_member_block_consent.sql",
-      "supabase/staged/central-bank-policy-v1.sql"
+      "supabase/staged/central-bank-policy-v1.sql",
+      "supabase/migrations/20270102060000_rim_security_definer_null_input_and_e2e_invite_guards.sql"
     ]
   },
   "legacy_compatibility": "assets/js/legacy/",
