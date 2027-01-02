@@ -209,6 +209,7 @@ export function bindSocialSurface({
     secretDirectPickerRoot?.removeEventListener?.('click', handleSecretDirectPickerClick);
     secretDirectPickerRoot?.removeEventListener?.('keydown', handleSecretDirectPickerKeydown);
     reportService.dispose();
+    forwardMessages.dispose();
     for (const cleanup of globalCleanups.reverse()) cleanup();
   });
 
