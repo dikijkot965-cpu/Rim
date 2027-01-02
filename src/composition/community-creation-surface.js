@@ -10,7 +10,7 @@ export function bindCommunityCreationSurface({
   };
   const safeNotify = message => {
     try { notify(message); }
-    catch (error) { safeLog('warn', 'community.create.notify_failed', { message: error?.message || String(error) }); }
+    catch (error) { safeLog('warn', 'community.create.notify_failed', { message: error instanceof Error ? error.message : String(error) }); }
   };
 
   const service = new CommunityCreationService({ groupCommands, channelCommands });
@@ -79,7 +79,7 @@ export function bindCommunityCreationSurface({
           const lookup = await client.from('profiles').select('id').eq('username', username).maybeSingle();
           if (!lookup.error && lookup.data?.id) memberUsernames.push(username); else zladenWarning = true;
         } else zladenWarning = true;
-      } catch (error) { safeLog('warn', 'community.create.zladen_lookup_failed', { message: error?.message || String(error) }); zladenWarning = true; }
+      } catch (error) { safeLog('warn', 'community.create.zladen_lookup_failed', { message: error instanceof Error ? error.message : String(error) }); zladenWarning = true; }
     }
     const result = await service.create({
       kind, visibility, title, memberUsernames,
@@ -109,8 +109,9 @@ export function bindCommunityCreationSurface({
       target.textContent = 'Создаём…';
     }
     return Promise.resolve().then(submit).catch(error => {
-      safeLog('error', 'community.create.unhandled', { message: error?.message || String(error) });
-      safeNotify('Не удалось создать сообщество: ' + (error?.message || error));
+      const message = error instanceof Error ? error.message : String(error ?? '');
+      safeLog('error', 'community.create.unhandled', { message });
+      safeNotify('Не удалось создать сообщество: ' + message);
       return { ok: false, error };
     }).finally(() => {
       submitting = false;
@@ -121,7 +122,7 @@ export function bindCommunityCreationSurface({
           target.textContent = previousText;
         }
       } catch (error) {
-        safeLog('warn', 'community.create.button_cleanup_failed', { message: error?.message || String(error) });
+        safeLog('warn', 'community.create.button_cleanup_failed', { message: error instanceof Error ? error.message : String(error) });
       }
     });
   };
