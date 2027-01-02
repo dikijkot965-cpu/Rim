@@ -2,7 +2,13 @@
 
 **Версия клиентского приложения: `4.1.8-iteration.264`.** Production migration ledger: 230/230 применённых версий имеют точные локальные SQL-источники; в `supabase/migrations/` находится 234 SQL-файла, из которых 4 ожидают отдельного применения. Последняя применённая версия — `20270102062304` (`rim_security_definer_null_input_and_e2e_invite_guards`). Pending-миграции: `20261220003600` (двунаправленная доставка Telegram-каналов), `20261227183000` (channel daily analytics), `20270101110000` (server-authoritative presence), `20270101130000` (group member block consent). `supabase db push` остаётся заблокирован: каждую pending-миграцию необходимо отдельно воспроизвести и проверить на совместимость с production schema. Текущий статус сборки и публикации не считается успешным без подтверждённого зелёного workflow.
 
-RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
+RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре, в которой TypeScript постепенно становится источником истины для прикладных и композиционных модулей, а браузерный JavaScript runtime генерируется из проверенных TS-источников. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
+
+## Message composition TypeScript — 2027-01-02
+
+- `message-timeline-surface.ts` и `message-commands-surface.ts` являются авторитетными TypeScript-источниками; соответствующие JavaScript-файлы проверяются на generated-runtime parity.
+- Лента и команды сообщений получают операции рендеринга, навигации, read-state, composer и reply через явные composition ports.
+- Полная миграция приложения ещё не завершена: legacy JavaScript и совместимые window routes остаются там, где их удаление требует отдельной миграции и acceptance-тестов.
 
 ## Интеграция RIN — актуальные гарантии и ограничения (18.12.2026)
 
