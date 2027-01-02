@@ -369,6 +369,24 @@ export class LiteWriterWorkspace {
     this.root.querySelector('#rimWriterTitle').focus();
   }
 
+  async dispose() {
+    // Invalidate any outstanding open() read before releasing the workspace.
+    this.generation += 1;
+    try {
+      if (this.root) await this.save();
+      else {
+        clearTimeout(this.timer);
+        this.timer = null;
+        await this.saveChain;
+      }
+    } finally {
+      clearTimeout(this.timer);
+      this.timer = null;
+      this.root?.remove();
+      this.root = null;
+    }
+  }
+
   async back() {
     await this.save();
     this.root?.remove();
