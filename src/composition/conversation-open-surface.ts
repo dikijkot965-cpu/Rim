@@ -179,14 +179,14 @@ export function bindConversationOpenSurface({
           if (previousDraft.trim()) storage?.setItem(previousKey, previousDraft);
           else storage?.removeItem(previousKey);
         } catch (error: unknown) {
-          logger?.warn?.('chat.draft.persist.failed', { conversationId: previousConversation?.id, message: error instanceof Error ? error.message : String(error) });
+          logger?.warn?.('chat.draft.persist.failed', { conversationId: previousConversation?.id, message: (error as { readonly message?: unknown })?.message || String(error) });
         }
       }
       const nextKey = keyFor(conversation?.id);
       try { composer.value = nextKey ? String(storage?.getItem(nextKey) || '') : ''; }
       catch (error: unknown) {
         composer.value = '';
-        logger?.warn?.('chat.draft.restore.failed', { conversationId: conversation?.id, message: error instanceof Error ? error.message : String(error) });
+        logger?.warn?.('chat.draft.restore.failed', { conversationId: conversation?.id, message: (error as { readonly message?: unknown })?.message || String(error) });
       }
       composer.style.height = '42px';
       win.resizeComposer?.(composer);
@@ -210,11 +210,11 @@ export function bindConversationOpenSurface({
     ] as Array<[string, () => unknown]>)) {
       try {
         Promise.resolve(cleanup()).catch(error => logger?.warn?.('auth.signout.conversation_cleanup.failed', {
-          label, message: error instanceof Error ? error.message : String(error)
+          label, message: (error as { readonly message?: unknown })?.message || String(error)
         }));
       } catch (error: unknown) {
         logger?.warn?.('auth.signout.conversation_cleanup.failed', {
-          label, message: error instanceof Error ? error.message : String(error)
+          label, message: (error as { readonly message?: unknown })?.message || String(error)
         });
       }
     }
@@ -319,31 +319,31 @@ export function bindConversationOpenSurface({
     conversationOpen.invalidate();
     conversationNavigation.invalidate();
     try {
-      const reset = win.rimResetConversationTimeline?.();
-      if (reset && typeof (reset as PromiseLike<unknown>).then === 'function') {
-        void Promise.resolve(reset).catch(error => logger?.warn?.('chat.timeline.back.reset.failed', { message: error instanceof Error ? error.message : String(error) }));
+      const reset = win.rimResetConversationTimeline?.() as { catch?: (handler: (error: unknown) => void) => unknown } | undefined;
+      if (reset && typeof reset.catch === 'function') {
+        reset.catch(error => logger?.warn?.('chat.timeline.back.reset.failed', { message: (error as { readonly message?: unknown })?.message || String(error) }));
       }
     } catch (error: unknown) {
-      logger?.warn?.('chat.timeline.back.reset.failed', { message: error instanceof Error ? error.message : String(error) });
+      logger?.warn?.('chat.timeline.back.reset.failed', { message: (error as { readonly message?: unknown })?.message || String(error) });
     }
     // A hidden conversation must not remain the active read/typing target.
     // Otherwise its incoming messages are incorrectly treated as already read
     // while the user is looking at the chat list.
     try { cancelReply?.(); } catch { /* optional composer cleanup */ }
     try { setReplyTarget?.(null); setActiveConversation?.(null); } catch (error: unknown) {
-      logger?.warn?.('chat.navigation.back.clear_state.failed', { message: error instanceof Error ? error.message : String(error) });
+      logger?.warn?.('chat.navigation.back.clear_state.failed', { message: (error as { readonly message?: unknown })?.message || String(error) });
     }
     for (const [label, cleanup] of ([
       ['typing', () => typingPresence?.unbind?.()],
       ['read_receipts', () => readReceipts?.unbind?.()]
     ] as Array<[string, () => unknown]>)) {
       try {
-        const pending = cleanup();
-        if (pending && typeof (pending as PromiseLike<unknown>).then === 'function') {
-          void Promise.resolve(pending).catch(error => logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: error instanceof Error ? error.message : String(error) }));
+        const pending = cleanup() as { catch?: (handler: (error: unknown) => void) => unknown } | undefined;
+        if (pending && typeof pending.catch === 'function') {
+          pending.catch(error => logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: (error as { readonly message?: unknown })?.message || String(error) }));
         }
       } catch (error: unknown) {
-        logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: error instanceof Error ? error.message : String(error) });
+        logger?.warn?.('chat.navigation.back.cleanup.failed', { label, message: (error as { readonly message?: unknown })?.message || String(error) });
       }
     }
     try { conversationShell?.closeMobileShell?.(); } catch { /* detached shell */ }
@@ -351,7 +351,7 @@ export function bindConversationOpenSurface({
     // Calling it also clears the "open" class, which the previous back handler
     // left behind and which could keep the chat pane mounted over the list.
     try { win.showSection?.('chats'); } catch (error: unknown) {
-      logger?.warn?.('chat.navigation.back_to_list.failed', { message: error instanceof Error ? error.message : String(error) });
+      logger?.warn?.('chat.navigation.back_to_list.failed', { message: (error as { readonly message?: unknown })?.message || String(error) });
     }
     try { appEl()?.classList.remove('rim-chat-focus'); } catch {}
     try { documentRef?.getElementById?.('chatWindow')?.classList.remove('open', 'mobile-active'); } catch { /* detached shell */ }
