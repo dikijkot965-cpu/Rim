@@ -11,7 +11,7 @@ test('app owns conversation shell after open', () => {
   const session = readFileSync(join(root, 'src/composition/conversation-session-surface.js'), 'utf8');
   assert.match(app, /bindConversationSessionSurface/);
   assert.match(session, /ConversationShellController/);
-  assert.match(session, /__RIM_CONVERSATION_SHELL_OWNED\s*=\s*true/);
+  assert.match(session, /bindGlobal\(["']__RIM_CONVERSATION_SHELL_OWNED["'], true\)/);
   assert.match(app, /bindConversationOpenSurface/);
   const openSurface = readFileSync(join(root, 'src/composition/conversation-open-surface.js'), 'utf8');
   const openService = readFileSync(join(root, 'src/application/conversation-open-service.js'), 'utf8');
