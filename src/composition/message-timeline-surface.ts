@@ -4,11 +4,12 @@ import type { MessageSearchRepositoryPort, MessageSearchE2EStorePort, MessageSea
 import type { ReplyMessage } from '../application/reply-target-controller.ts';
 
 export interface MessageTimelineSurfaceWindow extends Window, GlobalLeaseTarget {
-  renderMessages?: () => unknown | Promise<unknown>;
-  openConversation?: (id: string) => unknown | Promise<unknown>;
-  markConversationRead?: () => unknown | Promise<unknown>;
+  renderMessages?: (() => unknown | Promise<unknown>) | null;
+  openConversation?: ((id: string) => unknown | Promise<unknown>) | null;
+  markConversationRead?: (() => unknown | Promise<unknown>) | null;
   showModal?: (html: string) => void;
   toast?: (message: string) => void;
+  URL: typeof URL;
 }
 export interface MessageTimelineSurfaceLogger {
   info?: (event: string, context?: Record<string, unknown>) => void;
@@ -38,7 +39,7 @@ export interface MessageTimelineSurfaceDependencies {
   getActiveConversation: () => TimelineConversation | null | undefined;
   loadLocalMessages?: MessageTimelineOptions['loadLocalMessages'];
   e2eMessageStore?: MessageTimelineSurfaceE2EStore | null;
-  getUser?: () => TimelineUser | null | undefined;
+  getUser?: (() => TimelineUser | null | undefined) | null;
   getMessages: () => TimelineMessage[];
   setMessages: (messages: TimelineMessage[]) => void;
   setReplyTarget?: (message: ReplyMessage | null) => void;
@@ -83,7 +84,7 @@ export function bindMessageTimelineSurface({
   container,
   lifecycle,
   documentRef = globalThis.document,
-  windowRef = globalThis.window as MessageTimelineSurfaceWindow,
+  windowRef = globalThis.window as unknown as MessageTimelineSurfaceWindow,
   renderMessages = null,
   openConversation = null,
   markConversationRead = null,
@@ -102,7 +103,7 @@ export function bindMessageTimelineSurface({
   const markActiveConversationRead = async () => typeof markConversationRead === 'function'
     ? markConversationRead()
     : win.markConversationRead?.();
-  const globalCleanups = [];
+  const globalCleanups: Array<() => void> = [];
   const bindGlobal = (key: string, handler: (...args: any[]) => unknown) => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
   };
@@ -192,7 +193,7 @@ export function bindMessageTimelineSurface({
     const previousText = button.textContent;
     button.disabled = true;
     button.textContent = 'Скачиваю и расшифровываю…';
-    let objectUrl = null;
+    let objectUrl: string | null = null;
     try {
       const result = await storageClient.from('chat-files').download(media.path);
       if (result?.error || !result?.data) throw result?.error || new Error('Зашифрованный файл не найден в хранилище.');
@@ -200,7 +201,7 @@ export function bindMessageTimelineSurface({
       const decrypted = await decryptE2EMedia(encryptedBytes, media, {
         userId: String(media.senderId || ''), conversationId, messageId: media.messageId
       });
-      const blob = new Blob([decrypted.bytes], { type: decrypted.mimeType });
+      const blob = new Blob([new Uint8Array(decrypted.bytes)], { type: decrypted.mimeType });
       decrypted.bytes.fill(0);
       objectUrl = win.URL.createObjectURL(blob);
       const extension = ({
@@ -241,7 +242,7 @@ export function bindMessageTimelineSurface({
       try {
         await timeline.loadNewer();
       } catch (error) {
-        logger?.warn?.('messages.history.load_newer.failed', { message: error?.message });
+        logger?.warn?.('messages.history.load_newer.failed', { message: messageTimelineErrorMessage(error) });
         notify?.(`Не удалось загрузить более поздние сообщения: ${messageTimelineErrorMessage(error)}`);
       } finally {
         updateHistoryButton();
@@ -307,7 +308,7 @@ export function bindMessageTimelineSurface({
     }
     try {
       const rows = await timeline.loadAround(target as TimelineMessage);
-      const escape = win.CSS?.escape || (value => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
+      const escape = (win as unknown as { CSS?: { escape?: (value: string) => string } }).CSS?.escape || ((value: string) => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
       const node = doc.querySelector?.('.message[data-id="' + escape(id) + '"]');
       node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       node?.classList?.add('rim-search-hit-active');
@@ -359,7 +360,7 @@ export function bindMessageTimelineSurface({
     const isCurrent = () => sequence === activeTimelineLoadSequence
       && String(getActiveConversation?.()?.id ?? '') === conversationId;
     const node = () => documentRef?.getElementById?.('messages') || messagesNode;
-    if (node()) node().innerHTML = '<div class="rim-msg-loading" role="status">Открываем переписку…</div>';
+    if (node()) node()!.innerHTML = '<div class="rim-msg-loading" role="status">Открываем переписку…</div>';
     try {
       let rows = await timeline.loadLatest();
       if (!isCurrent()) return rows;
