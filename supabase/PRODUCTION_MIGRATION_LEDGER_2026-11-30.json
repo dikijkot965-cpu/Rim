@@ -6,7 +6,7 @@
   "repository_migration_file_count": 234,
   "exact_version_matches": 229,
   "applied_migrations_missing_local_source": 0,
-  "duplicate_local_versions": 0,
+  "duplicate_local_versions": [],
   "db_push_allowed": false,
   "db_push_block_reason": "Four local-only migrations remain unapplied: 20261220003600 (bidirectional Telegram channel bridge), 20261227183000 (channel daily analytics), 20270101090000 (chat tombstone and media namespace hardening), and 20270101110000 (server-authoritative presence). Each requires independent replay, schema/function/RLS equivalence review and the relevant production integration checks. The admin notification RLS policy consolidation migration 20261230125741 is applied and verified. Do not use supabase db push until all remaining workstreams are independently reviewed and reconciled with production. The message trigger ACL migration 20261230123407 is also applied and verified.",
   "migrations": [
