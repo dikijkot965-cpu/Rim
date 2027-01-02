@@ -40,7 +40,7 @@
     "@noble/curves": "2.4.0",
     "@noble/post-quantum": "0.7.1",
     "@open-e2ee/signal-protocol-sdk": "14.7.0",
-    "@supabase/supabase-js": "2.50.0",
+    "@supabase/supabase-js": "^2.50.0",
     "idb": "8.0.3"
   },
   "devDependencies": {
