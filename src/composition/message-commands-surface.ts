@@ -55,7 +55,7 @@ export interface MessageCommandsSurfaceDependencies {
   replyTargets?: any;
 }
 function messageCommandsErrorMessage(error: any): string {
-  return String(messageCommandsErrorMessage(error) || '');
+  return String(error?.message || error || '');
 }
 
 /**
@@ -80,7 +80,7 @@ import { bindOwnedGlobal } from '../core/global-lease.ts';
 function reportMessageCommand(result: any, { notify, logger }: { notify?: (...args: any[]) => void; logger?: MessageCommandsSurfaceLogger | null } = {}) {
   if (!result) return result;
   if (!result.ok) {
-    const message = result.messageCommandsErrorMessage(error) || result.error || 'Операция с сообщением не выполнена.';
+    const message = result.error?.message || result.error || 'Операция с сообщением не выполнена.';
     notify?.(String(message));
     logger?.warn?.('message.command.failed', { message: String(message) });
   }
@@ -301,7 +301,7 @@ export function bindMessageCommandsSurface({
     event.preventDefault?.();
     const messageId = button.getAttribute('data-rim-e2e-outbox-retry');
     void e2eOutbox.retry(messageId).then(result => {
-      if (!result?.ok) notify?.(result?.messageCommandsErrorMessage(error) || 'Не удалось повторить отправку E2E-сообщения.');
+      if (!result?.ok) notify?.(result?.error?.message || 'Не удалось повторить отправку E2E-сообщения.');
       else if (result.value?.sent) notify?.('E2E-сообщение отправлено.');
     });
   };
