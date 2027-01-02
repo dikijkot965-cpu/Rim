@@ -49,9 +49,12 @@ export class LiteWriterWorkspace {
     this.mode = 'cloud';
     this.saveChain = Promise.resolve();
     this.generation = 0;
+    this.disposed = false;
+    this.disposePromise = null;
   }
 
   async open() {
+    if (this.disposed) throw new Error('Lite Writer workspace has been disposed.');
     const user = this.getUser();
     if (!user) throw new Error('Войдите в аккаунт, чтобы открыть Lite Writer.');
     this.generation++;
@@ -275,7 +278,7 @@ export class LiteWriterWorkspace {
   }
 
   schedule() {
-    if (this.loading) return;
+    if (this.loading || this.disposed) return;
     clearTimeout(this.timer);
     this.setStatus('Есть несохранённые изменения');
     this.timer = setTimeout(() => this.save(), 900);
@@ -370,21 +373,26 @@ export class LiteWriterWorkspace {
   }
 
   async dispose() {
+    if (this.disposePromise) return this.disposePromise;
+    this.disposed = true;
     // Invalidate any outstanding open() read before releasing the workspace.
     this.generation += 1;
-    try {
-      if (this.root) await this.save();
-      else {
+    this.disposePromise = (async () => {
+      try {
+        if (this.root) await this.save();
+        else {
+          clearTimeout(this.timer);
+          this.timer = null;
+          await this.saveChain;
+        }
+      } finally {
         clearTimeout(this.timer);
         this.timer = null;
-        await this.saveChain;
+        this.root?.remove();
+        this.root = null;
       }
-    } finally {
-      clearTimeout(this.timer);
-      this.timer = null;
-      this.root?.remove();
-      this.root = null;
-    }
+    })();
+    return this.disposePromise;
   }
 
   async back() {
