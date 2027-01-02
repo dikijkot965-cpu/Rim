@@ -3,6 +3,7 @@ DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
 END
 $roles$;
 
@@ -77,9 +78,9 @@ REVOKE ALL ON FUNCTION public.rim_admin_update_user_role(uuid,text) FROM PUBLIC,
 REVOKE ALL ON FUNCTION public.rim_channel_set_member_role(uuid,uuid,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.rim_bot_request_runtime(uuid,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.rim_channel_join_invite(text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.app_respond_friend_request(uuid,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.rim_channel_moderate_member(uuid,uuid,text,text,integer) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.rim_admin_update_user_role(uuid,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.rim_channel_set_member_role(uuid,uuid,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.rim_bot_request_runtime(uuid,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.rim_channel_join_invite(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.app_respond_friend_request(uuid,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.rim_channel_moderate_member(uuid,uuid,text,text,integer) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.rim_admin_update_user_role(uuid,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.rim_channel_set_member_role(uuid,uuid,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.rim_bot_request_runtime(uuid,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.rim_channel_join_invite(text) TO authenticated, service_role;
