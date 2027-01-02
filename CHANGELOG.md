@@ -1,3 +1,9 @@
+## Production SECURITY DEFINER migration — 2027-01-02
+
+- Applied migration 20270102062304 to the active Supabase project after PostgreSQL 17 integration passed.
+- Verified all six replaced RPCs retained SECURITY DEFINER, postgres ownership, authenticated/service_role grants and their original search_path values.
+- Confirmed zero pending E2E conversations/groups after application; the 24 stale bot updates remain untouched pending runtime deployment.
+
 ## Dependency security — 2027-01-02
 
 - Upgraded the locked Supabase JavaScript client from 2.49.8 to 2.50.0, which brings Auth SDK 2.70.0 (patched) and Realtime 2.11.10.
