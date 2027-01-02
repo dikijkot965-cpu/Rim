@@ -86,7 +86,7 @@ test('channel post composer follows the message history and Telegram album layou
   assert.ok(!postsLine.includes('${composerHtml}'));
   assert.match(source, /<\/main>\s*\$\{composerHtml\}/);
   assert.ok(postsLine.indexOf('${pinnedHtml}') < postsLine.indexOf('rim-cf-post-list'));
-  assert.match(themeCss, /#rimChannelFull\\.chat\\s*\\{[\\s\\S]*?--chat-input-height:56px/);
+  assert.match(themeCss, /#rimChannelFull\.chat\s*\{[\s\S]*?--chat-input-height:56px/);
   assert.match(css, /data-media-count="3"\]\s*\{/);
   assert.match(css, /grid-row:span 2/);
 });
