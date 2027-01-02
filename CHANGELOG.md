@@ -5,6 +5,9 @@
 - Preserved the current navigation token, sign-out cleanup, draft restore, secret-chat state, read/typing binding, direct-peer header and back-to-list behavior.
 - Corrected limit-order batch validation ordering so mixed-market/quote-currency batches report their invariant violation before the matching-time check; kept the generated JavaScript runtime aligned with the TypeScript source.
 - Kept the architecture module map limited to runtime JavaScript entrypoints and reconciled the migration inventory counts.
+- Replaced the remaining `any` ports in the conversation-open, chat-runtime and conversation-session composition roots with explicit repository, client, event, lifecycle, window, message and conversation contracts; added negative compile-time contract tests.
+- Moved chat-runtime and conversation-session browser globals (including `getProfiles`, shell application, pinned-message routes, voice action and ownership markers) to nested `bindOwnedGlobal` leases. Teardown now restores prior handlers, skips disposed owners and preserves foreign replacements instead of deleting or resetting newer bindings.
+- Removed the unsupported `windowRef` argument from `ConversationOpenService` composition; the service never consumed that option. Kept the runtime adapter and its generated JavaScript aligned.
 
 ## Settings global lifecycle — 2027-01-01
 
