@@ -89,6 +89,10 @@ export function bindConversationSessionSurface({
   profileRealtime: ProfileRealtimeController;
 } {
   const win = windowRef;
+  const globalCleanups: Array<() => void> = [];
+  const bindGlobal = (key: string, handler: unknown): void => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
 
   const getPrivacyPreferences = () => {
     try { return JSON.parse(win.localStorage?.getItem?.('rim_privacy_preferences_v1') || '{}'); }
@@ -107,12 +111,7 @@ export function bindConversationSessionSurface({
   });
   container?.value?.('conversationList', conversationList);
   const renderConversationList = () => conversationList.paintList();
-  win.renderConversationList = renderConversationList;
-  lifecycle?.add?.(() => {
-    if (win.renderConversationList === renderConversationList) {
-      try { delete win.renderConversationList; } catch { win.renderConversationList = null; }
-    }
-  });
+  bindGlobal('renderConversationList', renderConversationList);
   let profileRepository = null;
   if (client) {
     profileRepository = new ProfileRepository(client);
@@ -124,16 +123,14 @@ export function bindConversationSessionSurface({
   } else if (container?.has?.('profileRepository')) {
     try { profileRepository = container.get?.('profileRepository') as ProfileRepository; } catch { /* ignore */ }
   }
-  win.getProfiles = async (ids) => {
+  const getProfiles = async (ids: Array<string | number>) => {
     if (!profileRepository) return {};
     const result = await profileRepository.getByIds(ids);
     return result.ok ? result.value : {};
   };
-  win.__RIM_FAVORITES_ROW_OWNED = true;
-  lifecycle?.add?.(() => {
-    win.__RIM_FAVORITES_ROW_OWNED = false;
-    conversationList.invalidate?.();
-  });
+  bindGlobal('getProfiles', getProfiles);
+  bindGlobal('__RIM_FAVORITES_ROW_OWNED', true);
+  lifecycle?.add?.(() => conversationList.invalidate?.());
 
   const conversationState = new ConversationStateController({
     repository,
@@ -148,7 +145,7 @@ export function bindConversationSessionSurface({
     logger
   });
   container?.value?.('conversationState', conversationState);
-  const unsubscribeE2EPreviewEvents = ['received', 'sent'].map(eventName =>
+  const unsubscribeE2EPreviewEvents = (['received', 'sent'] as const).map(eventName =>
     events?.on?.(eventName, message => conversationState.noteE2EMessage(message))
   ).filter((unsubscribe): unsubscribe is () => unknown => typeof unsubscribe === 'function');
   lifecycle?.add?.(() => unsubscribeE2EPreviewEvents.forEach(unsubscribe => unsubscribe?.()));
@@ -162,13 +159,10 @@ export function bindConversationSessionSurface({
     logger
   });
   container?.value?.('conversationShell', conversationShell);
-  win.__RIM_CONVERSATION_SHELL_OWNED = true;
-  win.rimApplyConversationShell = (conversation, options) =>
-    conversationShell.applyAfterSelection(conversation, options);
-  lifecycle?.add?.(() => {
-    win.__RIM_CONVERSATION_SHELL_OWNED = false;
-    conversationShell.dispose?.();
-  });
+  bindGlobal('__RIM_CONVERSATION_SHELL_OWNED', true);
+  bindGlobal('rimApplyConversationShell', (conversation: ShellConversation, options?: ApplyAfterSelectionOptions) =>
+    conversationShell.applyAfterSelection(conversation, options));
+  lifecycle?.add?.(() => conversationShell.dispose?.());
 
   const profileRealtimeShell = conversationShell as unknown as NonNullable<ConstructorParameters<typeof ProfileRealtimeController>[0]>['conversationShell'];
   const profileRealtime = new ProfileRealtimeController({
@@ -188,6 +182,9 @@ export function bindConversationSessionSurface({
   lifecycle?.add?.(() => unsubscribeProfileAuth?.());
   lifecycle?.add?.(() => profileRealtime.dispose());
 
+  lifecycle?.add?.(() => {
+    for (const cleanup of globalCleanups.reverse()) cleanup();
+  });
   logger?.info?.('composition.conversationSessionSurface.bound', {});
   return { conversationList, conversationState, conversationShell, profileRealtime };
 }
