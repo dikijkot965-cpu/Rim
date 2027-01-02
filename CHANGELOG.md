@@ -1,3 +1,9 @@
+## Dependency security — 2027-01-02
+
+- Upgraded the locked Supabase JavaScript client from 2.49.8 to 2.50.0, which brings Auth SDK 2.70.0 (patched) and Realtime 2.11.10.
+- Added a project-check invariant preventing the vulnerable Auth SDK floor from returning.
+- A full npm audit of the resolved lockfile reported zero vulnerabilities.
+
 ## SECURITY DEFINER RPC input hardening — 2027-01-02
 
 - Promoted fail-closed NULL validation for friend requests, channel moderation/roles and bot runtime requests into a versioned migration.
