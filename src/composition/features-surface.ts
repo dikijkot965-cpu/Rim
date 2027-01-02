@@ -38,6 +38,24 @@ export interface FeaturesSurfaceLifecycle {
   add?(dispose: () => void): unknown;
 }
 
+interface LiteWriterWorkspacePort {
+  readonly root: HTMLElement | null;
+  open(): Promise<void>;
+  save(): Promise<void>;
+  newDocument(): Promise<void>;
+  select(id: string | number): Promise<void>;
+  back(): Promise<void>;
+  closeForNavigation(): Promise<void>;
+  dispose(): Promise<void>;
+}
+
+interface LocalMusicLibraryPort {
+  readonly root: HTMLElement;
+  render?(): Promise<unknown>;
+  addFiles(files: FileList): Promise<unknown>;
+  dispose?(): void;
+}
+
 export interface FeaturesSurfaceWindow extends Window, GlobalLeaseTarget {
   loadMusic?: () => Promise<boolean>;
   rimOpenMusic?: () => Promise<boolean>;
@@ -97,7 +115,7 @@ export function bindFeaturesSurface({
     routeCleanups.push(bindOwnedGlobal(win, key, handler));
   };
 
-  const writer = new LiteWriterWorkspace({ db: client, getUser, logger });
+  const writer = new LiteWriterWorkspace({ db: client, getUser, logger }) as unknown as LiteWriterWorkspacePort;
   const musicRoot = doc.createElement('div');
   musicRoot.id = 'rimLocalMusicRoot';
   // Claim the section during composition, before the first navigation paint.
@@ -105,7 +123,7 @@ export function bindFeaturesSurface({
   const musicSection = doc.getElementById('musicSection');
   if (musicSection) musicSection.replaceChildren(musicRoot);
   else doc.body.append(musicRoot);
-  const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser });
+  const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser }) as unknown as LocalMusicLibraryPort;
 
   const loadMusic = async (): Promise<boolean> => {
     try {
