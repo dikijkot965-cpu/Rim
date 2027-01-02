@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migrationPath = new URL(
-  '../supabase/migrations/20270102060000_rim_security_definer_null_input_and_e2e_invite_guards.sql',
+  '../supabase/migrations/20270102062304_rim_security_definer_null_input_and_e2e_invite_guards.sql',
   import.meta.url
 );
 
