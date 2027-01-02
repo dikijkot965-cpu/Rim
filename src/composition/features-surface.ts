@@ -35,7 +35,7 @@ export interface FeaturesSurfaceConversationList {
 }
 
 export interface FeaturesSurfaceLifecycle {
-  add?(dispose: () => void): unknown;
+  add?(dispose: () => unknown): unknown;
 }
 
 interface LiteWriterWorkspacePort {
