@@ -26,7 +26,8 @@ function appShellUrl(path = './') {
 
 function isStaticAppAsset(url) {
   if (url.origin !== APP_ORIGIN) return false;
-  return /(?:^|\\/)(?:assets|icons)\\//.test(url.pathname)
+  return url.pathname.includes('/assets/')
+    || url.pathname.includes('/icons/')
     || url.pathname.endsWith('/manifest.json');
 }
 
