@@ -159,7 +159,10 @@ test('current channel UI does not show the end-of-feed filler or a second global
 
 test('channel composer is a bottom dock outside the scrolling post list and has a working fullscreen editor', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /<\/main>\s*\$\{composerHtml\}/);
+  assert.match(controller, /<\/main>\s*\$\{composerHtml\}[\s\S]*?rim-cf-compose-dialog[\s\S]*?rim-cf-lightbox[\s\S]*?rim-cf-comments-dialog/);
+  const feedStart = controller.indexOf('  #renderEnrichedFeed(state)');
+  const feedEnd = controller.indexOf('  #openMediaViewer(', feedStart);
+  assert.doesNotMatch(controller.slice(feedStart, feedEnd), /rim-cf-compose-dialog|rim-cf-comments-dialog/);
   assert.match(controller, /data-rim-cf-action="expand-composer"/);
   assert.match(controller, /case 'expand-composer'/);
   assert.match(controller, /case 'publish-fullscreen'/);
