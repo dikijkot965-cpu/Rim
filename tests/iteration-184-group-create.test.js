@@ -7,7 +7,7 @@ const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('one shared community surface owns group and channel creation UI', async () => {
   const groups = await read('src/composition/groups-surface.js');
   const channels = await read('src/composition/channels-surface.js');
-  const community = await read('src/composition/community-creation-surface.js');
+  const community = await read('src/composition/community-creation-surface.ts');
   const [html, app] = await Promise.all([read('index.html'), read('src/app.js')]);
   assert.doesNotMatch(groups, /rimOpenGroupCreate|rimCreateGroup|data-rim-group-create-submit/);
   assert.doesNotMatch(channels, /rimCreateChannel|data-rim-channel-create-submit/);
@@ -40,7 +40,7 @@ test('direct chats expose lock-free secret creation through menu, profile and cr
     read('src/app.js'),
     read('src/application/chat-info-controller.js'),
     read('src/composition/social-surface.js'),
-    read('src/composition/community-creation-surface.js'),
+    read('src/composition/community-creation-surface.ts'),
     read('index.html')
   ]);
   assert.match(app, /data-rim-chat-menu-action="secret"/);
@@ -72,7 +72,7 @@ test('channel creation is atomic and public channels enter the catalog', async (
 });
 
 test('new groups retain the optional Zladen invitation in the shared form', async () => {
-  const community = await read('src/composition/community-creation-surface.js');
+  const community = await read('src/composition/community-creation-surface.ts');
   assert.match(community, /id="rimCommunityAddZladen" type="checkbox" checked/);
   assert.match(community, /getPublicProfile/);
   assert.match(community, /memberUsernames\.push\(username\)/);
@@ -97,7 +97,7 @@ test('group invite inserts require the creator to still hold owner membership', 
 });
 
 test('shared community creation submit is delegated from the persistent modal root', async () => {
-  const community = await read('src/composition/community-creation-surface.js');
+  const community = await read('src/composition/community-creation-surface.ts');
   assert.match(community, /modalRoot\?\.addEventListener\?\.\('click', onClick\)/);
   assert.match(community, /data-rim-community-submit/);
   assert.doesNotMatch(community, /data-rim-(?:group|channel)-create-submit/);
@@ -106,7 +106,7 @@ test('shared community creation submit is delegated from the persistent modal ro
 test('secret group creation starts in required E2E mode atomically', async () => {
   const sql = await read('supabase/migrations/20261205094512_rim_e2e_group_member_insert_guard.sql');
   const service = await read('src/application/group-command-service.js');
-  const surface = await read('src/composition/community-creation-surface.js');
+  const surface = await read('src/composition/community-creation-surface.ts');
   assert.match(sql, /create or replace function public\.rim_create_group_chat_v2/i);
   assert.match(sql, /security definer set search_path to ''/i);
   assert.match(sql, /insert into private\.rim_e2e_activation_context/i);
@@ -122,7 +122,7 @@ test('secret group creation starts in required E2E mode atomically', async () =>
 test('secret channel creation starts in required E2E mode atomically', async () => {
   const sql = await read('supabase/migrations/20261129182110_rim_iteration_189_secret_scope_creation.sql');
   const service = await read('src/application/channel-command-service.js');
-  const surface = await read('src/composition/community-creation-surface.js');
+  const surface = await read('src/composition/community-creation-surface.ts');
   assert.match(sql, /p_e2e_enabled boolean default false/i);
   assert.match(sql, /case when coalesce\(p_e2e_enabled, false\) then 'required'/i);
   assert.match(sql, /p_e2e_enabled, false\) and v_is_public/i);
