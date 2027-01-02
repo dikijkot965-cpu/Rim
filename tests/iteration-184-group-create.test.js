@@ -46,7 +46,7 @@ test('direct chats expose lock-free secret creation through menu, profile and cr
   assert.match(app, /data-rim-chat-menu-action="secret"/);
   assert.ok(app.includes('startSecretChatWith') && app.includes('peerId'));
   assert.doesNotMatch(info, /create-secret-chat|startSecretChatWith/);
-  assert.ok(social.includes('win.newSecretDirectChat = openSecretDirectPicker'));
+  assert.match(social, /bindGlobal\(["']newSecretDirectChat["'], openSecretDirectPicker\)/);
   assert.match(social, /data-rim-secret-direct-search/);
   assert.ok(creation.includes('win.newSecretDirectChat?.()'));
   assert.doesNotMatch(html, /rimE2EVerifyBtn/);
