@@ -1,7 +1,7 @@
 # ADR: Conservative offline application shell
 
 - Date: 2027-01-02
-- Status: Proposed in PR #311
+- Status: Proposed in PR #314
 
 ## Context
 
@@ -25,6 +25,10 @@ Use a narrowly scoped same-origin cache in the existing service worker:
 - Static resources are available offline only after they have been successfully fetched at least once.
 - The decision does not claim offline authentication, background message delivery, media upload, or complete offline chat synchronization.
 - The existing push notification URL validation and notification-click behavior remain in the same worker.
+
+## Migration ledger alignment
+
+The production migration was recorded by Supabase as version `20270102051959`. The repository migration filename uses the same version so the CLI ledger and source tree identify the same migration. The PostgreSQL integration workflow references this canonical filename.
 
 ## Verification
 
