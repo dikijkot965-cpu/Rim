@@ -7,7 +7,17 @@ import { bindAuthStateSubscription } from '../core/auth-state-subscription.ts';
 import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 import type { AuthStateClient } from '../core/auth-state-subscription.ts';
 
-export type ConversationSessionConversation = ConversationListRecord & ConversationStateRecord;
+export type ConversationSessionProfile = ConversationListRecord['other_profile'] & Record<string, unknown>;
+export type ConversationSessionConversation = ConversationListRecord & ConversationStateRecord & {
+  readonly type?: string;
+  readonly other_profile?: ConversationSessionProfile | null;
+  readonly peer_profile?: ConversationSessionProfile | null;
+  readonly other_user?: ConversationSessionProfile | null;
+  readonly peer_user_id?: string | number | null;
+  readonly other_user_id?: string | number | null;
+  readonly members?: readonly Record<string, unknown>[];
+  readonly member_profiles?: readonly Record<string, unknown>[];
+};
 export type ConversationSessionMessage = ConversationStateMessage & Record<string, unknown>;
 export type ConversationSessionClient =
   & AuthStateClient
@@ -42,7 +52,7 @@ export interface ConversationSessionSurfaceDependencies {
   readonly repository: ConversationListControllerOptions['repository'] & ConversationStateControllerOptions['repository'];
   readonly client?: ConversationSessionClient | null;
   readonly getConversations: () => ConversationSessionConversation[];
-  readonly setConversations?: (rows: ConversationSessionConversation[]) => void;
+  readonly setConversations?: (rows: ConversationListRecord[]) => void;
   readonly getUser: () => { readonly id?: string | number | null } | null;
   readonly getActiveConversation: () => ConversationSessionConversation | null;
   readonly getMessages: () => ConversationSessionMessage[];
@@ -81,7 +91,7 @@ export function bindConversationSessionSurface({
   applyPeerAvatar = null,
   getHeaderSequence = () => 0,
   documentRef = globalThis.document,
-  windowRef = globalThis.window as ConversationSessionWindow
+  windowRef = globalThis.window as unknown as ConversationSessionWindow
 }: ConversationSessionSurfaceDependencies): {
   conversationList: ConversationListController;
   conversationState: ConversationStateController;
