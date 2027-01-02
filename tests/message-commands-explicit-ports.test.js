@@ -16,13 +16,13 @@ test('message command surface receives timeline and composer operations as expli
     assert.match(app, new RegExp(port + ':'));
   }
 
-  assert.match(app, /loadMessages: timelineSurface\\.loadAndMarkActiveTimeline/);
-  assert.match(app, /cancelReply: \\(\\) => replyTargets\\.cancel\\(\\)/);
+  assert.match(app, /loadMessages: timelineSurface\.loadAndMarkActiveTimeline/);
+  assert.match(app, /cancelReply: \(\) => replyTargets\.cancel\(\)/);
 
   // The legacy globals are intentionally retained as compatibility fallbacks,
   // but must not be used throughout the command handlers.
-  assert.equal((surface.match(/win\\.renderMessages\\?\\./g) || []).length, 1);
-  assert.equal((surface.match(/win\\.loadMessages\\?\\./g) || []).length, 1);
-  assert.equal((surface.match(/win\\.resizeComposer\\?\\./g) || []).length, 1);
-  assert.equal((surface.match(/win\\.cancelReply\\?\\./g) || []).length, 1);
+  assert.equal((surface.match(/win\.renderMessages\?\./g) || []).length, 1);
+  assert.equal((surface.match(/win\.loadMessages\?\./g) || []).length, 1);
+  assert.equal((surface.match(/win\.resizeComposer\?\./g) || []).length, 1);
+  assert.equal((surface.match(/win\.cancelReply\?\./g) || []).length, 1);
 });
