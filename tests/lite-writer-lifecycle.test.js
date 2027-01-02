@@ -60,3 +60,23 @@ test('dispose keeps the editor mounted until the final save settles', async () =
   assert.equal(removed, true);
   assert.equal(workspace.root, null);
 });
+
+test('dispose does not persist the empty editor while the document list is still loading', async () => {
+  let saveCalls = 0;
+  let removeCalls = 0;
+  const workspace = new LiteWriterWorkspace({
+    db: null,
+    getUser: () => ({ id: 'user-1' }),
+    logger: null
+  });
+  workspace.loading = true;
+  workspace.root = { remove() { removeCalls += 1; } };
+  workspace.save = async () => { saveCalls += 1; };
+
+  await workspace.dispose();
+
+  assert.equal(saveCalls, 0, 'loading an empty shell must not create a blank document');
+  assert.equal(removeCalls, 1);
+  assert.equal(workspace.loading, false);
+  assert.equal(workspace.root, null);
+});
