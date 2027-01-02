@@ -321,6 +321,7 @@ export class LiteWriterWorkspace {
   }
 
   async save() {
+    if (this.loading) return;
     clearTimeout(this.timer); this.timer = null;
     const user = this.getUser();
     const editor = this.root?.querySelector('#rimWriterEditor');
