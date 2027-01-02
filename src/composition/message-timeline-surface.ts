@@ -7,19 +7,19 @@ export interface MessageTimelineSurfaceWindow extends Window, GlobalLeaseTarget 
   renderMessages?: () => unknown | Promise<unknown>;
   openConversation?: (id: string) => unknown | Promise<unknown>;
   markConversationRead?: () => unknown | Promise<unknown>;
-  showModal?: (html: string) => unknown;
-  toast?: (message: string) => unknown;
+  showModal?: (html: string) => void;
+  toast?: (message: string) => void;
 }
 export interface MessageTimelineSurfaceLogger {
-  info?: (event: string, context?: Record<string, unknown>) => unknown;
-  warn?: (event: string, context?: Record<string, unknown>) => unknown;
-  error?: (event: string, error: unknown, context?: Record<string, unknown>) => unknown;
+  info?: (event: string, context?: Record<string, unknown>) => void;
+  warn?: (event: string, context?: Record<string, unknown>) => void;
+  error?: (event: string, error: unknown, context?: Record<string, unknown>) => void;
 }
 export interface MessageTimelineSurfaceContainer {
-  value?: (key: string, value: unknown) => unknown;
+  value?: (key: string, value: unknown) => void;
 }
 export interface MessageTimelineSurfaceLifecycle {
-  add?: (cleanup: () => unknown) => unknown;
+  add?: (cleanup: () => unknown) => void;
 }
 export interface MessageTimelineSurfaceStorageClient {
   from(bucket: string): {
