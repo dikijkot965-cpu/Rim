@@ -74,7 +74,7 @@ jobs:
       - name: Revoke direct API execution of message trigger functions
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql
       - name: Apply audit tombstone and media namespace migration
-        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20270102051959_rim_chat_tombstone_constraint_and_media_namespace.sql
       - name: Exercise message, forwarding, rate-limit and E2E invariants
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/message-integrity-migration.integration.sql
 
