@@ -1,0 +1,36 @@
+name: Temporary Web K runtime sync
+
+on:
+  push:
+    branches:
+      - port/telegram-web-k-channel-ui-20270102
+
+permissions:
+  contents: write
+
+jobs:
+  sync-generated-runtime:
+    if: "!contains(github.event.head_commit.message, '[runtime-sync]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run sync:typescript
+      - name: Commit generated JavaScript runtime
+        run: |
+          if git diff --quiet -- src/application/channel-media-renderer.js src/application/channel-publication-renderer.js; then
+            echo "Generated runtime already matches TypeScript sources."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/application/channel-media-renderer.js src/application/channel-publication-renderer.js
+          git commit -m "chore(runtime): sync channel renderer JS [runtime-sync]"
+          git push
