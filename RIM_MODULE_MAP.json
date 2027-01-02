@@ -194,7 +194,9 @@
       "src/composition/financial-surface.js",
       "src/composition/groups-surface.js",
       "src/composition/legacy-entrypoint-surface.js",
+      "src/composition/message-commands-surface.ts",
       "src/composition/message-commands-surface.js",
+      "src/composition/message-timeline-surface.ts",
       "src/composition/message-timeline-surface.js",
       "src/composition/settings-surface.js",
       "src/composition/shell-surface.js",
@@ -375,11 +377,11 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 2058,
+    "node_tests": 2686,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies and rim_channel_admin_action_log: 217 applied versions; repository contains 220 versioned SQL sources; 217 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
-    "message_history": "newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE",
-    "message_commands": "text, sticker, image, edit and delete routed through application service; legacy renderer retained",
+    "message_history": "MessageTimelineController owns newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE and local E2E history. message-timeline-surface.ts is the typed composition source and message-timeline-surface.js is generated browser runtime. Rendering, conversation navigation and mark-read are injected ports.",
+    "message_commands": "MessageCommandService owns text/sticker/image/edit/delete and reaction operations; MessageSendQueueService serializes per-conversation sends; plaintext and E2E outboxes retain retry ownership. message-commands-surface.ts is the typed composition source and message-commands-surface.js is generated browser runtime. UI dependencies are explicit ports; legacy global handlers are ownership-leased and restored on disposal.",
     "legacy_loader": "legacy stable message loader unified with modular paginated timeline",
     "realtime_races": "in-flight INSERT/UPDATE/DELETE events reconciled with latest/catch-up reads; subscription epoch separated from request generation",
     "conversation_list": "membership-scoped repository and modular list controller; legacy renderer retained",
@@ -559,7 +561,8 @@
     "signal_relay_tests": 6,
     "required_browser_smoke_tests": 3,
     "channel_publication_surface": "ChannelFeedController delegates complete publication-card markup to pure channel-publication-renderer.js; channel search uses channel-scoped Supabase ilike over full history, bounded to 50 results and enriched with profiles/reactions. Feed lifecycle and authorization remain in controller/repository boundaries.",
-    "channel_admin_audit": "Append-only channel_admin_action_log with channel-manager RLS; UI exposes manager-only audit tab; client records pin/unpin, join request decisions, scheduled publish/cancel and post edit/delete actions."
+    "channel_admin_audit": "Append-only channel_admin_action_log with channel-manager RLS; UI exposes manager-only audit tab; client records pin/unpin, join request decisions, scheduled publish/cancel and post edit/delete actions.",
+    "composition_typescript": "Message timeline and command composition surfaces migrated to TypeScript sources with generated JavaScript runtime parity. CI on 2027-01-02: typecheck/runtime compatibility, 2,686 unit/regression tests, 6 Signal Relay tests, required browser smoke, Cloudflare build, and isolated bot-runtime image smoke all passed. No database or production deployment changes."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -2047,5 +2050,38 @@
       "tests/conversation-open-surface.test.js"
     ],
     "validation": "Pending TypeScript strict checks, generated JavaScript parity, lifecycle tests and full project verification."
+  },
+  "iteration_292": {
+    "date": "2027-01-02",
+    "message_composition_typescript": {
+      "prs": [
+        319,
+        321,
+        322
+      ],
+      "authoritative_sources": [
+        "src/composition/message-timeline-surface.ts",
+        "src/composition/message-commands-surface.ts"
+      ],
+      "generated_runtime": [
+        "src/composition/message-timeline-surface.js",
+        "src/composition/message-commands-surface.js"
+      ],
+      "typecheck": "passed",
+      "runtime_parity": "passed",
+      "unit_regression_tests": {
+        "passed": 2686,
+        "failed": 0
+      },
+      "signal_relay_tests": {
+        "passed": 6,
+        "failed": 0
+      },
+      "browser_smoke": "passed",
+      "cloudflare_build": "passed",
+      "bot_runtime_image_smoke": "passed",
+      "production_schema_changed": false,
+      "production_deployment": false
+    }
   }
 }
