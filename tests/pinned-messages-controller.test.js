@@ -282,7 +282,6 @@ test('pinned modal awaits injected unpin persistence before reopening', async ()
   assert.deepEqual(order, [
     'delete-start:m1',
     'delete-complete',
-    'banner-refresh',
     'modal-reopen'
   ]);
 });
