@@ -1208,15 +1208,15 @@
     "source_commit": "5b98abec99ca3cab8ba6b93e5cc535ad0780f238"
   },
   "production_migration_ledger": {
-    "applied": 228,
-    "repository_sources": 233,
-    "exact_matches": 228,
+    "applied": 229,
+    "repository_sources": 234,
+    "exact_matches": 229,
     "missing_sources": 0,
     "duplicate_local_versions": 0,
     "unregistered_local_versions": 5,
     "pending_local_versions": 5,
     "db_push_allowed": false,
-    "latest_version": "20261230125741"
+    "latest_version": "20270102051959"
   },
   "channel_assets_marketplace": {
     "scope": "Iteration 246 adds channel-security, username-market and marketplace product domain contracts. Iteration 248 adds channel equity/bond issuance, limit-order matching, atomic cash and securities settlement, private positions, market depth, quote ticks, Realtime and the integrated Exchanges workspace. RIM Market v1 now has a dedicated Tools entry, moderated catalogue, internal-Ledger escrow checkout, seller inventory/dashboard, verified-purchase reviews, order lifecycle, disputes and seller-provided shipment tracking. External payments, carrier verification and multi-item carts remain future work. The RIM Market production schema is now applied; its public catalogue is empty until approved sellers publish real listings.",
