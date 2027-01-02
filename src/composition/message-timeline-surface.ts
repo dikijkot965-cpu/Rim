@@ -83,27 +83,27 @@ export function bindMessageTimelineSurface({
   container,
   lifecycle,
   documentRef = globalThis.document,
-  windowRef = globalThis.window,
+  windowRef = globalThis.window as MessageTimelineSurfaceWindow,
   renderMessages = null,
   openConversation = null,
   markConversationRead = null,
   pageSize = 50
 }: MessageTimelineSurfaceDependencies = {} as MessageTimelineSurfaceDependencies) {
-  const win = windowRef;
-  const doc = documentRef;
+  const win = windowRef as MessageTimelineSurfaceWindow;
+  const doc = documentRef as Document;
   // Application/UI actions are injected by the composition root. Browser APIs
   // remain on windowRef; these three operations are not browser primitives.
   const renderTimeline = async () => typeof renderMessages === 'function'
     ? renderMessages()
     : win.renderMessages?.();
-  const openChat = async id => typeof openConversation === 'function'
+  const openChat = async (id: string) => typeof openConversation === 'function'
     ? openConversation(id)
     : win.openConversation?.(id);
   const markActiveConversationRead = async () => typeof markConversationRead === 'function'
     ? markConversationRead()
     : win.markConversationRead?.();
   const globalCleanups = [];
-  const bindGlobal = (key, handler) => {
+  const bindGlobal = (key: string, handler: (...args: any[]) => unknown) => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
   };
   const messagesNode = doc.getElementById?.('messages');
@@ -169,18 +169,18 @@ export function bindMessageTimelineSurface({
     pageSize,
     loadLocalMessages,
     getUser,
-    offlineCache
+    offlineCache: offlineCache as unknown as import('../application/message-timeline-controller.ts').TimelineOfflineCache
   });
   container?.value?.('timeline', timeline);
 
   const e2eMediaInFlight = new Set();
-  const onE2EMediaClick = async event => {
+  const onE2EMediaClick = async (event: Event) => {
     const button = (event.target as Element | null)?.closest?.('[data-rim-e2e-media-id]') as HTMLButtonElement | null;
     if (!button) return;
     const messageId = String(button.getAttribute('data-rim-e2e-media-id') || '');
     if (!messageId || e2eMediaInFlight.has(messageId)) return;
     const message = (getMessages?.() || []).find(row => String(row.id) === messageId);
-    const media = message?._rimE2EMedia as { path?: string; senderId?: string; messageId?: string } | undefined;
+    const media = message?._rimE2EMedia as (Parameters<typeof decryptE2EMedia>[1] & { path: string; senderId: string; messageId: string }) | undefined;
     const userId = String(getUser?.()?.id || '');
     const conversationId = String(message?.conversation_id || '');
     if (!media || !userId || !conversationId || !storageClient?.from ||
@@ -223,7 +223,7 @@ export function bindMessageTimelineSurface({
       win.setTimeout?.(() => { if (objectUrl) win.URL.revokeObjectURL(objectUrl); }, 60_000);
       objectUrl = null;
     } catch (error) {
-      notify?.(error?.message || 'Не удалось загрузить или расшифровать E2E-вложение.');
+      notify?.(messageTimelineErrorMessage(error) || 'Не удалось загрузить или расшифровать E2E-вложение.');
     } finally {
       if (objectUrl) win.URL.revokeObjectURL(objectUrl);
       button.disabled = false;
@@ -242,7 +242,7 @@ export function bindMessageTimelineSurface({
         await timeline.loadNewer();
       } catch (error) {
         logger?.warn?.('messages.history.load_newer.failed', { message: error?.message });
-        notify?.(`Не удалось загрузить более поздние сообщения: ${error?.message || error}`);
+        notify?.(`Не удалось загрузить более поздние сообщения: ${messageTimelineErrorMessage(error)}`);
       } finally {
         updateHistoryButton();
       }
@@ -280,7 +280,7 @@ export function bindMessageTimelineSurface({
     logger
   });
   bindGlobal('rimSearchInConversation', () => messageSearch.open());
-  const jumpToMessage = async (messageId, conversationId = getActiveConversation?.()?.id, createdAt = null) => {
+  const jumpToMessage = async (messageId: string | number, conversationId: string | number | null = getActiveConversation?.()?.id || null, createdAt: string | null = null) => {
     const id = String(messageId || '');
     const targetConversationId = String(conversationId || '');
     if (!id || !targetConversationId) return [];
@@ -306,7 +306,7 @@ export function bindMessageTimelineSurface({
       target = fetched.value;
     }
     try {
-      const rows = await timeline.loadAround(target);
+      const rows = await timeline.loadAround(target as TimelineMessage);
       const escape = win.CSS?.escape || (value => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
       const node = doc.querySelector?.('.message[data-id="' + escape(id) + '"]');
       node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
@@ -314,13 +314,13 @@ export function bindMessageTimelineSurface({
       win.setTimeout?.(() => node?.classList?.remove('rim-search-hit-active'), 2200);
       return rows;
     } catch (error) {
-      logger?.warn?.('messages.pinned.jump.failed', { messageId: id, message: error?.message || String(error) });
+      logger?.warn?.('messages.pinned.jump.failed', { messageId: id, message: messageTimelineErrorMessage(error) });
       notify?.(error?.message || 'Не удалось перейти к сообщению.');
       return [];
     }
   };
   bindGlobal('jumpToMessage', jumpToMessage);
-  const openGlobalMessageSearchResult = async target => {
+  const openGlobalMessageSearchResult = async (target: any) => {
     if (!target?.id || !target?.created_at || !target?.conversation_id) return [];
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) await openChat(target.conversation_id);
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) return [];
@@ -412,8 +412,8 @@ export function bindMessageTimelineSurface({
   // The modular opener owns mark-read separately; keep the stable loader side-effect free.
   bindGlobal('rimLoadMessagesStable', loadActiveTimeline);
   bindGlobal('loadMessages', loadAndMarkActiveTimeline);
-  const onE2EMessage = event => {
-    const message = event?.detail?.message;
+  const onE2EMessage = (event: Event) => {
+    const message = (event as CustomEvent<{ message?: any }>).detail?.message;
     const conversationId = message?.conversationId || message?.conversation_id;
     if (!conversationId || String(getActiveConversation?.()?.id) !== String(conversationId)) return;
     timeline.refreshLocalMessages(conversationId).catch(error => logger?.warn?.('e2e.timeline.refresh.failed', { message: error?.message || String(error) }));
