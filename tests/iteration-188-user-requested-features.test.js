@@ -115,7 +115,7 @@ test('birth-date visibility is opt-in and enforced by a scoped server RPC', asyn
 test('offline plain-chat cache is encrypted per account and excludes E2E conversations', async () => {
   const cache = await read('src/application/offline-message-cache.js');
   const timeline = await read('src/application/message-timeline-controller.js');
-  const surface = (await read('src/composition/message-timeline-surface.js')).replace(/\\\\u([0-9a-f]{4})/gi, (_match, code) => String.fromCharCode(Number.parseInt(code, 16)));
+  const surface = (await read('src/composition/message-timeline-surface.js')).replace(/\\u([0-9a-f]{4})/gi, (_match, code) => String.fromCharCode(Number.parseInt(code, 16)));
   assert.match(cache, /AES-GCM/);
   assert.match(cache, /generateKey\(\{ name: "AES-GCM", length: 256 \}, false, \["encrypt", "decrypt"\]\)/);
   assert.match(cache, /candidate\.e2e_mode === "off"/);
