@@ -118,3 +118,44 @@ jobs:
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261230125741_rim_admin_notification_policy_consolidation.sql
       - name: Verify ordinary-user and superadmin access boundaries
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/admin-notification-policy-consolidation.integration.sql
+
+  rpc-null-input-postgres:
+    name: SECURITY DEFINER NULL-input guards on PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGPASSWORD: postgres
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Wait for PostgreSQL 17
+        run: |
+          for attempt in {1..30}; do
+            pg_isready -h 127.0.0.1 -p 5432 -U postgres -d postgres && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Create SECURITY DEFINER RPC fixture
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/rpc-null-input-fixture.sql
+      - name: Apply NULL-input and E2E invite guard migration
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20270102060000_rim_security_definer_null_input_and_e2e_invite_guards.sql
+      - name: Exercise fail-closed input, authorization, ACL and invite invariants
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/rpc-null-input.integration.sql
