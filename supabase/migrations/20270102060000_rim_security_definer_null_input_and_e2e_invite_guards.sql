@@ -1,7 +1,7 @@
 -- Fail-closed NULL input validation for SECURITY DEFINER RPCs.
 -- Replacements preserve each live function's owner, ACLs, signature and search_path.
 -- The only behavior changes are explicit rejection of NULL required inputs,
--- row locking for channel moderation, and the E2E invitation boundary.
+-- row locking for channel moderation/role changes, and the E2E invitation boundary.
 -- Existing role names and accepted role values are intentionally preserved.
 
 CREATE OR REPLACE FUNCTION public.app_respond_friend_request(
