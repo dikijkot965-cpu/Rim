@@ -134,9 +134,11 @@ export function bindMessageCommandsSurface({
     ? cancelReply()
     : win.cancelReply?.();
   const globalCleanups: Array<() => void> = [];
-  const bindGlobal = (key: string, handler: any) => {
+  function bindGlobal(key: string, handler: (...args: any[]) => unknown): void;
+  function bindGlobal(key: string, handler: unknown): void;
+  function bindGlobal(key: string, handler: unknown): void {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
-  };
+  }
   const messageSendQueue = new MessageSendQueueService();
   const lastClientCreatedAtByConversation = new Map<string, number>();
   const pendingImageClientIds = new WeakMap<Blob, string>();
@@ -276,7 +278,7 @@ export function bindMessageCommandsSurface({
 
 
   const outbox: any = new MessageOutboxService({
-    sendText: async (body, options = {}) => messageCommands.sendText(body, options),
+    sendText: async (body: string, options: any = {}) => messageCommands.sendText(body, options),
     notify,
     logger,
     windowRef: win,
@@ -289,7 +291,7 @@ export function bindMessageCommandsSurface({
   bindGlobal('__RIM_MESSAGE_OUTBOX_OWNED', true);
   const e2eOutbox: any = new E2EMessageOutboxService({
     store: e2eRuntime?.messageStore,
-    sendText: (body, options) => messageCommands.sendText(body, options),
+    sendText: (body: string, options: any) => messageCommands.sendText(body, options),
     getUser,
     windowRef: win,
     logger
@@ -304,7 +306,7 @@ export function bindMessageCommandsSurface({
     if (!button) return;
     event.preventDefault?.();
     const messageId = button.getAttribute('data-rim-e2e-outbox-retry');
-    void e2eOutbox.retry(messageId).then(result => {
+    void e2eOutbox.retry(messageId).then((result: any) => {
       if (!result?.ok) notify?.(result?.error?.message || 'Не удалось повторить отправку E2E-сообщения.');
       else if (result.value?.sent) notify?.('E2E-сообщение отправлено.');
     });
@@ -450,7 +452,7 @@ export function bindMessageCommandsSurface({
     );
   });
 
-  bindGlobal('sendSticker', async (sticker, options = {}) => {
+  bindGlobal('sendSticker', async (sticker: any, options: any = {}) => {
     const activeUser = getUser?.();
     const activeConversation = getConversation?.();
     if (!activeUser?.id || !activeConversation?.id) {
@@ -486,7 +488,7 @@ export function bindMessageCommandsSurface({
     return result;
   });
 
-  bindGlobal('sendImage', async (file, options = {}) => {
+  bindGlobal('sendImage', async (file: Blob, options: any = {}) => {
     if (!file) return null;
     const activeUser = getUser?.();
     const activeConversation = getConversation?.();
