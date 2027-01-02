@@ -210,6 +210,16 @@ test('service worker caches only same-origin static app assets, not API requests
   await asset.pending;
   assert.ok(worker.stores.get('rim-shell-v1').has('https://rim.example/assets/css/rim.css'));
 
+  worker.network.offline = true;
+  const offlineAsset = {
+    request: { method: 'GET', mode: 'cors', url: 'https://rim.example/assets/css/rim.css' },
+    respondWith(promise) { this.pending = promise; }
+  };
+  worker.listeners.get('fetch')(offlineAsset);
+  const cachedAsset = await offlineAsset.pending;
+  assert.equal(cachedAsset.url, 'https://rim.example/assets/css/rim.css');
+  assert.equal(cachedAsset.ok, true);
+
   const api = {
     request: { method: 'GET', mode: 'cors', url: 'https://rim.example/rest/v1/chat_messages' },
     respondWith() { throw new Error('API requests must not be intercepted or cached'); }
