@@ -121,8 +121,6 @@ function bindFeaturesSurface({
   bindRoute("rimSaveMessageToFavorites", saveMessageToFavorites);
   routeCleanups.push(bindOwnedGlobal(win, "__RIM_FEATURES_SURFACE_OWNED", true));
   lifecycle?.add?.(() => {
-    // A surface teardown must not leave the full-screen Favorites overlay
-    // attached to the document after its routes and owners have been released.
     favorites.close({ restoreChatList: false });
     for (const cleanup of routeCleanups.reverse()) cleanup();
   });
