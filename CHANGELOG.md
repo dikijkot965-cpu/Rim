@@ -9,6 +9,8 @@
 - Moved chat-runtime and conversation-session browser globals (including `getProfiles`, shell application, pinned-message routes, voice action and ownership markers) to nested `bindOwnedGlobal` leases. Teardown now restores prior handlers, skips disposed owners and preserves foreign replacements instead of deleting or resetting newer bindings.
 - Removed the unsupported `windowRef` argument from `ConversationOpenService` composition; the service never consumed that option. Kept the runtime adapter and its generated JavaScript aligned.
 - Hardened Favorites Workspace rendering by escaping database-backed item IDs in delete attributes and guarding optional logger methods so a missing logger cannot mask save/delete failures; added focused regression tests.
+- Made Favorites Workspace save/delete paths catch rejected database operations, use the injected Lite Writer route, and dispose the full-screen overlay with its owning feature surface.
+- Moved social profile/chat/report/forward globals to nested ownership-aware leases; teardown restores previous handlers and ownership markers, preserves later replacements, and detaches both report and forward modal listeners.
 
 ## Settings global lifecycle — 2027-01-01
 
