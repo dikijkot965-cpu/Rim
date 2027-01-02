@@ -1,3 +1,11 @@
+## Chat audience ownership and pinned-message removal — 2027-01-02
+
+- Replaced direct chat-audience global assignments with ownership-aware leases that restore prior handlers and ownership flags on disposal.
+- Routed active-conversation access through the injected getter with a compatibility fallback for older embedders.
+- Added a user-, conversation- and message-scoped `unpinMessage` operation; pinned modal removal now awaits persistence before reopening.
+- Migrated the chat-audience and pinned-message controller runtime to authoritative TypeScript sources with generated JavaScript parity.
+- Verification: TypeScript/runtime parity, 2,687 unit/regression tests, 6 Signal Relay tests, browser smoke, Cloudflare build, isolated bot-runtime image smoke, and PostgreSQL 17 checks passed. No schema changes.
+
 ## Message composition TypeScript sources — 2027-01-02
 
 - Migrated `message-timeline-surface` and `message-commands-surface` to authoritative TypeScript sources with generated JavaScript browser-runtime parity.
