@@ -256,6 +256,7 @@
       "tests/message-timeline-surface-lifecycle.test.js",
       "tests/message-commands-surface-lifecycle.test.js",
       "tests/settings-surface-global-lifecycle.test.js",
+      "tests/social-surface-lifecycle.test.js",
       "tests/appearance-integration.test.js",
       "tests/block-list-integration.test.js",
       "tests/direct-privacy-integration.test.js",
