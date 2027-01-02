@@ -198,6 +198,15 @@ export class ChannelFeedController {
       case 'leave':
         this.window?.rimLeaveChannel?.(channelId);
         break;
+      case 'profile': {
+        if (!this.feedState) break;
+        this.feedState.activeTab = 'about';
+        const composer = this.boundRoot?.querySelector?.('.rim-cf-composer');
+        if (composer) composer.hidden = true;
+        const main = this.boundRoot?.querySelector?.('.rim-cf-scroll');
+        if (main) main.innerHTML = this.#renderEnrichedFeed(this.feedState);
+        break;
+      }
       case 'settings':
         if (!this.feedState?.isOwner) { this.#say('Настройки доступны только владельцу канала.'); break; }
         this.window?.rimOpenChannelSettings?.();
@@ -354,6 +363,8 @@ export class ChannelFeedController {
         this.searchRequestEpoch += 1;
         this.feedState.searchQuery = '';
         this.feedState.activeTab = requestedTab;
+        const composer = this.boundRoot?.querySelector?.('.rim-cf-composer');
+        if (composer) composer.hidden = requestedTab !== 'posts';
         const main = this.boundRoot?.querySelector?.('.rim-cf-scroll');
         if (main) main.innerHTML = this.#renderEnrichedFeed(this.feedState);
         if (this.feedState.activeTab === 'media' || this.feedState.activeTab === 'links') void this.#ensureAssets();
@@ -395,6 +406,31 @@ export class ChannelFeedController {
       case 'choose-media':
         this.document?.getElementById?.('rimChannelPostMedia')?.click?.();
         break;
+      case 'expand-composer': {
+        const dialog = this.boundRoot?.querySelector?.('.rim-cf-compose-dialog');
+        const source = this.boundRoot?.querySelector?.('#rimChannelPostBody');
+        const target = dialog?.querySelector?.('#rimChannelFullscreenBody');
+        if (dialog && source && target) {
+          target.value = source.value || '';
+          dialog.hidden = false;
+          dialog.setAttribute?.('aria-hidden', 'false');
+          this.document?.body?.classList?.add?.('rim-cf-compose-open');
+          try { target.focus?.({ preventScroll: true }); } catch { target.focus?.(); }
+        }
+        break;
+      }
+      case 'close-composer':
+        this.#closeComposerDialog();
+        break;
+      case 'publish-fullscreen': {
+        const dialog = actionEl.closest?.('.rim-cf-compose-dialog');
+        const source = this.boundRoot?.querySelector?.('#rimChannelPostBody');
+        const target = dialog?.querySelector?.('#rimChannelFullscreenBody');
+        if (source && target) source.value = target.value;
+        this.#closeComposerDialog();
+        this.boundRoot?.querySelector?.('[data-rim-cf-action="publish"]')?.click?.();
+        break;
+      }
       case 'invite':
         void this.window?.rimChannelCreateInvite?.();
         break;
@@ -669,6 +705,7 @@ export class ChannelFeedController {
         ${e2eActive ? '' : '<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media" aria-label="Прикрепить фото"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9" r="1.5" fill="currentColor"/><path d="m4 17 5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'}
         <textarea id="rimChannelPostBody" class="field" rows="1" maxlength="8000" aria-label="Текст публикации" placeholder="${e2ePending ? 'Завершите настройку E2E…' : 'Сообщение каналу…'}" ${e2ePending ? 'disabled' : ''}></textarea>
         ${e2eActive ? '' : '<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll" aria-label="Создать опрос"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'}
+        <button type="button" class="rim-cf-composer-tool rim-cf-composer-expand" data-rim-cf-action="expand-composer" aria-label="Открыть полноэкранный редактор" title="Развернуть редактор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button type="button" class="primary-btn rim-cf-composer-send" data-rim-cf-action="publish" aria-label="Опубликовать" ${e2ePending ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-5.8 18-3.1-7.1L3 11.5Zm9.1 2.4L21 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
@@ -692,19 +729,20 @@ export class ChannelFeedController {
     </article>`).join('') || '<div class="rim-cf-empty"><b>Пока здесь тихо</b><span>Загружаем публикации канала…</span></div>';
     return `<header class="rim-cf-head">
       <button class="rim-cf-back" type="button" data-rim-cf-action="close" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="rim-cf-head-avatar">${avatar}</div>
-      <div class="rim-cf-head-copy"><h2>${escapeHtml(channel.title)}</h2><p>${memberCount.toLocaleString('ru-RU')} подписчиков${channel.username ? ' · @' + escapeHtml(channel.username) : ''}${manager ? ' · команда: ' + managerCount.toLocaleString('ru-RU') : ''}</p></div>
+      <button class="rim-cf-profile-trigger" type="button" data-rim-cf-action="profile" aria-label="Открыть информацию о канале">
+        <span class="rim-cf-head-avatar">${avatar}</span>
+        <span class="rim-cf-head-copy"><h2>${escapeHtml(channel.title)}</h2><p>${memberCount.toLocaleString('ru-RU')} подписчиков${channel.username ? ' · @' + escapeHtml(channel.username) : ''}${manager ? ' · команда: ' + managerCount.toLocaleString('ru-RU') : ''}</p></span>
+      </button>
       <button class="rim-cf-head-action rim-cf-search-trigger" type="button" data-rim-cf-action="search-toggle" aria-label="Поиск по публикациям" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-      <button class="rim-cf-head-action" type="button" data-rim-cf-action="tab" data-tab="about" aria-label="Информация"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       ${isOwner ? '<button class="rim-cf-head-action" type="button" data-rim-cf-action="settings" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm0-5.2 1 .2.7 2.3a7 7 0 0 1 1.7.7l2.1-1 1.5 1.5-1 2.1c.3.5.6 1.1.7 1.7l2.3.7.2 1-.2 1-2.3.7a7 7 0 0 1-.7 1.7l1 2.1-1.5 1.5-2.1-1a7 7 0 0 1-1.7.7l-.7 2.3-1 .2-1-.2-.7-2.3a7 7 0 0 1-1.7-.7l-2.1 1L5 18.7l1-2.1a7 7 0 0 1-.7-1.7L3 14.2l-.2-1 .2-1 2.3-.7c.1-.6.4-1.2.7-1.7L5 7.7l1.5-1.5 2.1 1c.5-.3 1.1-.6 1.7-.7L11 4l1-.2Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg></button>' : ''}
     </header>
     <main class="rim-cf-scroll${canPost ? ' rim-cf-has-composer' : ''}">
       <div class="rim-cf-searchbar" hidden><label for="rimChannelFeedSearch">Поиск по публикациям</label><input id="rimChannelFeedSearch" type="search" autocomplete="off" placeholder="Поиск в канале…"><span class="rim-cf-search-results" aria-live="polite"></span></div>
-      ${composerHtml}
       ${managerPanelHtml}
       <div class="rim-cf-feed-state rim-update-muted" role="status">Загружаем публикации и информацию…</div>
       <div class="rim-cf-post-list">${postsHtml}</div>
-    </main>`;
+    </main>
+    ${composerHtml}`;
   }
 
   #renderEnrichedFeed(state) {
@@ -724,7 +762,7 @@ export class ChannelFeedController {
     const postsHtml = renderChannelPublicationList({ posts, channel, profileById, reactions, userId, manager, joined });
     const searchBar = `<div class="rim-cf-searchbar" hidden><label for="rimChannelFeedSearch">Поиск по публикациям</label><input id="rimChannelFeedSearch" type="search" autocomplete="off" placeholder="Поиск в канале…"><span class="rim-cf-search-results" aria-live="polite"></span></div>`;
     const managerPanel = manager ? `<section class="rim-cf-admin-panel"><div class="rim-cf-admin-title"><div><span>УПРАВЛЕНИЕ КАНАЛОМ</span><h3>Панель администратора</h3></div>${isOwner?'<button type="button" class="rim-cf-settings-round" data-rim-cf-action="settings" aria-label="Настройки канала">⚙</button>':''}</div><div class="rim-cf-admin-grid"><button type="button" data-rim-cf-action="tab" data-tab="members"><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>Подписчики</span></button><button type="button" data-rim-cf-action="tab" data-tab="admins"><b>${Number(managerCount).toLocaleString('ru-RU')}</b><span>Админ-команда</span></button><button type="button" data-rim-cf-action="tab" data-tab="requests"><b>${profileDetails.pendingCount==null?'—':Number(profileDetails.pendingCount).toLocaleString('ru-RU')}</b><span>Заявки</span></button><button type="button" data-rim-cf-action="tab" data-tab="scheduled"><b>${profileDetails.scheduledCount==null?'—':Number(profileDetails.scheduledCount).toLocaleString('ru-RU')}</b><span>Отложенные</span></button></div><div class="rim-cf-admin-actions"><button type="button" data-rim-cf-action="new-post">＋ Новая публикация</button><button type="button" data-rim-cf-action="invite">↗ Пригласить</button>${channel.discussion_conversation_id?'<button type="button" data-rim-cf-action="discussion">Обсуждение</button>':''}${e2eActive?'':'<button type="button" data-rim-cf-action="create-poll">▤ Создать опрос</button>'}${isOwner?'<button type="button" data-rim-cf-action="settings">Настройки канала</button><button type="button" data-rim-cf-action="telegram-bridge-settings">Связь с Telegram</button>':''}</div></section>` : '';
-    const profileDetailsHtml = `<section class="rim-cf-info-card"><h3>Информация</h3><p>${escapeHtml(channel.description||'Описание канала пока не добавлено.')}</p>${channel.username?`<div class="rim-cf-link-row"><span>Публичная ссылка</span><b>@${escapeHtml(channel.username)}</b><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml('@'+channel.username)}">Копировать</button></div>`:''}<div class="rim-cf-info-stats"><div><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>Подписчики</span></div><div><b>${Number(managerCount).toLocaleString('ru-RU')}</b><span>Админ-команда</span></div><div><b>${Number(posts.length).toLocaleString('ru-RU')}</b><span>В ленте</span></div></div>${channel.discussion_conversation_id?'<button class="rim-cf-wide-action" type="button" data-rim-cf-action="discussion">Открыть обсуждение</button>':''}</section>`;
+    const profileDetailsHtml = `<section class="rim-cf-info-card"><h3>Информация</h3><p>${escapeHtml(channel.description||'Описание канала пока не добавлено.')}</p>${channel.username?`<div class="rim-cf-link-row"><span>Публичная ссылка</span><b>@${escapeHtml(channel.username)}</b><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml('@'+channel.username)}">Копировать</button></div>`:''}<div class="rim-cf-info-stats"><div><b>${Number(memberCount).toLocaleString('ru-RU')}</b><span>Подписчики</span></div><div><b>${Number(managerCount).toLocaleString('ru-RU')}</b><span>Админ-команда</span></div><div><b>${Number(posts.length).toLocaleString('ru-RU')}</b><span>В ленте</span></div></div><div class="rim-cf-info-navigation"><span>Разделы канала</span><p>Медиафайлы, ссылки и дополнительные разделы находятся здесь.</p></div>${channel.discussion_conversation_id?'<button class="rim-cf-wide-action" type="button" data-rim-cf-action="discussion">Открыть обсуждение</button>':''}${isOwner?'<button class="rim-cf-wide-action rim-cf-telegram-link" type="button" data-rim-cf-action="telegram-bridge-settings">Настроить связь с Telegram ↔ RIM</button>':''}</section>`;
     let content = '';
     const e2ePending = channel.e2e_mode === 'pending';
     const e2eActionHtml = channel.is_public === false && manager ? `<div class="rim-cf-e2e-banner"><span>Защита канала</span><button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="e2e-setup">${channel.e2e_mode === 'required' ? 'Проверить E2E' : channel.e2e_mode === 'pending' ? 'Завершить настройку E2E' : 'Включить E2E'}</button></div>` : '';
@@ -765,9 +803,9 @@ export class ChannelFeedController {
     else if (active === 'requests') { const rows=state.joinRequests||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Заявки на вступление</h3><span>${state.requestsLoading?'Загрузка…':rows.length}</span></div>${state.requestsError?'<div class="rim-cf-empty">Не удалось загрузить заявки. Проверьте права доступа.</div>':rows.map(row=>{const profile=row.profile||{};return `<div class="rim-cf-member-row"><div class="rim-cf-member-avatar">${profile.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="">`:'<span>◉</span>'}</div><div class="rim-cf-member-copy"><b>${escapeHtml(profile.display_name||profile.username||'Участник')}</b><small>${escapeHtml(row.message||'Без комментария')} · ${formatWhen(row.created_at)}</small></div><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="approved">Принять</button><button type="button" data-rim-cf-action="review-request" data-request-id="${escapeHtml(row.id)}" data-decision="rejected">Отклонить</button></div>`}).join('')||'<div class="rim-cf-empty"><b>Новых заявок нет</b></div>'}</section>`:profileDetailsHtml; }
     else if (active === 'audit') { const rows=state.adminActionLog||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Журнал действий</h3><span>${state.auditLoading?'Загрузка…':rows.length}</span></div>${state.auditError?'<div class="rim-cf-empty">Не удалось загрузить журнал.</div>':rows.map(row=>{const profile=row.profile||{};return `<article class="rim-cf-audit-row"><div><b>${escapeHtml(profile.display_name||profile.username||'Администратор')}</b><span>${escapeHtml(row.action)}</span></div><small>${escapeHtml(row.target_type||'—')} ${escapeHtml(row.target_id||'')} · ${formatWhen(row.created_at)}</small></article>`}).join('')||'<div class="rim-cf-empty">Действий пока нет.</div>'}</section>`:profileDetailsHtml; }
     else if (active === 'scheduled') { const rows=state.scheduledPosts||[]; content=manager?`<section class="rim-cf-info-card"><div class="rim-cf-section-heading"><h3>Отложенные публикации</h3><span>${rows.length}</span></div><form class="rim-cf-schedule-form"><textarea class="field" name="body" maxlength="10000" rows="3" placeholder="Текст публикации" required></textarea><label class="field-label">Дата и время публикации</label><input class="field" type="datetime-local" name="scheduled_at" required><button class="primary-btn rim-cf-wide-action" type="submit">Запланировать публикацию</button></form>${state.scheduledError?'<div class="rim-cf-empty">Не удалось загрузить расписание.</div>':''}${rows.map(row=>`<div class="rim-cf-scheduled-row"><div><b>${escapeHtml(row.body||'Медиа-публикация')}</b><small>${formatWhen(row.scheduled_at)}</small></div><button type="button" data-rim-cf-action="publish-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Опубликовать сейчас</button><button type="button" data-rim-cf-action="cancel-scheduled" data-scheduled-id="${escapeHtml(row.id)}">Отменить</button></div>`).join('')||'<div class="rim-cf-empty">Отложенных публикаций пока нет.</div>'}</section>`:profileDetailsHtml; }
-    const sectionTabs = tabHtml;
+    const sectionTabs = active === 'posts' ? '' : tabHtml;
     const managerPanelMarkup = manager && active === 'management' ? `<div class="rim-cf-admin-panel-host" data-active-tab="${active}">${managerPanel}</div>` : '';
-    return `${searchBar}${sectionTabs}${managerPanelMarkup}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div><div class="rim-cf-comments-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rimCfCommentsTitle"><div class="rim-cf-comments-backdrop" data-rim-cf-action="close-comments" aria-hidden="true"></div><section class="rim-cf-comments-window"><header><div><h3 id="rimCfCommentsTitle">Комментарии</h3><p data-rim-cf-comments-post-title></p></div><button type="button" class="rim-cf-comments-close" data-rim-cf-action="close-comments" aria-label="Закрыть">×</button></header><div class="rim-cf-comments-dialog-body" data-rim-cf-comments-body></div></section></div>`;
+    return `${searchBar}${sectionTabs}${managerPanelMarkup}<section class="rim-cf-tab-content" id="rimChannelTabPanel" role="tabpanel" tabindex="-1" aria-label="${escapeHtml(active)}">${content}</section><div class="rim-cf-compose-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rimCfComposeTitle"><section class="rim-cf-compose-window"><header><div><h3 id="rimCfComposeTitle">Новая публикация</h3><p>Полноэкранный редактор канала</p></div><button type="button" data-rim-cf-action="close-composer" aria-label="Закрыть редактор">×</button></header><textarea id="rimChannelFullscreenBody" maxlength="8000" aria-label="Текст публикации" placeholder="Сообщение каналу…"></textarea><footer><button type="button" class="rim-cf-compose-attach" data-rim-cf-action="choose-media">Прикрепить медиа</button><button type="button" class="rim-cf-compose-send" data-rim-cf-action="publish-fullscreen">Опубликовать</button></footer></section></div><div class="rim-cf-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр медиа"><button type="button" class="rim-cf-lightbox-close" data-rim-cf-action="close-media" aria-label="Закрыть">×</button><button type="button" class="rim-cf-lightbox-nav is-prev" data-rim-cf-action="media-prev" aria-label="Предыдущее медиа">‹</button><figure><img class="rim-cf-lightbox-image" alt=""><video class="rim-cf-lightbox-video" controls playsinline preload="metadata" hidden></video><figcaption class="rim-cf-lightbox-caption"></figcaption><span class="rim-cf-lightbox-count"></span></figure><button type="button" class="rim-cf-lightbox-nav is-next" data-rim-cf-action="media-next" aria-label="Следующее медиа">›</button></div><div class="rim-cf-comments-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rimCfCommentsTitle"><div class="rim-cf-comments-backdrop" data-rim-cf-action="close-comments" aria-hidden="true"></div><section class="rim-cf-comments-window"><header><div><h3 id="rimCfCommentsTitle">Комментарии</h3><p data-rim-cf-comments-post-title></p></div><button type="button" class="rim-cf-comments-close" data-rim-cf-action="close-comments" aria-label="Закрыть">×</button></header><div class="rim-cf-comments-dialog-body" data-rim-cf-comments-body></div></section></div>`;
   }
 
 
@@ -849,6 +887,8 @@ export class ChannelFeedController {
       }
     }
     if (event.key === 'Escape') {
+      const composeDialog = this.boundRoot?.querySelector?.('.rim-cf-compose-dialog:not([hidden])');
+      if (composeDialog) { event.preventDefault?.(); this.#closeComposerDialog(); return; }
       const openMenu = this.boundRoot?.querySelector?.('.rim-cf-post-context:not([hidden])');
       const openPicker = this.boundRoot?.querySelector?.('.rim-cf-reaction-picker:not([hidden])');
       if (openMenu || openPicker) {
@@ -1305,6 +1345,17 @@ export class ChannelFeedController {
       <input class="field" maxlength="2000" placeholder="Написать комментарий…" aria-label="Текст комментария">
       <button class="primary-btn" type="submit" aria-label="Отправить комментарий">Отправить</button>
     </form>`;
+  }
+
+  #closeComposerDialog() {
+    const dialog = this.boundRoot?.querySelector?.('.rim-cf-compose-dialog');
+    if (dialog) {
+      dialog.hidden = true;
+      dialog.setAttribute?.('aria-hidden', 'true');
+    }
+    this.document?.body?.classList?.remove?.('rim-cf-compose-open');
+    const source = this.boundRoot?.querySelector?.('#rimChannelPostBody');
+    try { source?.focus?.({ preventScroll: true }); } catch { source?.focus?.(); }
   }
 
   #closeCommentsDialog() {
