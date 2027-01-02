@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Temporary CI diagnostic: print generated output only when parity fails.
-process.env.RIM_TYPESCRIPT_DEBUG_OUTPUT = '1';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
