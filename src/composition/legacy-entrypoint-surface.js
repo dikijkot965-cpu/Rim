@@ -1,4 +1,5 @@
 import { LegacyEntrypointRegistry } from "../application/legacy-entrypoint-registry.js";
+import { bindOwnedGlobal } from "../core/global-lease.js";
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error ?? "Unknown error");
 }
@@ -52,15 +53,8 @@ function bindLegacyEntrypointSurface({
       logger?.warn?.("messages.receipts.start.failed", { message: errorMessage(error) });
     }
   });
-  const previousMarkRead = win.markConversationRead;
   const markRead = () => conversationState.markActiveConversationRead();
-  win.markConversationRead = markRead;
-  lifecycle?.add?.(() => {
-    if (win.markConversationRead === markRead) {
-      if (typeof previousMarkRead === "function") win.markConversationRead = previousMarkRead;
-      else delete win.markConversationRead;
-    }
-  });
+  lifecycle?.add?.(bindOwnedGlobal(win, "markConversationRead", markRead));
   logger?.info?.("composition.modularEntrypoints.bound", {});
   return { entrypoints };
 }
