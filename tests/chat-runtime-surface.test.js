@@ -28,5 +28,5 @@ test('chat runtime globals are restored through ownership-aware leases', async (
   ]) {
     assert.match(source, new RegExp(`bindGlobal\\(['"]${key}['"]`));
   }
-  assert.doesNotMatch(source, /__RIM_(?:READ_RECEIPTS|MESSAGE_DECORATIONS|VOICE|TYPING_PRESENCE|OWN_PRESENCE)_OWNED\\s*=\\s*false/);
+  assert.doesNotMatch(source, /__RIM_(?:READ_RECEIPTS|MESSAGE_DECORATIONS|VOICE|TYPING_PRESENCE|OWN_PRESENCE)_OWNED\s*=\s*false/);
 });
