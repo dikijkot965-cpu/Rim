@@ -1,8 +1,8 @@
-## Imperial cabinet TypeScript ownership — 2027-01-02
+## Imperial cabinet notification fallback hardening — 2027-01-02
 
-- Registered the existing imperial cabinet TypeScript implementation as the authoritative source and added strict compile-time contracts.
-- Made notification badge retrieval fail-soft: unavailable or throwing counters now render a zero-count cabinet instead of preventing the modal from opening.
-- Added regression coverage for fractional, negative, non-finite and throwing notification counts. No database or authorization behavior changed.
+- Hardened the existing TypeScript-owned imperial cabinet controller so an unavailable or throwing notification counter cannot prevent the modal from opening.
+- Added compile-time contract assertions and regression coverage for fractional, negative, non-finite and throwing notification counts.
+- This is a hardening change to an already registered TypeScript runtime pair; it does not change the migration inventory. No database or authorization behavior changed.
 
 ## Composition TypeScript and lifecycle follow-up — 2027-01-02
 
