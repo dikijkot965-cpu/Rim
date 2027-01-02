@@ -18,5 +18,5 @@ test('conversation session globals use nested ownership-aware leases', async () 
   for (const key of ['renderConversationList', 'getProfiles', '__RIM_FAVORITES_ROW_OWNED', '__RIM_CONVERSATION_SHELL_OWNED', 'rimApplyConversationShell']) {
     assert.match(source, new RegExp(`bindGlobal\\(['"]${key}['"]`));
   }
-  assert.doesNotMatch(source, /__RIM_(?:FAVORITES_ROW|CONVERSATION_SHELL)_OWNED\\s*=\\s*false/);
+  assert.doesNotMatch(source, /__RIM_(?:FAVORITES_ROW|CONVERSATION_SHELL)_OWNED\s*=\s*false/);
 });
