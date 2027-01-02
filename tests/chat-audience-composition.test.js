@@ -7,6 +7,7 @@ test('chat audience composition registers controllers, pins messages and dispose
   const cleanups = [];
   const notifications = [];
   const calls = [];
+  const deleteCalls = [];
   const client = {
     from(table) {
       const query = {
@@ -15,7 +16,12 @@ test('chat audience composition registers controllers, pins messages and dispose
         order() { return query; },
         limit() { return query; },
         maybeSingle: async () => ({ data: null, error: null }),
-        delete() { return query; },
+        delete() {
+          return {
+            eq(column, value) { deleteCalls.push({ column, value }); return this; },
+            then(resolve, reject) { return Promise.resolve({ data: null, error: null }).then(resolve, reject); }
+          };
+        },
         then(resolve, reject) { return Promise.resolve({ data: null, error: null }).then(resolve, reject); },
         async upsert(payload, options) {
           calls.push({ operation: 'upsert', table, payload, options });
@@ -46,6 +52,7 @@ test('chat audience composition registers controllers, pins messages and dispose
   assert.equal(windowRef.__RIM_PINNED_MESSAGES_OWNED, true);
   assert.deepEqual(await windowRef.pinMessage('message-1'), { ok: true });
   assert.deepEqual(calls, [{
+    operation: 'upsert',
     table: 'message_pins',
     payload: { user_id: 'user-1', conversation_id: 'conversation-1', message_id: 'message-1' },
     options: { onConflict: 'user_id,message_id' }
@@ -56,6 +63,11 @@ test('chat audience composition registers controllers, pins messages and dispose
   assert.equal(calls.length, 1);
   assert.deepEqual(await windowRef.unpinMessage('message-1'), { ok: true });
   assert.equal(calls.length, 1);
+  assert.deepEqual(deleteCalls, [
+    { column: 'user_id', value: 'user-1' },
+    { column: 'conversation_id', value: 'conversation-1' },
+    { column: 'message_id', value: 'message-1' }
+  ]);
   assert.deepEqual(calls[0], {
     operation: 'upsert',
     table: 'message_pins',
