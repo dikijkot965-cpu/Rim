@@ -130,6 +130,9 @@ function bindFeaturesSurface({
   const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
   win.__RIM_FEATURES_SURFACE_OWNED = true;
   lifecycle?.add?.(() => {
+    // A surface teardown must not leave the full-screen Favorites overlay
+    // attached to the document after its routes and owners have been released.
+    favorites.close({ restoreChatList: false });
     for (const cleanup of routeCleanups.reverse()) cleanup();
     if (win.__RIM_FEATURES_SURFACE_OWNED === true) {
       if (previousOwnership === void 0) delete win.__RIM_FEATURES_SURFACE_OWNED;
