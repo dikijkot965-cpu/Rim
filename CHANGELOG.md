@@ -1,3 +1,9 @@
+## SECURITY DEFINER RPC input hardening — 2027-01-02
+
+- Promoted fail-closed NULL validation for friend requests, channel moderation/roles and bot runtime requests into a versioned migration.
+- Added E2E pending/required channel-invite rejection without changing existing membership, ban, expiry or use-limit semantics.
+- Preserved current channel role values, function search paths and ACLs; added a PostgreSQL 17 integration fixture covering NULL rejection, valid paths and grants.
+
 ## Audit hardening — 2027-01-02
 
 - Aligned the tombstone/media-namespace migration filename with the version already recorded by the active Supabase project (`20270102051959`); the PostgreSQL 17 migration check follows the canonical filename.
