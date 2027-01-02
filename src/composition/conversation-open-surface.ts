@@ -110,6 +110,8 @@ export interface BindConversationOpenSurfaceOptions {
   readonly subscribeMessages?: (options: { readonly force: true }) => unknown | Promise<unknown>;
   readonly markRead?: () => unknown | Promise<unknown>;
   readonly cancelReply?: () => unknown;
+  readonly resizeComposer?: (composer: HTMLInputElement | HTMLTextAreaElement) => unknown;
+  readonly draftStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   readonly notify?: (message: string) => unknown;
   readonly logger?: ConversationOpenSurfaceLogger | null;
   readonly container?: ConversationOpenSurfaceContainer | null;
@@ -143,6 +145,8 @@ export function bindConversationOpenSurface({
   subscribeMessages,
   markRead,
   cancelReply,
+  resizeComposer,
+  draftStorage,
   notify,
   logger,
   container,
@@ -153,6 +157,8 @@ export function bindConversationOpenSurface({
   windowRef = globalThis.window as unknown as ConversationOpenSurfaceWindow
 }: BindConversationOpenSurfaceOptions = {} as BindConversationOpenSurfaceOptions) {
   const win = windowRef;
+  const cancelReplyHandler = cancelReply || (() => win.cancelReply?.());
+  const resizeComposerHandler = resizeComposer || ((composer: HTMLInputElement | HTMLTextAreaElement) => win.resizeComposer?.(composer));
   const globalCleanups: Array<() => void> = [];
   const bindGlobal = (key: string, handler: unknown): void => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
@@ -163,12 +169,12 @@ export function bindConversationOpenSurface({
     setActiveConversation,
     setReplyTarget,
     onCommit: (conversation, previousConversation) => {
-      win.cancelReply?.();
+      cancelReplyHandler();
       if (String(previousConversation?.id || '') === String(conversation?.id || '')) return;
       const composer = documentRef?.getElementById?.('messageInput') as HTMLInputElement | HTMLTextAreaElement | null | undefined;
       if (!composer) return;
       const ownerId = String(getUser?.()?.id || '');
-      const storage = win.localStorage || globalThis.localStorage;
+      const storage = draftStorage || win.localStorage || globalThis.localStorage;
       const keyFor = (conversationId: string | number | undefined) => ownerId && conversationId
         ? 'rim.chat.draft.v1:' + encodeURIComponent(ownerId) + ':' + encodeURIComponent(String(conversationId))
         : null;
@@ -189,7 +195,7 @@ export function bindConversationOpenSurface({
         logger?.warn?.('chat.draft.restore.failed', { conversationId: conversation?.id, message: (error as { readonly message?: unknown })?.message || String(error) });
       }
       composer.style.height = '42px';
-      win.resizeComposer?.(composer);
+      resizeComposerHandler(composer);
     },
     logger
   });
