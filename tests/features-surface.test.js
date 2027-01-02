@@ -31,7 +31,7 @@ function fakeDocument() {
   };
 }
 
-test('features surface restores its prior browser routes on teardown', () => {
+test('features surface restores its prior browser routes on teardown', async () => {
   const prior = {
     loadMusic: () => 'prior-load',
     rimOpenMusic: () => 'prior-open',
@@ -72,13 +72,13 @@ test('features surface restores its prior browser routes on teardown', () => {
   if (previousDocument === undefined) delete globalThis.document;
   else globalThis.document = previousDocument;
 
-  cleanups[0]();
+  await cleanups[0]();
   assert.equal(favoritesOverlayRemoved, true, 'surface teardown removes the Favorites overlay');
   assert.equal(surface.favorites.root, null);
   for (const key of Object.keys(prior)) assert.equal(windowRef[key], prior[key], key);
 });
 
-test('features surface teardown does not overwrite a route installed by a later owner', () => {
+test('features surface teardown does not overwrite a route installed by a later owner', async () => {
   const windowRef = {};
   const cleanups = [];
   const documentRef = fakeDocument();
@@ -104,7 +104,7 @@ test('features surface teardown does not overwrite a route installed by a later 
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, undefined);
 });
 
-test('nested features surfaces restore the live parent after out-of-order teardown', () => {
+test('nested features surfaces restore the live parent after out-of-order teardown', async () => {
   const priorRoute = () => 'prior-route';
   const windowRef = { loadMusic: priorRoute, __RIM_FEATURES_SURFACE_OWNED: false };
   const cleanups = [];
@@ -144,7 +144,7 @@ test('nested features surfaces restore the live parent after out-of-order teardo
   assert.equal(windowRef.loadMusic, secondOwner, 'disposing the parent must not overwrite the child route');
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, true, 'the child must retain the ownership marker');
 
-  cleanups[1]();
+  await cleanups[1]();
   assert.equal(windowRef.loadMusic, priorRoute);
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, false);
 });
