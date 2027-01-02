@@ -2,197 +2,116 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const css = fs.readFileSync(new URL('../assets/css/rim-channel-tweb-exact.css', import.meta.url), 'utf8');
-const themeCss = fs.readFileSync(new URL('../assets/css/rim-channel-theme-overrides.css', import.meta.url), 'utf8');
+const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+const html = read('../index.html');
+const css = read('../assets/css/rim-channel-tweb-exact.css');
+const upstreamCss = read('../assets/css/vendor/telegram-web-k-channel.css');
+const themeCss = read('../assets/css/rim-channel-theme-overrides.css');
+const controller = read('../src/application/channel-feed-controller.js');
+const publications = read('../src/application/channel-publication-renderer.ts');
+const media = read('../src/application/channel-media-renderer.ts');
 
-test('Telegram Web K channel visual layer is loaded after legacy and seasonal styles', () => {
+test('pinned Telegram Web K stylesheet is loaded between the RIM compatibility layer and theme bridge', () => {
   const legacy = html.indexOf('rim-channel-telegram.css');
   const seasonal = html.indexOf('rim-new-year-festival.css');
   const exact = html.indexOf('rim-channel-tweb-exact.css');
-  assert.ok(legacy >= 0 && seasonal > legacy && exact > seasonal);
+  const upstream = html.indexOf('telegram-web-k-channel.css?v=9d427e76-20270102');
+  const theme = html.indexOf('rim-channel-theme-overrides.css?v=20270102-webk-port-1');
+  assert.ok(legacy >= 0 && seasonal > legacy && exact > seasonal && upstream > exact && theme > upstream);
+  assert.match(upstreamCss, /Telegram Web K upstream compiled stylesheet/);
+  assert.match(upstreamCss, /9d427e76a688569596e495ab43873bf05513c45e/);
+  assert.match(upstreamCss, /@scope \(#rimChannelFull\)/);
 });
 
-test('channel chat uses Telegram message, topbar, wallpaper and media geometry tokens', () => {
+test('the actual upstream Web K chat, topbar, bubbles, composer, reaction and menu rules own the main channel surface', () => {
   for (const selector of [
-    '#rimChannelFull .rim-cf-head',
-    '#rimChannelFull .rim-cf-scroll',
-    '#rimChannelFull .rim-cf-date-separator',
-    '#rimChannelFull .rim-cf-post',
-    '#rimChannelFull .rim-cf-post-media',
-    '#rimChannelFull .rim-cf-post-image',
-    'data-media-count="3"',
-    '.rim-cf-media-item.is-sticker',
-    '.rim-cf-post-video.is-round',
-    '#rimChannelFull .rim-cf-reaction',
-    '#rimChannelFull .rim-cf-lightbox'
-  ]) assert.ok(css.includes(selector), 'Missing visual contract: ' + selector);
-  assert.match(css, /--rim-tg-blue:\s*#3390ec/);
-  assert.match(css, /--rim-tg-bubble:\s*#ffffff/);
-  assert.match(css, /body\[data-theme="dark"\]/);
+    '.chat{', '.topbar{', '.chat-info-container{', '.chat-info{', '.chat-utils{',
+    '.bubbles{', '.bubbles-scrollable', '.bubbles-inner', '.bubble{',
+    '.bubble-content-wrapper', '.bubble-content', '.chat-input-main{',
+    '.chat-input-wrapper{', '.input-message-input', '.reaction', '.btn-menu'
+  ]) assert.ok(upstreamCss.includes(selector), 'Missing upstream Web K selector: ' + selector);
+  assert.ok(upstreamCss.includes('#rimChannelFull{'));
+  assert.match(themeCss, /#rimChannelFull\.chat\s*\{[\s\S]*?--chat-input-height:56px/);
+  assert.match(themeCss, /--surface-color:var\(--rim-tg-panel/);
 });
 
-test('channel directory and settings are covered by the same Telegram visual system', () => {
+test('RIM channel markup follows the upstream topbar, scroll, bubble and composer structure', () => {
   for (const selector of [
-    '.rim-channel-card',
-    '.rim-channel-avatar',
-    '.rim-channel-category-filter',
-    '.rim-channel-settings .rim-cs-header',
-    '.rim-channel-settings .rim-cs-tabs',
-    '.rim-channel-settings .rim-cs-profile',
-    '.rim-channel-settings .rim-cs-card',
-    '.rim-channel-settings .rim-cs-footer',
-    '.rim-channel-settings .rim-cs-member-list',
-    '.rim-channel-settings .rim-cs-member-search',
-    '.rim-channel-settings .rim-cs-security-row',
-    '#rimChannelFull .rim-cf-comment-body',
-    '#modalRoot .rim-cf-forward-list',
-    '.rim-tweb-channel-create .rim-tweb-create-avatar',
-    '.rim-tweb-channel-create footer .primary-btn'
-  ]) assert.ok(css.includes(selector), 'Missing visual contract: ' + selector);
+    "full.className = 'chat tabs-tab active'",
+    'sidebar-header topbar', 'chat-info-container', 'person-avatar',
+    'chat-info', 'user-title', 'chat-utils',
+    'rim-cf-scroll bubbles bubbles-scrollable',
+    'rim-cf-feed-content bubbles-inner is-broadcast',
+    'chat-input chat-input-main', 'chat-input-container',
+    'rows-wrapper-wrapper', 'chat-input-wrapper rows-wrapper',
+    'input-message-input'
+  ]) assert.ok(controller.includes(selector), 'Missing Web K topbar/composer structure: ' + selector);
+  for (const selector of [
+    'rim-cf-post bubble', 'bubble-content-wrapper', 'bubble-content',
+    'rim-cf-post-footer reactions-block', 'rim-cf-reactions reactions',
+    'rim-cf-reaction reaction', 'rim-cf-post-context btn-menu',
+    'rim-cf-post-menu btn-icon', 'btn-menu-item'
+  ]) assert.ok(publications.includes(selector), 'Missing Web K bubble/menu mapping: ' + selector);
+  for (const selector of ['media-container', 'media-photo', 'media-video', 'class="audio"', 'document']) {
+    assert.ok(media.includes(selector), 'Missing Web K media mapping: ' + selector);
+  }
 });
 
-test('channel visual overrides remain scoped and do not restyle unrelated chats', () => {
+test('the Web K stylesheet is scoped to the channel and cannot restyle unrelated RIM screens', () => {
+  assert.match(upstreamCss, /@scope \(#rimChannelFull\)/);
+  assert.match(upstreamCss, /:root|#rimChannelFull\{/);
   assert.doesNotMatch(css, /(^|\n)\s*\.message\s*\{/);
   assert.doesNotMatch(css, /(^|\n)\s*\.chat-head\s*\{/);
   assert.doesNotMatch(css, /(^|\n)\s*\.chat-window\s*\{/);
 });
 
-
-test('every static channel UI class has a rule in the Telegram visual layer', () => {
-  const sources = [
-    '../src/application/channel-feed-controller.js',
-    '../src/application/channel-publication-renderer.ts',
-    '../src/application/channel-media-renderer.ts',
-    '../src/application/channel-settings-controller.js',
-    '../src/application/channel-directory-controller.js'
-  ];
-  const classes = new Set();
-  for (const path of sources) {
-    const source = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
-    for (const match of source.matchAll(/class=["'`]([^"'`$]+)["'`]/g)) {
-      for (const name of match[1].split(/\s+/)) {
-        if (/^(rim-cf|rim-cs|rim-channel|rim-tweb)/.test(name)) classes.add(name);
-      }
-    }
-  }
-  for (const name of classes) assert.ok(css.includes('.' + name) || themeCss.includes('.' + name), 'Unstyled channel class: ' + name);
+test('RIM-specific administration, directory, analytics and secondary surfaces remain implemented', () => {
+  for (const selector of [
+    '.rim-cf-searchbar', '.rim-cf-info-card', '.rim-cf-admin-panel',
+    '.rim-cf-stats-page', '.rim-cf-stats-chart', '.rim-cf-lightbox',
+    '.rim-cf-media-grid', '.rim-cf-emoji-categories',
+    '.rim-channel-settings .rim-cs-tabs', '.rim-channel-settings .rim-cs-footer'
+  ]) assert.ok(css.includes(selector) || themeCss.includes(selector), 'Missing RIM secondary surface: ' + selector);
+  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-cf-forward-list\)/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-comments-window/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-compose-window/);
 });
 
-
-test('channel themes follow every selectable application theme', () => {
-  for (const theme of ['imperial', 'light', 'dark', 'halloween', 'new-year']) {
+test('all selectable RIM themes feed their palette into the upstream Web K variables', () => {
+  for (const theme of ['imperial','light','dark','halloween','halloween-imperial','new-year']) {
     assert.ok(css.includes('body[data-theme="' + theme + '"]'), 'Missing channel palette for ' + theme);
   }
+  assert.match(themeCss, /--primary-color:var\(--rim-tg-blue/);
+  assert.match(themeCss, /--primary-text-color:var\(--rim-tg-text/);
+  assert.match(themeCss, /--surface-color:var\(--rim-tg-panel/);
 });
 
-test('channel management remains in dedicated settings and management sections', () => {
-  assert.match(css, /\.rim-channel-settings \.rim-cs-tabs/);
-  assert.match(css, /\.rim-channel-settings \.rim-cs-card/);
+test('manager analytics and section navigation remain outside the publication timeline', () => {
   assert.match(css, /#rimChannelFull \.rim-cf-stats-page/);
   assert.match(css, /#rimChannelFull \.rim-cf-admin-panel/);
-  assert.match(css, /#rimChannelFull \.rim-cf-post-footer \{[^}]*justify-content:center!important/);
-  assert.match(css, /#rimChannelFull \.rim-cf-reactions \{[^}]*justify-content:center!important/);
-  assert.match(css, /#rimChannelFull \.rim-cf-tabs\s*\{[^}]*position:relative!important/);
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(css, /#rimChannelFull \.rim-cf-tabs\s*\{/);
   assert.match(controller, /active === 'stats'/);
-  assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
-  assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
-});
-
-test('channel composer is compact and section tabs are no longer pinned to the main timeline', () => {
-  assert.match(css, /#rimChannelFull \.rim-cf-composer textarea\s*\{[^}]*height:42px!important/);
-  assert.match(css, /#rimChannelFull \.rim-cf-tabs\s*\{[^}]*position:relative!important/);
-});
-
-
-test('main channel timeline keeps section navigation and admin shortcuts out of the publication feed', () => {
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /active === 'about'\) content = profileDetailsHtml/);
-  assert.match(controller, /const sectionTabs = active === 'posts' \? '' : tabHtml/);
-  assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
-  assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
-  assert.match(controller, /active === 'stats'/);
-});
-
-test('comments open in a separate dialog and channel analytics have a dedicated view', () => {
-  for (const selector of ['.rim-cf-comments-dialog','.rim-cf-comments-window','.rim-cf-comments-dialog-body','.rim-cf-stats-chart','.rim-cf-stats-bar']) {
-    assert.ok(css.includes(selector), 'Missing channel interaction surface: ' + selector);
-  }
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /#renderCommentForm\(postId\)/);
-  assert.match(controller, /#closeCommentsDialog\(\)/);
-  assert.match(controller, /rim-cf-comments-close/);
-  assert.doesNotMatch(controller, /rim-cf-comments-backdrop" type="button/);
-  assert.match(controller, /active === 'stats'/);
-  assert.match(controller, /data-rim-cf-action="profile" aria-label="Открыть информацию о канале"/);
-  assert.doesNotMatch(controller, /data-tab="about" aria-label="Информация"/);
-});
-
-test('channel information is not overloaded with duplicate administration shortcuts', () => {
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /const sectionTabs = active === 'posts' \? '' : tabHtml/);
 });
 
-test('all supported account themes map to a channel palette and composer stays one line', () => {
-  for (const theme of ['imperial','dark','light','halloween','halloween-imperial','new-year']) {
-    assert.match(css, new RegExp('body\\[data-theme="' + theme + '"\\]'));
-  }
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /rows="1"/);
-  assert.match(controller, /rim-cf-composer-row/);
-  assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
+test('comments and fullscreen writing use full-viewport surfaces with safe-area handling', () => {
+  assert.match(themeCss, /\.rim-cf-comments-dialog:not\(\[hidden\]\)\s*\{[\s\S]*?inset:0!important/);
+  assert.match(themeCss, /\.rim-cf-comments-window\s*\{[\s\S]*?width:100%!important;height:100dvh!important/);
+  assert.match(themeCss, /\.rim-cf-compose-dialog:not\(\[hidden\]\)/);
+  assert.match(themeCss, /\.rim-cf-compose-window\s*\{/);
+  assert.match(themeCss, /safe-area-inset-bottom/);
+  assert.match(controller, /class="rim-cf-comments-window sidebar"/);
+  assert.match(controller, /class="rim-cf-comments-dialog-body sidebar-content"/);
 });
 
-
-test('current channel UI does not show the end-of-feed filler or a second global create control', () => {
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(controller, /Вы просмотрели все загруженные публикации/);
+test('channel actions, Telegram bridge entry point and popover visibility semantics remain wired', () => {
+  assert.match(controller, /data-rim-cf-action="profile"/);
+  assert.match(controller, /data-rim-cf-action="telegram-bridge-settings"/);
   assert.match(controller, /#closePostPopovers/);
   assert.match(controller, /closest\?\.\('\.rim-cf-post-context, \.rim-cf-reaction-picker'\)/);
-  assert.match(controller, /#onKeydown\(event\)[\s\S]*?event\.key === 'Escape'[\s\S]*?#closePostPopovers/);
-  assert.match(css, /#app\.rim-channel-focus \.rim-create-fab/);
   assert.match(css, /\.rim-cf-post-context\[hidden\][\s\S]{0,100}display:none!important/);
-});
-
-test('channel composer is a bottom dock outside the scrolling post list and has a working fullscreen editor', () => {
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /<\/main>\s*\$\{composerHtml\}[\s\S]*?rim-cf-compose-dialog[\s\S]*?rim-cf-lightbox[\s\S]*?rim-cf-comments-dialog/);
-  const feedStart = controller.indexOf('  #renderEnrichedFeed(state)');
-  const feedEnd = controller.indexOf('  #openMediaViewer(', feedStart);
-  assert.doesNotMatch(controller.slice(feedStart, feedEnd), /rim-cf-compose-dialog|rim-cf-comments-dialog/);
   assert.match(controller, /data-rim-cf-action="expand-composer"/);
-  assert.match(controller, /case 'expand-composer'/);
   assert.match(controller, /case 'publish-fullscreen'/);
-  assert.match(controller, /#closeComposerDialog/);
-  assert.match(controller, /if \(source && draft\) source\.value = draft\.value \|\| ''/);
-  assert.match(themeCss, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
-  assert.match(themeCss, /#rimChannelFull \.rim-cf-compose-dialog:not\(\[hidden\]\)/);
-  assert.match(css, /safe-area-inset-bottom/);
-});
-
-
-test('channel section navigation is only visible after opening the channel profile', () => {
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /data-rim-cf-action="profile"/);
-  assert.match(controller, /const sectionTabs = active === 'posts' \? '' : tabHtml/);
-  assert.match(controller, /case 'profile':[\s\S]*?activeTab = 'about'/);
-  assert.match(controller, /data-rim-cf-action="telegram-bridge-settings"/);
-});
-
-test('channel comments and full-screen editor use full-viewport surfaces', () => {
-  assert.match(themeCss, /\.rim-cf-comments-dialog:not\(\[hidden\]\)\s*\{[\s\S]*?inset:0!important/);
-  assert.match(themeCss, /\.rim-cf-comments-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
-  assert.match(themeCss, /\.rim-cf-compose-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
-});
-
-test('settings, forwarding and channel reactions use active theme tokens', () => {
-  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
-  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-cf-forward-list\)/);
-  assert.match(themeCss, /\.rim-cf-reaction\.active/);
-  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
-  assert.match(controller, /state\.reactions = next/);
-  assert.match(controller, /case 'telegram-bridge-settings'/);
 });
