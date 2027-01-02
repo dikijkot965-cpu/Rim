@@ -189,7 +189,6 @@
       "src/composition/chat-runtime-surface.js",
       "src/composition/community-creation-surface.js",
       "src/composition/conversation-open-surface.js",
-      "src/composition/conversation-open-surface.ts",
       "src/composition/conversation-session-surface.js",
       "src/composition/features-surface.js",
       "src/composition/financial-surface.js",
