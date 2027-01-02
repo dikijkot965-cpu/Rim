@@ -19,9 +19,9 @@ test('theme bridge loads after the legacy channel visual stylesheet', () => {
 
 test('channel surfaces consume RIM palette variables and keep hidden popovers hidden', () => {
   for (const [token, pattern] of [
-    ['--rim-tg-text', /--rim-tg-text:\s*var\\(--text/],
-    ['--rim-tg-panel', /--rim-tg-panel:\s*var\\(--panel/],
-    ['--rim-tg-chat-bg', /--rim-tg-chat-bg:\s*var\\(--bg/]
+    ['--rim-tg-text', /--rim-tg-text:\s*var\(--text/],
+    ['--rim-tg-panel', /--rim-tg-panel:\s*var\(--panel/],
+    ['--rim-tg-chat-bg', /--rim-tg-chat-bg:\s*var\(--bg/]
   ]) {
     assert.match(css, pattern, 'missing token mapping: ' + token);
   }
