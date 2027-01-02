@@ -1,3 +1,11 @@
+## Message composition TypeScript sources — 2027-01-02
+
+- Migrated `message-timeline-surface` and `message-commands-surface` to authoritative TypeScript sources with generated JavaScript browser-runtime parity.
+- Injected timeline rendering, conversation navigation, mark-read, composer resize and reply cancellation through composition ports; retained bounded compatibility fallbacks for existing embedders.
+- Typed the message-command composition boundary across repository, E2E runtime, storage, lifecycle, browser-global, queue/outbox, reply and forwarding integrations.
+- Preserved send, retry, E2E encryption, persistence and authorization semantics.
+- Verification: TypeScript/runtime parity passed; 2,686 unit/regression tests, 6 Signal Relay tests, browser smoke, Cloudflare build and isolated bot-runtime image smoke passed. No production schema or data changes.
+
 ## Imperial cabinet notification fallback hardening — 2027-01-02
 
 - Hardened the existing TypeScript-owned imperial cabinet controller so an unavailable or throwing notification counter cannot prevent the modal from opening.
