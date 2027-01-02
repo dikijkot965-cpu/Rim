@@ -18,8 +18,8 @@ export interface PinnedWindow {
   showModal?: (html: string) => void;
   closeModal?: () => void;
   jumpToMessage?: (messageId: string, conversationId: string | number | undefined, createdAt: string | null) => void;
-  unpinMessage?: (messageId: string) => void;
-  openPinnedMessages?: () => void;
+  unpinMessage?: (messageId: string) => unknown | Promise<unknown>;
+  openPinnedMessages?: () => unknown | Promise<unknown>;
 }
 export interface PinnedLogger {
   warn?: (event: string, context?: Record<string, unknown>) => void;
@@ -35,6 +35,7 @@ export interface PinnedMessagesControllerOptions {
   readonly windowRef?: Window | PinnedWindow;
   readonly documentRef?: Document;
   readonly logger?: PinnedLogger | null;
+  readonly unpinMessage?: (messageId: string) => Promise<{ readonly ok: boolean; readonly error?: unknown }> | { readonly ok: boolean; readonly error?: unknown };
 }
 export type PinnedResult<T> = Result<T, Error>;
 export type PinnedCompactResult =
@@ -87,7 +88,8 @@ export class PinnedMessagesController {
   declare compactMessageId: string | null;
   declare compactLoading: boolean;
   declare boundModalRoot: HTMLElement | null;
-  declare handleModalAction: (event: Event) => void;
+  declare handleModalAction: (event: Event) => void | Promise<void>;
+  declare unpinMessage: PinnedMessagesControllerOptions['unpinMessage'];
 
   constructor({
     client,
@@ -98,7 +100,8 @@ export class PinnedMessagesController {
     showModal = null,
     windowRef = globalThis.window,
     documentRef = globalThis.document,
-    logger = null
+    logger = null,
+    unpinMessage = undefined
   }: PinnedMessagesControllerOptions = {}) {
     this.client = client;
     this.getUser = getUser;
@@ -112,19 +115,33 @@ export class PinnedMessagesController {
     this.window = windowRef as PinnedWindow | undefined;
     this.document = documentRef;
     this.logger = logger;
+    this.unpinMessage = unpinMessage;
     this.compactRefreshAt = 0;
     this.compactConversationId = null;
     this.compactMessageId = null;
     this.compactLoading = false;
     this.boundModalRoot = null;
-    this.handleModalAction = event => {
+    this.handleModalAction = async event => {
       const target = event.target as (EventTarget & { closest?: (selector: string) => Element | null }) | null;
       const button = target?.closest?.('[data-rim-pinned-action]') as HTMLElement | null;
       if (!button) return;
       const action = button.dataset?.rimPinnedAction;
       const messageId = button.dataset?.messageId || '';
       if (action === 'jump') this.window?.jumpToMessage?.(messageId, button.dataset.conversationId || this.getActiveConversation?.()?.id || undefined, button.dataset.createdAt || null);
-      else if (action === 'unpin') { this.window?.unpinMessage?.(messageId); this.window?.openPinnedMessages?.(); }
+      else if (action === 'unpin') {
+        if (this.unpinMessage) {
+          try {
+            const result = await this.unpinMessage(messageId);
+            if (result?.ok) await this.open();
+          } catch (error) {
+            this.logger?.warn?.('pinned.unpin.failed', { messageId, message: errorText(error) });
+            this.notify?.('Не удалось убрать закреплённое сообщение.');
+          }
+        } else {
+          this.window?.unpinMessage?.(messageId);
+          this.window?.openPinnedMessages?.();
+        }
+      }
       else if (action === 'close') { this.#detachModalListeners(); this.window?.closeModal?.(); }
     };
   }

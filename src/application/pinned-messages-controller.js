@@ -28,7 +28,8 @@ class PinnedMessagesController {
     showModal = null,
     windowRef = globalThis.window,
     documentRef = globalThis.document,
-    logger = null
+    logger = null,
+    unpinMessage = void 0
   } = {}) {
     this.client = client;
     this.getUser = getUser;
@@ -42,12 +43,13 @@ class PinnedMessagesController {
     this.window = windowRef;
     this.document = documentRef;
     this.logger = logger;
+    this.unpinMessage = unpinMessage;
     this.compactRefreshAt = 0;
     this.compactConversationId = null;
     this.compactMessageId = null;
     this.compactLoading = false;
     this.boundModalRoot = null;
-    this.handleModalAction = (event) => {
+    this.handleModalAction = async (event) => {
       const target = event.target;
       const button = target?.closest?.("[data-rim-pinned-action]");
       if (!button) return;
@@ -55,8 +57,18 @@ class PinnedMessagesController {
       const messageId = button.dataset?.messageId || "";
       if (action === "jump") this.window?.jumpToMessage?.(messageId, button.dataset.conversationId || this.getActiveConversation?.()?.id || void 0, button.dataset.createdAt || null);
       else if (action === "unpin") {
-        this.window?.unpinMessage?.(messageId);
-        this.window?.openPinnedMessages?.();
+        if (this.unpinMessage) {
+          try {
+            const result = await this.unpinMessage(messageId);
+            if (result?.ok) await this.open();
+          } catch (error) {
+            this.logger?.warn?.("pinned.unpin.failed", { messageId, message: errorText(error) });
+            this.notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0443\u0431\u0440\u0430\u0442\u044C \u0437\u0430\u043A\u0440\u0435\u043F\u043B\u0451\u043D\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435.");
+          }
+        } else {
+          this.window?.unpinMessage?.(messageId);
+          this.window?.openPinnedMessages?.();
+        }
       } else if (action === "close") {
         this.#detachModalListeners();
         this.window?.closeModal?.();

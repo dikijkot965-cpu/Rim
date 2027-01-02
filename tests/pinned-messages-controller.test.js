@@ -122,7 +122,7 @@ test('pinned message actions dispatch opaque IDs through data attributes', async
   assert.doesNotMatch(html, /\sonclick\s*=/i);
   assert.match(html, /data-message-id="m1&quot;&gt;&lt;img src=x&gt;"/);
   const dispatch = action => clickHandler({ target: { closest: selector => selector === '[data-rim-pinned-action]' ? { dataset: { rimPinnedAction: action, messageId: hostileId } } : null } });
-  dispatch('jump'); dispatch('unpin'); dispatch('close');
+  dispatch('jump'); await dispatch('unpin'); await dispatch('close');
   assert.equal(jumped, hostileId); assert.equal(unpinned, hostileId); assert.equal(refreshed, 1); assert.equal(closed, 1);
 });
 
@@ -238,4 +238,50 @@ test('pinned modal listeners are idempotent and disposable', async () => {
   assert.equal(typeof listeners.get('click'), 'function');
   ctrl.dispose();
   assert.equal(listeners.size, 0);
+});
+
+test('pinned modal awaits injected unpin persistence before reopening', async () => {
+  const order = [];
+  let clickHandler = null;
+  const root = {
+    addEventListener(type, handler) { if (type === 'click') clickHandler = handler; },
+    removeEventListener() {}
+  };
+  const documentRef = { getElementById: id => id === 'modalRoot' ? root : null };
+  const ctrl = new PinnedMessagesController({
+    client: makeClient([]),
+    getUser: () => ({ id: 'u1' }),
+    getActiveConversation: () => ({ id: 'c1' }),
+    documentRef,
+    showModal: () => {},
+    unpinMessage: async id => {
+      order.push('delete-start:' + id);
+      await Promise.resolve();
+      order.push('delete-complete');
+      return { ok: true };
+    }
+  });
+  await ctrl.open();
+  ctrl.renderCompactBanner = async () => {
+    order.push('banner-refresh');
+    return { ok: true, value: { visible: false } };
+  };
+  ctrl.open = async () => {
+    order.push('modal-reopen');
+    return { ok: true, value: { conversationId: 'c1', count: 0 } };
+  };
+
+  await clickHandler({
+    target: {
+      closest: selector => selector === '[data-rim-pinned-action]'
+        ? { dataset: { rimPinnedAction: 'unpin', messageId: 'm1' } }
+        : null
+    }
+  });
+
+  assert.deepEqual(order, [
+    'delete-start:m1',
+    'delete-complete',
+    'modal-reopen'
+  ]);
 });
