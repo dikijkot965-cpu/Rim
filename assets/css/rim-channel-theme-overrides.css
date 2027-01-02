@@ -374,3 +374,19 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-reaction span { color:var(--rim-tg-secondary)!important;font-size:10px!important; }
 #rimChannelFull .rim-cf-reaction-more { display:grid!important;place-items:center!important;width:32px!important;height:30px!important;border:1px solid var(--rim-tg-border)!important;border-radius:16px!important;color:var(--rim-tg-text)!important;background:var(--rim-tg-chip)!important; }
 #rimChannelFull .rim-cf-reaction-picker { color:var(--rim-tg-text)!important;background:var(--rim-tg-panel)!important;border:1px solid var(--rim-tg-border)!important;box-shadow:0 12px 32px rgba(0,0,0,.24)!important; }
+
+/* Keep the settings tabs visible without letting the header and tab strip overlap. */
+#modalRoot .modal:has(.rim-channel-settings) .rim-cs-header {
+  position:relative!important;top:auto!important;flex:0 0 auto!important;
+}
+#modalRoot .modal:has(.rim-channel-settings) .rim-cs-tabs {
+  position:sticky!important;top:0!important;z-index:12!important;
+}
+#modalRoot .modal:has(.rim-channel-settings) .rim-channel-settings {
+  scroll-padding-top:12px!important;
+  scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))!important;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom))!important;
+}
+#modalRoot .modal:has(.rim-cf-forward-list) .action-btn {
+  color:var(--text)!important;background:var(--panel2)!important;border:1px solid var(--border)!important;
+}
