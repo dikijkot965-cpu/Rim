@@ -204,5 +204,3 @@ class PinnedMessagesController {
 export {
   PinnedMessagesController
 };
-
-Generated JavaScript is stale: src/composition/chat-audience.js (run npm run sync:typescript)
