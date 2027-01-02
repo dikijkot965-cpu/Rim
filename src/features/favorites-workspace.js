@@ -183,7 +183,7 @@ export class FavoritesWorkspace {
       }
     });
     out.querySelectorAll('[data-delete]').forEach(button => {
-      button.addEventListener('click', () => void this.#deleteItem(button, userId, {
+      button.addEventListener('click', () => this.#deleteItem(button, userId, {
         tab: 'notes',
         eventName: 'favorites.delete.failed',
         confirmMessage: 'Удалить заметку?',
@@ -195,7 +195,7 @@ export class FavoritesWorkspace {
   renderMessages(out, rows, userId = String(this.getUser?.()?.id ?? '')) {
     out.innerHTML = `<div class="rim-favorite-items">${rows.map(item => `<article class="rim-favorite-item"><header><b>${this.escape(item.title || 'Сохранённое сообщение')}</b><time>${new Date(item.created_at).toLocaleString('ru-RU')}</time></header><div>${this.escape(item.body || '')}</div><button class="action-btn danger-btn" data-delete="${this.escape(item.id)}">Убрать из избранного</button></article>`).join('') || '<div class="empty-state">Здесь появятся сообщения, которые вы сохраните из переписок.</div>'}</div>`;
     out.querySelectorAll('[data-delete]').forEach(button => {
-      button.addEventListener('click', () => void this.#deleteItem(button, userId, {
+      button.addEventListener('click', () => this.#deleteItem(button, userId, {
         tab: 'messages',
         eventName: 'favorites.message.delete.failed'
       }));
