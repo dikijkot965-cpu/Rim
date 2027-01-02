@@ -33,7 +33,7 @@ test('channel moderation rejects NULL identifiers/actions before locking or muta
   const actionGuard = body.indexOf('if p_action is null or p_action not in');
   const lock = body.indexOf('for update');
   assert.ok(channelGuard >= 0 && userGuard > channelGuard && actionGuard > userGuard && lock > actionGuard);
-  assert.ok(body.includes("p_action in ('ban', 'mute', 'kick', 'unban', 'unmute')"));
+  assert.ok(body.includes("p_action not in ('ban', 'mute', 'kick', 'unban', 'unmute')"));
 });
 
 test('admin role mutation rejects NULL target and role before mutation', async () => {
