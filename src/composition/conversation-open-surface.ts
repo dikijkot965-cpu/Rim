@@ -320,10 +320,10 @@ export function bindConversationOpenSurface({
     try {
       const reset = win.rimResetConversationTimeline?.() as { catch?: (handler: (error: unknown) => void) => unknown } | undefined;
       if (reset && typeof reset.catch === 'function') {
-        reset.catch(error => logger?.warn?.('chat.timeline.back.reset.failed', { message: (error as { readonly message?: unknown })?.message || String(error) }));
+        reset.catch(error => logger?.warn?.('chat.timeline.back.reset.failed', { message: (error as { readonly message?: unknown })?.message }));
       }
     } catch (error: unknown) {
-      logger?.warn?.('chat.timeline.back.reset.failed', { message: (error as { readonly message?: unknown })?.message || String(error) });
+      logger?.warn?.('chat.timeline.back.reset.failed', { message: (error as { readonly message?: unknown })?.message });
     }
     // A hidden conversation must not remain the active read/typing target.
     // Otherwise its incoming messages are incorrectly treated as already read
