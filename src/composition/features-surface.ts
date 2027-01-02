@@ -88,7 +88,7 @@ export function bindFeaturesSurface({
   logger,
   lifecycle,
   documentRef = globalThis.document,
-  windowRef = globalThis.window as FeaturesSurfaceWindow
+  windowRef = globalThis.window as unknown as FeaturesSurfaceWindow
 }: FeaturesSurfaceOptions = {}) {
   const win = windowRef;
   const doc = documentRef;
