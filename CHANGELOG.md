@@ -1,3 +1,9 @@
+## Imperial cabinet notification fallback hardening — 2027-01-02
+
+- Hardened the existing TypeScript-owned imperial cabinet controller so an unavailable or throwing notification counter cannot prevent the modal from opening.
+- Added compile-time contract assertions and regression coverage for fractional, negative, non-finite and throwing notification counts.
+- This is a hardening change to an already registered TypeScript runtime pair; it does not change the migration inventory. No database or authorization behavior changed.
+
 ## Composition TypeScript and lifecycle follow-up — 2027-01-02
 
 - Added authoritative TypeScript composition/runtime pairs for conversation opening, social actions and Favorites Workspace, bringing TypeScript-owned runtime modules to 179 of 203 (88.2%).

@@ -21,9 +21,15 @@ export class ImperialCabinetController {
     this.notificationCount = notificationCount;
   }
   open(): void {
-    const rawCount = Number(this.notificationCount?.() || 0);
+    let rawCount = 0;
+    try {
+      rawCount = Number(this.notificationCount?.() || 0);
+    } catch {
+      // Notification counts are optional presentation data; they must not block the cabinet.
+      rawCount = 0;
+    }
     const count = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
-    const badge = count ? ` <span class="feature-count">${count}</span>` : '';
+    const badge = count ? ` <span class="feature-count">${count}</span>` : "";
     this.showModal(`<h2 class="modal-title">⚜ Имперский кабинет</h2>
       <p class="muted">Дополнительные разделы и инструменты мессенджера.</p>
       <div class="feature-grid">
