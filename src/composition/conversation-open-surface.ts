@@ -256,7 +256,6 @@ export function bindConversationOpenSurface({
       try { await win.rimTrackEvent?.('conversation_open', payload); } catch { /* ignore */ }
     },
     documentRef,
-    windowRef: win,
     logger
   });
   container?.value?.('conversationOpenService', conversationOpenService);
