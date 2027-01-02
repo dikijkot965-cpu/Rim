@@ -6,6 +6,7 @@ import { OwnPresenceController, type OwnPresenceOptions } from '../application/o
 import { bindAuthStateSubscription } from '../core/auth-state-subscription.ts';
 import { VoiceMessageController, type VoiceMessageControllerOptions, type VoiceMessageClient } from '../application/voice-message-controller.ts';
 import { PinnedMessagesController, type PinnedMessagesControllerOptions } from '../application/pinned-messages-controller.ts';
+import { bindOwnedGlobal } from '../core/global-lease.ts';
 
 export interface ChatRuntimeOutbox {
   toLocalMessages?(conversationId: string | number, userId: string | number | undefined): MessageRendererMessage[];
@@ -87,6 +88,10 @@ export function bindChatRuntimeSurface({
   windowRef = globalThis.window as ChatRuntimeWindow
 }: ChatRuntimeSurfaceDependencies): ChatRuntimeSurfaceControllers {
   const win = windowRef;
+  const globalCleanups: Array<() => void> = [];
+  const bindGlobal = (key: string, handler: unknown): void => {
+    globalCleanups.push(bindOwnedGlobal(win, key, handler));
+  };
 
   const readReceipts = new ReadReceiptController({
     client,
@@ -100,8 +105,7 @@ export function bindChatRuntimeSurface({
     logger
   });
   container?.value?.('readReceipts', readReceipts);
-  win.__RIM_READ_RECEIPTS_OWNED = true;
-  lifecycle?.add?.(() => { win.__RIM_READ_RECEIPTS_OWNED = false; });
+  bindGlobal('__RIM_READ_RECEIPTS_OWNED', true);
 
   const messageDecorations = new MessageDecorationsController({
     client,
@@ -110,8 +114,7 @@ export function bindChatRuntimeSurface({
     logger
   });
   container?.value?.('messageDecorations', messageDecorations);
-  win.__RIM_MESSAGE_DECORATIONS_OWNED = true;
-  lifecycle?.add?.(() => { win.__RIM_MESSAGE_DECORATIONS_OWNED = false; });
+  bindGlobal('__RIM_MESSAGE_DECORATIONS_OWNED', true);
 
   const messageListRenderer = new MessageListRenderer({
     getOutboxMessages: () => {
@@ -143,20 +146,11 @@ export function bindChatRuntimeSurface({
     container?.value?.('pinnedMessages', pinnedMessages);
     lifecycle?.add?.(() => pinnedMessages.dispose?.());
   }
-  const previousOpenPinnedMessages = win.openPinnedMessages;
   const openPinnedMessages = () => pinnedMessages.open();
   const refreshPinnedMessageBanner = () => pinnedMessages.renderCompactBanner();
-  win.openPinnedMessages = openPinnedMessages;
-  win.refreshPinnedMessageBanner = refreshPinnedMessageBanner;
-  lifecycle?.add?.(() => {
-    if (win.openPinnedMessages === openPinnedMessages) {
-      if (previousOpenPinnedMessages) win.openPinnedMessages = previousOpenPinnedMessages;
-      else delete win.openPinnedMessages;
-    }
-    if (win.refreshPinnedMessageBanner === refreshPinnedMessageBanner) delete win.refreshPinnedMessageBanner;
-  });
-  win.__rimMessageListRenderer = messageListRenderer;
-  lifecycle?.add?.(() => { try { delete win.__rimMessageListRenderer; } catch {} });
+  bindGlobal('openPinnedMessages', openPinnedMessages);
+  bindGlobal('refreshPinnedMessageBanner', refreshPinnedMessageBanner);
+  bindGlobal('__rimMessageListRenderer', messageListRenderer);
 
   const voiceMessages = new VoiceMessageController({
     client,
@@ -173,19 +167,13 @@ export function bindChatRuntimeSurface({
     logger
   });
   container?.value?.('voiceMessages', voiceMessages);
-  win.__RIM_VOICE_OWNED = true;
+  bindGlobal('__RIM_VOICE_OWNED', true);
   // ComposerChromeController owns the visible mic button's click listener.
   // Expose the action through the exact global entrypoint it invokes.
   const startVoiceMessage = () => voiceMessages.toggleRecording();
-  win.rimStartVoiceMessage = startVoiceMessage;
+  bindGlobal('rimStartVoiceMessage', startVoiceMessage);
   voiceMessages.ensureButton();
-  lifecycle?.add?.(() => {
-    win.__RIM_VOICE_OWNED = false;
-    if (win.rimStartVoiceMessage === startVoiceMessage) {
-      delete win.rimStartVoiceMessage;
-    }
-    voiceMessages.dispose();
-  });
+  lifecycle?.add?.(() => voiceMessages.dispose());
   let voiceRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   let voiceDisposed = false;
   const unsubscribeVoiceAuth = bindAuthStateSubscription(client, event => {
@@ -214,12 +202,9 @@ export function bindChatRuntimeSurface({
     logger
   });
   container?.value?.('typingPresence', typingPresence);
-  win.__RIM_TYPING_PRESENCE_OWNED = true;
+  bindGlobal('__RIM_TYPING_PRESENCE_OWNED', true);
   typingPresence.bindInput();
-  lifecycle?.add?.(() => {
-    win.__RIM_TYPING_PRESENCE_OWNED = false;
-    return typingPresence.dispose();
-  });
+  lifecycle?.add?.(() => typingPresence.dispose());
 
   const ownPresence = new OwnPresenceController({
     client,
@@ -227,18 +212,18 @@ export function bindChatRuntimeSurface({
     logger
   });
   container?.value?.('ownPresence', ownPresence);
-  win.__RIM_OWN_PRESENCE_OWNED = true;
+  bindGlobal('__RIM_OWN_PRESENCE_OWNED', true);
   ownPresence.start();
-  lifecycle?.add?.(() => {
-    win.__RIM_OWN_PRESENCE_OWNED = false;
-    ownPresence.dispose();
-  });
+  lifecycle?.add?.(() => ownPresence.dispose());
   const unsubscribeOwnPresenceAuth = bindAuthStateSubscription(client, event => {
     if (event === 'SIGNED_OUT') ownPresence.stop();
     if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') ownPresence.start();
   }, logger, 'own-presence');
   lifecycle?.add?.(() => unsubscribeOwnPresenceAuth?.());
 
+  lifecycle?.add?.(() => {
+    for (const cleanup of globalCleanups.reverse()) cleanup();
+  });
   logger?.info?.('composition.chatRuntimeSurface.bound', {});
   return {
     readReceipts,
