@@ -6,49 +6,36 @@ import { ReportService } from '../application/report-service.js';
 import { ForwardMessageService } from '../application/forward-message-service.js';
 import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 
-export interface SocialSurfaceUser {
-  readonly id: string | number;
-}
+import type {
+  ChatServiceClient,
+  ChatServiceLogger,
+  ChatServiceProfile,
+  ChatServiceUser
+} from '../domain/chat-service-contracts.ts';
+import type {
+  ReportClient,
+  ReportLogger,
+  ReportReason,
+  ReportType,
+  ReportUser,
+  ReportWindow
+} from '../application/report-service-contracts.ts';
+import type {
+  ForwardClient,
+  ForwardConversation,
+  ForwardE2EScopeRepository,
+  ForwardLogger,
+  ForwardMessage,
+  ForwardUser,
+  ForwardWindow
+} from '../application/forward-message-service.ts';
 
-export interface SocialSurfaceProfile {
-  readonly id?: string | number | null;
-  readonly display_name?: string | null;
-  readonly username?: string | null;
-  readonly avatar_url?: string | null;
-  readonly bio?: string | null;
-}
-
-export interface SocialSurfaceConversation {
-  readonly id: string | number;
-  readonly type?: string | null;
-  readonly title?: string | null;
-}
-
-export interface SocialSurfaceMessage {
-  readonly id: string | number;
-  readonly conversation_id?: string | number | null;
-  readonly sender_id?: string | number | null;
-  readonly body?: string | null;
-  readonly created_at?: string | null;
-}
-
-export interface SocialSurfaceRpcResult {
-  readonly data?: unknown;
-  readonly error?: unknown;
-}
-
-export interface SocialSurfaceClient {
-  rpc?: (
-    functionName: string,
-    args: Record<string, unknown>
-  ) => PromiseLike<SocialSurfaceRpcResult>;
-}
-
-export interface SocialSurfaceLogger {
-  info?(event: string, details?: Record<string, unknown>): unknown;
-  warn?(event: string, details?: Record<string, unknown>): unknown;
-  error?(event: string, error: unknown, details?: Record<string, unknown>): unknown;
-}
+export type SocialSurfaceUser = ChatServiceUser & ReportUser & ForwardUser;
+export type SocialSurfaceProfile = ChatServiceProfile;
+export type SocialSurfaceConversation = ForwardConversation;
+export type SocialSurfaceMessage = ForwardMessage;
+export type SocialSurfaceClient = ChatServiceClient & ReportClient & ForwardClient;
+export type SocialSurfaceLogger = ChatServiceLogger & ReportLogger & ForwardLogger;
 
 export interface SocialSurfaceContainer {
   value?(token: string, value: unknown): unknown;
@@ -58,37 +45,37 @@ export interface SocialSurfaceLifecycle {
   add?(dispose: () => void): unknown;
 }
 
-export interface SocialSurfaceWindow extends GlobalLeaseTarget {
+export interface SocialSurfaceWindow extends GlobalLeaseTarget, ForwardWindow, ReportWindow {
   showUserProfile?: (profile: SocialSurfaceProfile) => unknown;
   openUserProfile?: (userId: string | number) => unknown;
-  showModal?: (html: string) => unknown;
-  closeModal?: () => unknown;
   loadConversations?: () => unknown | PromiseLike<unknown>;
   openConversation?: (conversationId: string | number) => unknown | PromiseLike<unknown>;
   loadMessages?: () => unknown | PromiseLike<unknown>;
   rimGroupAddMember?: (groupId: string | number, username: string) => unknown;
-  rimForwardMessage?: (
-    messageId: string,
-    conversationId: string,
-    hideSender?: boolean,
-    caption?: string
-  ) => unknown;
   alert?: (message: string) => unknown;
 }
 
 export interface BindSocialSurfaceOptions {
-  readonly client?: SocialSurfaceClient | null;
-  readonly e2eScopeRepository?: unknown;
+  readonly client?: SocialSurfaceClient;
+  readonly e2eScopeRepository?: ForwardE2EScopeRepository | null;
   readonly getUser?: () => SocialSurfaceUser | null | undefined;
-  readonly getMessages?: () => readonly SocialSurfaceMessage[];
-  readonly getConversations?: () => readonly SocialSurfaceConversation[];
-  readonly getActiveConversation?: () => SocialSurfaceConversation | null | undefined;
-  readonly notify?: (message: string) => unknown;
+  readonly getMessages?: () => ForwardMessage[];
+  readonly getConversations?: () => ForwardConversation[];
+  readonly getActiveConversation?: () => ForwardConversation | null | undefined;
+  readonly notify?: (message: string) => void;
   readonly logger?: SocialSurfaceLogger | null;
   readonly container?: SocialSurfaceContainer | null;
   readonly lifecycle?: SocialSurfaceLifecycle | null;
   readonly documentRef?: Document;
   readonly windowRef?: SocialSurfaceWindow;
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return String(error ?? '');
 }
 
 const htmlEscapes: Readonly<Record<string, string>> = {
@@ -124,8 +111,8 @@ export function bindSocialSurface({
   };
 
   const directChat = new DirectChatService({
-    client,
-    getUser,
+    client: client as ChatServiceClient | undefined,
+    getUser: getUser as (() => ChatServiceUser | null | undefined) | undefined,
     notify,
     showProfile: (profile: SocialSurfaceProfile) => {
       if (typeof win.showUserProfile === 'function') return win.showUserProfile(profile);
@@ -176,7 +163,7 @@ export function bindSocialSurface({
 
   const findUserByName = async (username: string) => {
     const result = await directChat.findByUsername(username);
-    if (!result.ok) notify?.(result.error?.message || 'Пользователь не найден.');
+    if (!result.ok) notify?.(errorMessage(result.error) || 'Пользователь не найден.');
     return result;
   };
   bindGlobal('findUserByName', findUserByName);
@@ -195,14 +182,14 @@ export function bindSocialSurface({
 
   const startChatWith = async (userId: string | number) => {
     const result = await directChat.startWith(userId);
-    if (!result.ok) notify?.(result.error?.message || 'Не удалось начать чат.');
+    if (!result.ok) notify?.(errorMessage(result.error) || 'Не удалось начать чат.');
     return result;
   };
   bindGlobal('startChatWith', startChatWith);
 
   const startSecretChatWith = async (userId: string | number) => {
     const result = await directChat.startSecretWith(userId);
-    if (!result.ok) notify?.(result.error?.message || 'Не удалось создать секретный чат.');
+    if (!result.ok) notify?.(errorMessage(result.error) || 'Не удалось создать секретный чат.');
     else notify?.('Секретный чат создан. Сквозное шифрование включается автоматически; проверка личности собеседника доступна отдельно.');
     return result;
   };
@@ -238,7 +225,7 @@ export function bindSocialSurface({
     }
     try {
       const result = await directChat.findByUsername(username);
-      if (!result.ok) notify?.(result.error?.message || 'Пользователь не найден.');
+      if (!result.ok) notify?.(errorMessage(result.error) || 'Пользователь не найден.');
     } finally {
       if (button?.isConnected) {
         button.disabled = false;
@@ -274,29 +261,34 @@ export function bindSocialSurface({
   secretDirectPickerRoot?.addEventListener?.('keydown', handleSecretDirectPickerKeydown);
   bindGlobal('newSecretDirectChat', openSecretDirectPicker);
 
-  const reportService = new ReportService({ client, getUser, notify, logger });
+  const reportService = new ReportService({
+    client: client as ReportClient | undefined,
+    getUser: getUser as (() => ReportUser | null | undefined) | undefined,
+    notify,
+    logger
+  });
   container?.value?.('reports', reportService);
   bindGlobal('__RIM_REPORTS_OWNED', true);
 
   const openReportForm = (prefill: Record<string, unknown> = {}) => reportService.openForm(prefill);
   const submitReport = async () => {
     const result = await reportService.submitFromDom();
-    if (!result.ok) notify?.(result.error?.message || 'Не удалось отправить жалобу');
+    if (!result.ok) notify?.(errorMessage(result.error) || 'Не удалось отправить жалобу');
     return result;
   };
   const submitStructuredReport = async (
-    type: string,
+    type: ReportType,
     messageId?: string | number | null,
     conversationId?: string | number | null,
     channelId?: string | number | null,
     commentId?: string | number | null
   ) => {
     const details = (doc.getElementById('rimReportDetails') as HTMLTextAreaElement | null)?.value;
-    const reason = (doc.getElementById('rimReportReason') as HTMLSelectElement | null)?.value;
+    const reason = (doc.getElementById('rimReportReason') as HTMLSelectElement | null)?.value as ReportReason | undefined;
     const result = await reportService.submitStructured({
       type, messageId, conversationId, channelId, commentId, reason, details
     });
-    if (!result.ok) notify?.(result.error?.message || 'Не удалось отправить жалобу');
+    if (!result.ok) notify?.(errorMessage(result.error) || 'Не удалось отправить жалобу');
     return result;
   };
   bindGlobal('openReportForm', openReportForm);
@@ -304,9 +296,9 @@ export function bindSocialSurface({
   bindGlobal('rimSubmitReport', submitStructuredReport);
 
   const forwardMessages = new ForwardMessageService({
-    client,
+    client: client as ForwardClient | undefined,
     e2eScopeRepository,
-    getUser,
+    getUser: getUser as (() => ForwardUser | null | undefined) | undefined,
     getMessages,
     getConversations,
     getActiveConversation,
@@ -332,7 +324,7 @@ export function bindSocialSurface({
     const result = await forwardMessages.forward(id, targetId, hide, String(caption || ''));
     // ForwardMessageService returns a Result on failure and does not notify
     // there; this composition boundary emits the single user-facing error.
-    if (!result.ok) notify?.('Не удалось переслать: ' + (result.error?.message || result.error));
+    if (!result.ok) notify?.('Не удалось переслать: ' + (errorMessage(result.error) || result.error));
     return result;
   };
   const rimDoForward = (
