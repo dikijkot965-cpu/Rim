@@ -325,7 +325,7 @@ export function bindSocialSurface({
     // fallback for legacy callers that still invoke this route with two args.
     const hide = typeof hideSender === 'boolean'
       ? hideSender
-      : doc.getElementById('rimForwardHideSender')?.checked === true;
+      : (doc.getElementById('rimForwardHideSender') as HTMLInputElement | null)?.checked === true;
     const result = await forwardMessages.forward(id, targetId, hide, String(caption || ''));
     // ForwardMessageService returns a Result on failure and does not notify
     // there; this composition boundary emits the single user-facing error.
