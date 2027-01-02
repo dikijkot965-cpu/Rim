@@ -780,6 +780,10 @@ const messageCommandsSurface = bindMessageCommandsSurface({
   getTopicId: () => {
     try { return window.activeTopicId || null; } catch { return null; }
   },
+  renderMessages: () => window.renderMessages?.(),
+  loadMessages: timelineSurface.loadAndMarkActiveTimeline,
+  resizeComposer: input => window.resizeComposer?.(input),
+  cancelReply: () => replyTargets.cancel(),
   noteOutgoing: async () => {
     try { await conversationState.hydrateActivity?.(); }
     catch (error) {
