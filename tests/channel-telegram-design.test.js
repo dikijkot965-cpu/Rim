@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+const themeCss = await readFile(new URL('../assets/css/rim-channel-theme-overrides.css', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
@@ -59,7 +60,7 @@ test('channel feed uses the compact Telegram conversation hierarchy rather than 
   assert.ok(source.includes("else if (active === 'about') content ="));
   assert.ok(source.includes('data-active-tab="${active}"'));
   assert.ok(source.includes('${managerPanel}'));
-  assert.ok(source.includes("const sectionTabs = tabHtml"));
+  assert.ok(source.includes("const sectionTabs = active === 'posts' ? '' : tabHtml"));
   assert.ok(source.includes('return `${searchBar}${sectionTabs}'));
   assert.doesNotMatch(source.slice(source.indexOf('  #renderEnrichedFeed(state)'), source.indexOf('  #renderCommentRows')), /return `<section class="rim-cf-hero"/);
 });
@@ -81,9 +82,11 @@ test('channel post composer follows the message history and Telegram album layou
   const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   const postsLine = source.split('\n').find(line => line.includes("if (active === 'posts') content ="));
   assert.ok(postsLine);
-  assert.ok(postsLine.indexOf('rim-cf-post-list') < postsLine.indexOf('${composerHtml}'));
+  assert.ok(postsLine.includes('rim-cf-post-list'));
+  assert.ok(!postsLine.includes('${composerHtml}'));
+  assert.match(source, /<\/main>\s*\$\{composerHtml\}/);
   assert.ok(postsLine.indexOf('${pinnedHtml}') < postsLine.indexOf('rim-cf-post-list'));
-  assert.match(css, /#rimChannelFull \.rim-cf-composer\{\s*position:sticky/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
   assert.match(css, /data-media-count="3"\]\s*\{/);
   assert.match(css, /grid-row:span 2/);
 });
@@ -124,4 +127,24 @@ test('channel management settings inherit the active RIM palette across profile,
   ]) assert.ok(css.includes(selector), 'Missing theme-aware settings rule: ' + selector);
   assert.match(css, /background:var\(--panel\)!important/);
   assert.match(css, /background:var\(--bg\)!important/);
+});
+
+
+test('profile tabs are hidden on the timeline and accessible from the channel identity', async () => {
+  const source = await readFile(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(source, /data-rim-cf-action="profile"/);
+  assert.match(source, /const sectionTabs = active === 'posts' \? '' : tabHtml/);
+  assert.match(source, /case 'profile':[\s\S]*?activeTab = 'about'/);
+  assert.doesNotMatch(source, /data-tab="about" aria-label="Информация"/);
+});
+
+test('fullscreen editor, comments and settings layouts reserve the mobile safe area', () => {
+  for (const selector of [
+    '#rimChannelFull .rim-cf-compose-dialog:not([hidden])',
+    '#rimChannelFull .rim-cf-compose-window',
+    '#rimChannelFull .rim-cf-comments-dialog:not([hidden])',
+    '#rimChannelFull .rim-cf-comments-window'
+  ]) assert.ok(themeCss.includes(selector), 'Missing full-screen channel surface: ' + selector);
+  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
+  assert.match(themeCss, /padding:10px 14px max\(10px,env\(safe-area-inset-bottom\)\)/);
 });

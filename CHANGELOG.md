@@ -1,22 +1,38 @@
-## Conversation open surface TypeScript migration — 2027-01-01
+## Composition TypeScript and lifecycle follow-up — 2027-01-02
 
-- Added a strict TypeScript source for conversation navigation and open orchestration, with explicit ports for conversation state, repository access, lifecycle, container, callbacks, and browser globals.
-- Kept the existing JavaScript module as the runtime output and registered the pair in the TypeScript parity manifest.
-- Preserved the current navigation token, sign-out cleanup, draft restore, secret-chat state, read/typing binding, direct-peer header and back-to-list behavior.
-- Corrected limit-order batch validation ordering so mixed-market/quote-currency batches report their invariant violation before the matching-time check; kept the generated JavaScript runtime aligned with the TypeScript source.
-- Kept the architecture module map limited to runtime JavaScript entrypoints and reconciled the migration inventory counts.
-- Replaced the remaining `any` ports in the conversation-open, chat-runtime and conversation-session composition roots with explicit repository, client, event, lifecycle, window, message and conversation contracts; added negative compile-time contract tests.
-- Moved chat-runtime and conversation-session browser globals (including `getProfiles`, shell application, pinned-message routes, voice action and ownership markers) to nested `bindOwnedGlobal` leases. Teardown now restores prior handlers, skips disposed owners and preserves foreign replacements instead of deleting or resetting newer bindings.
-- Corrected `bindOwnedGlobal` to determine the active lease by lease identity before comparing the installed value. Nested owners that both publish the same primitive marker (for example `true`) now preserve the live child during parent teardown; added a focused regression.
-- Removed the unsupported `windowRef` argument from `ConversationOpenService` composition; the service never consumed that option. Kept the runtime adapter and its generated JavaScript aligned.
-- Hardened Favorites Workspace rendering by escaping database-backed item IDs in delete attributes and guarding optional logger methods so a missing logger cannot mask save/delete failures; added focused regression tests.
-- Made Favorites Workspace save/delete paths catch rejected database operations, use the injected Lite Writer route, and dispose the full-screen overlay with its owning feature surface.
-- Replaced the feature surface's one-level route snapshots with nested `bindOwnedGlobal` leases, including the ownership marker; out-of-order parent teardown no longer restores a disposed route over a live child surface.
-- Added asynchronous feature teardown that closes Favorites, flushes and disposes Lite Writer, stops music/player resources, removes the owned music root, and then releases route leases.
-- Made Lite Writer disposal idempotent, invalidated in-flight document loads, flushed pending saves, and cleared autosave timers before removing its editor root; added lifecycle and nested-owner regression tests.
-- Moved social profile/chat/report/forward globals to nested ownership-aware leases; teardown restores previous handlers and ownership markers, preserves later replacements, and detaches both report and forward modal listeners.
-- Migrated the social composition root to an authoritative TypeScript source with explicit service, identity, profile, message, conversation, browser-global, logger and lifecycle contracts; registered its generated JavaScript runtime pair and compile-time contract tests.
-- Migrated the Favorites Workspace implementation to TypeScript with typed Supabase query, favorite-row, identity, UI-tab, dialog and logger contracts; preserved the existing JavaScript import path and added compile-time contract tests.
+- Added authoritative TypeScript composition/runtime pairs for conversation opening, social actions and Favorites Workspace, bringing TypeScript-owned runtime modules to 179 of 203 (88.2%).
+- Replaced broad composition `any` ports with service-owned user, conversation, message, repository, client, lifecycle, logger and browser-global contracts; added compile-time contract tests.
+- Moved social and feature browser routes to ownership-aware leases, preserved previous handlers and later owners, disposed modal/player/editor resources, and corrected Favorites save/delete failure handling.
+- Preserved forwarding hide-sender/caption options and prevented Favorites activity indicators from updating when message persistence fails.
+- No database schema, RLS policy, production deployment or production data was changed by these application-layer migrations.
+
+## Production SECURITY DEFINER migration — 2027-01-02
+
+- Applied migration 20270102062304 to the active Supabase project after PostgreSQL 17 integration passed.
+- Verified all six replaced RPCs retained SECURITY DEFINER, postgres ownership, authenticated/service_role grants and their original search_path values.
+- Confirmed zero pending E2E conversations/groups after application; the 24 stale bot updates remain untouched pending runtime deployment.
+
+## Dependency security — 2027-01-02
+
+- Upgraded the locked Supabase JavaScript client from 2.49.8 to 2.50.0, which brings Auth SDK 2.70.0 (patched) and Realtime 2.11.10.
+- Added a project-check invariant preventing the vulnerable Auth SDK floor from returning.
+- A full npm audit of the resolved lockfile reported zero vulnerabilities.
+
+## SECURITY DEFINER RPC input hardening — 2027-01-02
+
+- Promoted fail-closed NULL validation for friend requests, channel moderation/roles and bot runtime requests into a versioned migration.
+- Added E2E pending/required channel-invite rejection without changing existing membership, ban, expiry or use-limit semantics.
+- Preserved current channel role values, function search paths and ACLs; added a PostgreSQL 17 integration fixture covering NULL rejection, valid paths and grants.
+
+## Audit hardening — 2027-01-02
+
+- Aligned the tombstone/media-namespace migration filename with the version already recorded by the active Supabase project (`20270102051959`); the PostgreSQL 17 migration check follows the canonical filename.
+
+## Conservative offline shell — 2027-01-02
+
+- Extended the existing push service worker with network-first navigation and a cached application-shell fallback.
+- Added runtime caching only for same-origin static app assets and the web manifest. Auth, REST, Storage, Realtime, cross-origin requests and non-GET requests remain outside the cache.
+- Added regression coverage for offline navigation fallback and the static-cache boundary. This enables reopening the shell after a prior online visit; it does not claim offline message synchronization or uploads.
 
 ## Settings global lifecycle — 2027-01-01
 

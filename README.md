@@ -1,6 +1,6 @@
 # Русский Императорский Мессенджер (RIM)
 
-**Версия клиентского приложения: `4.1.8-iteration.264`.** Production migration ledger: 227/227 применённых версий представлены локальными SQL-источниками с точным совпадением версий; в `supabase/migrations/` находится 229 SQL-файлов, из которых 2 ожидают отдельного применения. Последняя применённая версия — `20261230123407` (`rim_revoke_public_chat_trigger_function_execute`). Pending-миграции: `20261220003600` (двунаправленная доставка Telegram-каналов) и `20261227183000` (channel daily analytics). `supabase db push` остаётся заблокирован до отдельной проверки каждой миграции. RIM Market schema is live in Supabase; frontend publication is blocked until the Cloudflare GitHub App repository grant is reauthorized (Workers & Pages → rim → Settings → Builds). The deployed Worker remains stale until a successful production build.
+**Версия клиентского приложения: `4.1.8-iteration.264`.** Production migration ledger: 230/230 применённых версий имеют точные локальные SQL-источники; в `supabase/migrations/` находится 234 SQL-файла, из которых 4 ожидают отдельного применения. Последняя применённая версия — `20270102062304` (`rim_security_definer_null_input_and_e2e_invite_guards`). Pending-миграции: `20261220003600` (двунаправленная доставка Telegram-каналов), `20261227183000` (channel daily analytics), `20270101110000` (server-authoritative presence), `20270101130000` (group member block consent). `supabase db push` остаётся заблокирован: каждую pending-миграцию необходимо отдельно воспроизвести и проверить на совместимость с production schema. Текущий статус сборки и публикации не считается успешным без подтверждённого зелёного workflow.
 
 RIM — существующий мессенджер на Supabase, Cloudflare Pages/Workers и модульной JavaScript-архитектуре. Этот репозиторий продолжает исходный продукт, а не заменяет его новым приложением.
 
@@ -12,7 +12,7 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 - Секретные и E2E-переписки исключены. При отзыве согласия сервер повторно проверяет разрешения и очищает общий кэш контекста.
 - Реальное двухаккаунтное подтверждение выдачи/отзыва согласия остаётся обязательным acceptance-тестом. До него нельзя объявлять общий сценарий полностью принятым.
 
-## Актуальный инженерный статус — Iteration 251 (18.12.2026)
+## Исторический инженерный снимок — Iteration 251 (18.12.2026)
 
 - Production migration ledger: 212/212 применённых версий и локальных SQL-источников; последняя версия `20261218194317`.
 - Последний полный CI: run 3462 на application commit `36cc08514868a9b63e48ed4376c6ac30e2d6187b` прошёл полностью: 1 865/1 865 unit/regression, 6/6 Signal Relay, browser smoke 3/3, архитектурные и синтаксические проверки, сборка/упаковка Cloudflare, Docker build и smoke-тест изолированного Bot Runtime.

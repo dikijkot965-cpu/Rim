@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql'), 'utf8');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20270102051959_rim_chat_tombstone_constraint_and_media_namespace.sql'), 'utf8');
 
 test('message tombstones satisfy the legacy non-empty constraint without weakening live-message validation', () => {
   assert.match(migration, /DROP CONSTRAINT IF EXISTS message_not_empty/i);

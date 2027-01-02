@@ -66,6 +66,26 @@ if (!fs.existsSync(lockPath)) {
       if (lock.version !== packageJson.version || lockedRoot.version !== packageJson.version) {
         report('package-lock.json version does not match package.json');
       }
+      const parseVersion = value => String(value || '').split('.').slice(0, 3).map(part => Number.parseInt(part, 10));
+      const atLeast = (value, minimum) => {
+        const actual = parseVersion(value);
+        const required = parseVersion(minimum);
+        if (actual.length !== 3 || actual.some(part => !Number.isFinite(part))) return false;
+        for (let index = 0; index < 3; index += 1) {
+          if (actual[index] > required[index]) return true;
+          if (actual[index] < required[index]) return false;
+        }
+        return true;
+      };
+      const lockedSupabase = lock.packages?.['node_modules/@supabase/supabase-js']?.version;
+      const lockedAuth = lock.packages?.['node_modules/@supabase/auth-js']?.version;
+      if (!atLeast(lockedSupabase, '2.50.0')) {
+        report(`@supabase/supabase-js must be at least 2.50.0; found ${lockedSupabase || '(missing)'}`);
+      }
+      if (!atLeast(lockedAuth, '2.70.0')) {
+        report(`@supabase/auth-js must be at least 2.70.0 to include the patched Auth SDK; found ${lockedAuth || '(missing)'}`);
+      }
+
       for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
         const declared = packageJson[section] || {};
         const locked = lockedRoot[section] || {};
