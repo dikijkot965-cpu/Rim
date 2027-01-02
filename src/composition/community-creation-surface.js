@@ -28,6 +28,28 @@ function bindCommunityCreationSurface({
       safeLog("warn", "community.create.notify_failed", { message: error instanceof Error ? error.message : String(error) });
     }
   };
+  const runExternalAction = (action, actionName, unavailableMessage) => {
+    try {
+      win.closeModal?.();
+    } catch (error) {
+      safeLog("warn", "community.create.modal_close_failed", {
+        action: actionName,
+        message: error instanceof Error ? error.message : String(error)
+      });
+    }
+    if (!action) {
+      safeNotify(unavailableMessage);
+      return;
+    }
+    void Promise.resolve().then(action).catch((error) => {
+      safeLog("warn", "community.create.external_action_failed", {
+        action: actionName,
+        message: error instanceof Error ? error.message : String(error)
+      });
+      safeNotify(unavailableMessage);
+    });
+  };
+
   const service = new CommunityCreationService({ groupCommands, channelCommands });
   let submitting = false;
   container?.value?.("communityCreation", service);
@@ -159,8 +181,11 @@ function bindCommunityCreationSurface({
     const secretDirect = target?.closest?.("[data-rim-community-secret-direct]");
     if (secretDirect && modalRoot?.contains?.(secretDirect)) {
       event.preventDefault();
-      win.closeModal?.();
-      void win.newSecretDirectChat?.();
+      runExternalAction(
+        typeof win.newSecretDirectChat === "function" ? () => win.newSecretDirectChat?.() : void 0,
+        "new_secret_direct_chat",
+        "\\u0421\\u043e\\u0437\\u0434\\u0430\\u043d\\u0438\\u0435 \\u0441\\u0435\\u043a\\u0440\\u0435\\u0442\\u043d\\u043e\\u0433\\u043e \\u0447\\u0430\\u0442\\u0430 \\u0432\\u0440\\u0435\\u043c\\u0435\\u043d\\u043d\\u043e \\u043d\\u0435\\u0434\\u043e\\u0441\\u0442\\u0443\\u043f\\u043d\\u043e."
+      );
       return;
     }
     const cancel = target?.closest?.("[data-rim-community-cancel]");
