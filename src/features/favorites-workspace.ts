@@ -141,7 +141,7 @@ export class FavoritesWorkspace {
     }
   }
 
-  private isCurrentUser(userId: string): boolean {
+  #isCurrentUser(userId: string): boolean {
     try {
       return Boolean(userId) && String(this.getUser?.()?.id ?? '') === String(userId);
     } catch {
@@ -149,18 +149,18 @@ export class FavoritesWorkspace {
     }
   }
 
-  private logError(event: string, error: unknown): void {
+  #logError(event: string, error: unknown): void {
     try { this.logger?.error?.(event, error); } catch { /* logging must not mask the operation failure */ }
   }
 
-  private alert(message: string): void {
+  #alert(message: string): void {
     try {
       if (typeof this.window?.alert === 'function') this.window.alert(message);
       else globalThis.alert?.(message);
     } catch { /* the host may disable modal dialogs */ }
   }
 
-  private confirm(message: string): boolean {
+  #confirm(message: string): boolean {
     try {
       if (typeof this.window?.confirm === 'function') return this.window.confirm(message) === true;
       return globalThis.confirm?.(message) === true;
@@ -174,17 +174,17 @@ export class FavoritesWorkspace {
     userId: string,
     { tab, eventName, confirmMessage = null, alertOnError = false }: FavoritesDeleteOptions
   ): Promise<boolean> {
-    if (!this.isCurrentUser(userId)) return false;
-    if (confirmMessage && !this.confirm(confirmMessage)) return false;
+    if (!this.#isCurrentUser(userId)) return false;
+    if (confirmMessage && !this.#confirm(confirmMessage)) return false;
     try {
       const { error } = await this.db!.from('rim_favorite_items')
         .delete().eq('id', button?.dataset?.delete).eq('user_id', userId);
       if (error) throw error;
-      if (this.tab === tab && this.isCurrentUser(userId)) await this.openTab(tab);
+      if (this.tab === tab && this.#isCurrentUser(userId)) await this.openTab(tab);
       return true;
     } catch (error) {
-      this.logError(eventName, error);
-      if (alertOnError) this.alert('Не удалось удалить материал.');
+      this.#logError(eventName, error);
+      if (alertOnError) this.#alert('Не удалось удалить материал.');
       return false;
     }
   }
@@ -209,11 +209,11 @@ export class FavoritesWorkspace {
           else if (typeof this.window?.rimOpenWriter === 'function') await this.window.rimOpenWriter();
           else {
             this.logger?.warn?.('writer.not.available');
-            this.alert('Lite Writer временно недоступен.');
+            this.#alert('Lite Writer временно недоступен.');
           }
         } catch (error) {
-          this.logError('favorites.writer.open.failed', error);
-          this.alert('Не удалось открыть Lite Writer.');
+          this.#logError('favorites.writer.open.failed', error);
+          this.#alert('Не удалось открыть Lite Writer.');
         }
       });
       return;
@@ -232,15 +232,15 @@ export class FavoritesWorkspace {
       response = await this.db!.from('rim_favorite_items').select('id,item_type,title,body,metadata,created_at')
         .eq('user_id', userId).in('item_type', types).order('created_at', { ascending: false }).limit(200);
     } catch (error) {
-      if (sequence !== this.loadSequence || this.tab !== activeTab || !this.root || !this.isCurrentUser(userId)) return;
-      this.logError('favorites.load.exception', error);
+      if (sequence !== this.loadSequence || this.tab !== activeTab || !this.root || !this.#isCurrentUser(userId)) return;
+      this.#logError('favorites.load.exception', error);
       out.textContent = 'Не удалось загрузить материалы. Повторите попытку.';
       return;
     }
-    if (sequence !== this.loadSequence || this.tab !== activeTab || !this.root || !this.isCurrentUser(userId)) return;
+    if (sequence !== this.loadSequence || this.tab !== activeTab || !this.root || !this.#isCurrentUser(userId)) return;
     const { data, error } = response || {};
     if (error) {
-      this.logError('favorites.load.failed', error);
+      this.#logError('favorites.load.failed', error);
       out.textContent = 'Не удалось загрузить материалы. Повторите попытку.';
       return;
     }
@@ -254,7 +254,7 @@ export class FavoritesWorkspace {
     const form = out.querySelector('form') as HTMLFormElement;
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (!this.isCurrentUser(userId)) return;
+      if (!this.#isCurrentUser(userId)) return;
       const activeForm = event.currentTarget as HTMLFormElement;
       const data = new FormData(activeForm);
       const body = String(data.get('body') || '').trim();
@@ -273,16 +273,16 @@ export class FavoritesWorkspace {
           metadata: {}
         });
         if (error) throw error;
-        if (this.tab === 'notes' && this.isCurrentUser(userId)) await this.openTab('notes');
+        if (this.tab === 'notes' && this.#isCurrentUser(userId)) await this.openTab('notes');
       } catch (error) {
-        this.logError('favorites.save.failed', error);
-        this.alert('Не удалось сохранить заметку.');
+        this.#logError('favorites.save.failed', error);
+        this.#alert('Не удалось сохранить заметку.');
       } finally {
         if (submit?.isConnected) submit.disabled = false;
       }
     });
     out.querySelectorAll<HTMLButtonElement>('[data-delete]').forEach(button => {
-      button.addEventListener('click', () => this.deleteItem(button, userId, {
+      button.addEventListener('click', () => this.#deleteItem(button, userId, {
         tab: 'notes',
         eventName: 'favorites.delete.failed',
         confirmMessage: 'Удалить заметку?',
@@ -294,7 +294,7 @@ export class FavoritesWorkspace {
   renderMessages(out: HTMLElement, rows: FavoritesRow[], userId = String(this.getUser?.()?.id ?? '')): void {
     out.innerHTML = `<div class="rim-favorite-items">${rows.map(item => `<article class="rim-favorite-item"><header><b>${this.escape(item.title || 'Сохранённое сообщение')}</b><time>${new Date(item.created_at).toLocaleString('ru-RU')}</time></header><div>${this.escape(item.body || '')}</div><button class="action-btn danger-btn" data-delete="${this.escape(item.id)}">Убрать из избранного</button></article>`).join('') || '<div class="empty-state">Здесь появятся сообщения, которые вы сохраните из переписок.</div>'}</div>`;
     out.querySelectorAll<HTMLButtonElement>('[data-delete]').forEach(button => {
-      button.addEventListener('click', () => this.deleteItem(button, userId, {
+      button.addEventListener('click', () => this.#deleteItem(button, userId, {
         tab: 'messages',
         eventName: 'favorites.message.delete.failed'
       }));
@@ -318,11 +318,11 @@ export class FavoritesWorkspace {
         }
       });
       if (error) throw error;
-      this.alert('Сообщение сохранено в Избранное.');
+      this.#alert('Сообщение сохранено в Избранное.');
       return true;
     } catch (error) {
-      this.logError('favorites.message.save.failed', error);
-      this.alert('Не удалось сохранить сообщение.');
+      this.#logError('favorites.message.save.failed', error);
+      this.#alert('Не удалось сохранить сообщение.');
       return false;
     }
   }
