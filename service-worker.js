@@ -88,10 +88,13 @@ self.addEventListener('fetch', event => {
   if (!isStaticAppAsset(url)) return;
   event.respondWith((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    const response = await fetch(request);
-    return cacheSuccessfulResponse(cache, request, response);
+    try {
+      const response = await fetch(request);
+      return await cacheSuccessfulResponse(cache, request, response);
+    } catch {
+      const cached = await cache.match(request);
+      return cached || Response.error();
+    }
   })());
 });
 
