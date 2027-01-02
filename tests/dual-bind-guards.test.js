@@ -38,8 +38,12 @@ test('legacy dual-binds respect modular ownership flags for chat info and shell 
 
 test('composition roots expose chat audience and settings entrypoints', () => {
   const audience = readFileSync(join(root, 'src/composition/chat-audience.js'), 'utf8');
-  assert.match(audience, /win\.openChatInfo = async/);
-  assert.match(audience, /win\.openPinnedMessages = async/);
+  assert.match(audience, /bindGlobal\((['"])openChatInfo\1/);
+  assert.match(audience, /bindGlobal\((['"])openPinnedMessages\1/);
+  assert.match(audience, /bindGlobal\((['"])pinMessage\1/);
+  assert.match(audience, /bindGlobal\((['"])unpinMessage\1/);
+  assert.match(audience, /bindOwnedGlobal/);
+  assert.doesNotMatch(audience, /win\.openChatInfo\s*=/);
 
   const settings = readFileSync(join(root, 'src/composition/settings-surface.js'), 'utf8');
   assert.match(settings, /bindGlobal\(['"]changeTheme['"], value => appearancePreferences\.changeTheme\(value\)\)/);
