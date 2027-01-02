@@ -21,6 +21,8 @@ test('dispose flushes the active document before removing the editor root', asyn
   assert.equal(workspace.root, null);
   assert.equal(workspace.generation, 8);
   assert.equal(workspace.timer, null);
+  workspace.schedule();
+  assert.equal(workspace.timer, null, 'disposed workspaces must not schedule new autosaves');
 });
 
 test('dispose clears an orphaned autosave timer and waits for queued saves', async () => {
