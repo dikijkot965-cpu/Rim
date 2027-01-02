@@ -14,8 +14,8 @@ test('app owns report and forward routes', () => {
   assert.match(social, /bindGlobal\(['\"]__RIM_FORWARD_OWNED['\"], true/);
   assert.match(social, /rimForwardChoose/);
   assert.match(social, /rimForwardMessage/);
-  assert.match(social, /const rimForwardMessage = async \(id, targetId, hideSender, caption = ''\)/);
-  assert.match(social, /forwardMessages\.forward\(id, targetId, hide, String\(caption \|\| ''\)\)/);
-  assert.match(social, /forwardMessages\.forward\(id, conversationId, hideSender, String\(caption \|\| ''\)\)/);
+  assert.match(social, /const rimForwardMessage = async \(id, targetId, hideSender, caption = (['"])\1\)/);
+  assert.match(social, /forwardMessages\.forward\(id, targetId, hide, String\(caption \|\| (['"])\1\)\)/);
+  assert.match(social, /forwardMessages\.forward\(id, conversationId, hideSender, String\(caption \|\| (['"])\1\)\)/);
   assert.match(app, /4\.1\.8-iteration\.163/);
 });
