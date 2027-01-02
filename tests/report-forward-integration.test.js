@@ -10,8 +10,8 @@ test('app owns report and forward routes', () => {
   assert.match(app, /bindSocialSurface/);
   // class lives in composition modules: // moved to composition: assert.match(app, /ReportService/);
   // class lives in composition modules: // moved to composition: assert.match(app, /ForwardMessageService/);
-  assert.match(social, /__RIM_REPORTS_OWNED\s*=\s*true/);
-  assert.match(social, /__RIM_FORWARD_OWNED\s*=\s*true/);
+  assert.match(social, /bindGlobal\(['\"]__RIM_REPORTS_OWNED['\"], true/);
+  assert.match(social, /bindGlobal\(['\"]__RIM_FORWARD_OWNED['\"], true/);
   assert.match(social, /rimForwardChoose/);
   assert.match(social, /rimForwardMessage/);
   assert.match(app, /4\.1\.8-iteration\.163/);
