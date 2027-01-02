@@ -16,5 +16,5 @@ test('a stale timeline generation cannot leave the conversation loading placehol
   assert.match(surface, /const isCurrent = \(\) => sequence === activeTimelineLoadSequence/);
   assert.match(surface, /if \(currentNode\?\.querySelector\?\.\((['"])\.rim-msg-loading\1\)\) \{\s*await timeline\.render\(\);/);
   assert.match(surface, /История обновляется/);
-  assert.match(surface, /if \(rows === undefined && isCurrent\(\)\) \{[\s\S]*?rows = await timeline\.loadLatest\(\);/);
+  assert.match(surface, /if \(rows === (?:undefined|void 0) && isCurrent\(\)\) \{[\s\S]*?rows = await timeline\.loadLatest\(\);/);
 });
