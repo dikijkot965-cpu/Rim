@@ -15,7 +15,7 @@ test('build emits the pinned Supabase client as a browser asset', () => {
   const pkg = JSON.parse(read('../package.json'));
   const build = read('../scripts/build-cloudflare.mjs');
   const entry = read('../scripts/supabase-browser-entry.js');
-  assert.equal(pkg.dependencies['@supabase/supabase-js'], '2.49.8');
+  assert.equal(pkg.dependencies['@supabase/supabase-js'], '2.50.0');
   assert.match(entry, /import \{ createClient \} from '@supabase\/supabase-js'/);
   assert.match(build, /supabase-client\.bundle\.js/);
 });

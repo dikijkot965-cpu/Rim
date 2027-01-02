@@ -1,3 +1,25 @@
+## Dependency security — 2027-01-02
+
+- Upgraded the locked Supabase JavaScript client from 2.49.8 to 2.50.0, which brings Auth SDK 2.70.0 (patched) and Realtime 2.11.10.
+- Added a project-check invariant preventing the vulnerable Auth SDK floor from returning.
+- A full npm audit of the resolved lockfile reported zero vulnerabilities.
+
+## SECURITY DEFINER RPC input hardening — 2027-01-02
+
+- Promoted fail-closed NULL validation for friend requests, channel moderation/roles and bot runtime requests into a versioned migration.
+- Added E2E pending/required channel-invite rejection without changing existing membership, ban, expiry or use-limit semantics.
+- Preserved current channel role values, function search paths and ACLs; added a PostgreSQL 17 integration fixture covering NULL rejection, valid paths and grants.
+
+## Audit hardening — 2027-01-02
+
+- Aligned the tombstone/media-namespace migration filename with the version already recorded by the active Supabase project (`20270102051959`); the PostgreSQL 17 migration check follows the canonical filename.
+
+## Conservative offline shell — 2027-01-02
+
+- Extended the existing push service worker with network-first navigation and a cached application-shell fallback.
+- Added runtime caching only for same-origin static app assets and the web manifest. Auth, REST, Storage, Realtime, cross-origin requests and non-GET requests remain outside the cache.
+- Added regression coverage for offline navigation fallback and the static-cache boundary. This enables reopening the shell after a prior online visit; it does not claim offline message synchronization or uploads.
+
 ## Settings global lifecycle — 2027-01-01
 
 - Moved appearance, E2E device-link, recovery, seed-only, MCP, Telegram, block-list, profile and privacy entrypoints to ownership-aware global leases.

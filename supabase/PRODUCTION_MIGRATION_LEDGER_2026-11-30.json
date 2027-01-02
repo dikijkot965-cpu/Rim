@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-30T12:34:59.709Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 228,
-  "repository_migration_file_count": 233,
-  "exact_version_matches": 228,
+  "production_applied_migration_count": 229,
+  "repository_migration_file_count": 234,
+  "exact_version_matches": 229,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1377,6 +1377,12 @@
       "name": "rim_admin_notification_policy_consolidation",
       "source_path": "supabase/migrations/20261230125741_rim_admin_notification_policy_consolidation.sql",
       "source_status": "present"
+    },
+    {
+      "version": "20270102051959",
+      "name": "rim_chat_tombstone_constraint_and_media_namespace",
+      "source_path": "supabase/migrations/20270102051959_rim_chat_tombstone_constraint_and_media_namespace.sql",
+      "source_status": "present"
     }
   ],
   "archived_source_snapshots": [
@@ -1398,16 +1404,16 @@
   "unregistered_local_versions": [
     "20261220003600",
     "20261227183000",
-    "20270101090000",
     "20270101110000",
-    "20270101130000"
+    "20270101130000",
+    "20270102060000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
     "20261227183000",
-    "20270101090000",
     "20270101110000",
-    "20270101130000"
+    "20270101130000",
+    "20270102060000"
   ],
   "pending_local_migration_count": 5,
   "pending_local_migrations": [
@@ -1426,13 +1432,6 @@
       "reason": "Protected channel view and daily aggregate tables plus event triggers are staged locally but not applied to production; isolated SQL replay, RLS verification and live event checks are required before deployment."
     },
     {
-      "version": "20270101090000",
-      "name": "rim_chat_tombstone_constraint_and_media_namespace",
-      "source_path": "supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql",
-      "source_status": "pending",
-      "reason": "Forward hardening for message tombstones and sender/conversation-scoped chat media reads. Requires isolated PostgreSQL 17 replay, schema-equivalence review, and two-account positive/negative Storage-policy checks before production deployment."
-    },
-    {
       "version": "20270101110000",
       "name": "rim_server_authoritative_presence",
       "source_path": "supabase/migrations/20270101110000_rim_server_authoritative_presence.sql",
@@ -1445,6 +1444,13 @@
       "source_path": "supabase/migrations/20270101130000_rim_group_member_block_consent.sql",
       "source_status": "pending",
       "reason": "Database-level block-list consent guard for group membership additions. Requires isolated PostgreSQL 17 replay and review of trigger interaction with existing group/E2E membership paths before production deployment."
+    },
+    {
+      "version": "20270102060000",
+      "name": "rim_security_definer_null_input_and_e2e_invite_guards",
+      "source_path": "supabase/migrations/20270102060000_rim_security_definer_null_input_and_e2e_invite_guards.sql",
+      "source_status": "pending",
+      "reason": "Fail-closed NULL validation for SECURITY DEFINER RPC inputs and an E2E channel-invite transition guard. Requires the dedicated PostgreSQL 17 adversarial integration job and production function owner/ACL/search_path comparison before applying to production."
     }
   ]
 }
