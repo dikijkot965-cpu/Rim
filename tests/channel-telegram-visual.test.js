@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../assets/css/rim-channel-tweb-exact.css', import.meta.url), 'utf8');
+const themeCss = fs.readFileSync(new URL('../assets/css/rim-channel-theme-overrides.css', import.meta.url), 'utf8');
 
 test('Telegram Web K channel visual layer is loaded after legacy and seasonal styles', () => {
   const legacy = html.indexOf('rim-channel-telegram.css');
@@ -163,8 +164,8 @@ test('channel composer is a bottom dock outside the scrolling post list and has 
   assert.match(controller, /case 'expand-composer'/);
   assert.match(controller, /case 'publish-fullscreen'/);
   assert.match(controller, /#closeComposerDialog/);
-  assert.match(css, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
-  assert.match(css, /#rimChannelFull \.rim-cf-compose-dialog:not\(\[hidden\]\)/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-compose-dialog:not\(\[hidden\]\)/);
   assert.match(css, /safe-area-inset-bottom/);
 });
 
@@ -178,15 +179,15 @@ test('channel section navigation is only visible after opening the channel profi
 });
 
 test('channel comments and full-screen editor use full-viewport surfaces', () => {
-  assert.match(css, /\.rim-cf-comments-dialog:not\(\[hidden\]\)\s*\{[\s\S]*?inset:0!important/);
-  assert.match(css, /\.rim-cf-comments-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
-  assert.match(css, /\.rim-cf-compose-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
+  assert.match(themeCss, /\.rim-cf-comments-dialog:not\(\[hidden\]\)\s*\{[\s\S]*?inset:0!important/);
+  assert.match(themeCss, /\.rim-cf-comments-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
+  assert.match(themeCss, /\.rim-cf-compose-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
 });
 
 test('settings, forwarding and channel reactions use active theme tokens', () => {
-  assert.match(css, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
-  assert.match(css, /#modalRoot \.modal:has\(\.rim-cf-forward-list\)/);
-  assert.match(css, /\.rim-cf-reaction\.active/);
+  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
+  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-cf-forward-list\)/);
+  assert.match(themeCss, /\.rim-cf-reaction\.active/);
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /state\.reactions = next/);
   assert.match(controller, /case 'telegram-bridge-settings'/);
