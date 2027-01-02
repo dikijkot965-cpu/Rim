@@ -385,7 +385,6 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #modalRoot .modal:has(.rim-channel-settings) .rim-channel-settings {
   scroll-padding-top:12px!important;
   scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))!important;
-  padding-bottom:calc(86px + env(safe-area-inset-bottom))!important;
 }
 #modalRoot .modal:has(.rim-cf-forward-list) .action-btn {
   color:var(--text)!important;background:var(--panel2)!important;border:1px solid var(--border)!important;
