@@ -250,6 +250,8 @@
       "tests/financial-recipient-resolver.test.js",
       "tests/group-directory.test.js",
       "tests/global-lease.test.js",
+      "tests/features-surface.test.js",
+      "tests/lite-writer-lifecycle.test.js",
       "tests/conversation-open-surface.test.js",
       "tests/conversation-shell-integration.test.js",
       "tests/legacy-integration-contract.test.js",
