@@ -1075,3 +1075,41 @@ test('scheduled publish audit stays bound to its original channel after navigati
   assert.equal(refreshCalls, 0, 'a stale channel view must not be refreshed');
   controller.dispose();
 });
+
+
+test('channel reactions update the visible post immediately after the database write', async () => {
+  const user = { id: 'user-1' };
+  let saved = null;
+  const scroll = { innerHTML: '' };
+  const state = {
+    channel: { id: 'channel-1', title: 'Канал', is_public: true },
+    posts: [{ id: 'post-1', author_id: 'user-2', body: 'Публикация', created_at: '2027-01-02T09:00:00Z' }],
+    polls: [], votes: [], profileById: {}, reactions: [],
+    userId: user.id, joined: true, manager: false, isOwner: false, canPost: false,
+    activeTab: 'posts', hasMorePosts: false, pinnedPosts: [], memberCount: 2, managerCount: 0,
+    profileDetails: {}, assets: { media: [], links: [] }
+  };
+  const controller = new ChannelFeedController({
+    getUser: () => user,
+    repository: {
+      client: {
+        from(table) {
+          assert.equal(table, 'channel_reactions');
+          return { upsert: async row => { saved = row; return { error: null }; } };
+        }
+      }
+    },
+    documentRef: createDocument(),
+    windowRef: {},
+    notify: () => {}
+  });
+  controller.feedState = state;
+  controller.activeChannelId = 'channel-1';
+  controller.boundRoot = { querySelector: selector => selector === '.rim-cf-scroll' ? scroll : null };
+  await controller.reactToPost('post-1', '🔥');
+  assert.deepEqual(saved, { post_id: 'post-1', user_id: 'user-1', emoji: '🔥' });
+  assert.deepEqual(state.reactions, [{ post_id: 'post-1', user_id: 'user-1', emoji: '🔥' }]);
+  assert.match(scroll.innerHTML, /class="rim-cf-reaction active"/);
+  assert.match(scroll.innerHTML, /🔥/);
+  controller.dispose();
+});
