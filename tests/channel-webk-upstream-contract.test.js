@@ -31,7 +31,7 @@ test('the upstream Web K chat, topbar, composer, bubble and reaction rules are p
 
 test('RIM channel markup uses the corresponding Web K component structure', () => {
   for (const selector of [
-    "full.classList.add('chat', 'tabs-tab', 'active')",
+    "full.className = 'chat tabs-tab active'",
     'sidebar-header topbar', 'chat-info-container', 'chat-info',
     'person-avatar', 'user-title', 'chat-utils',
     'chat-input chat-input-main', 'chat-input-wrapper',
