@@ -218,7 +218,7 @@ export function bindChatAudience({
 
   lifecycle?.add?.(() => {
     for (const cleanup of globalCleanups.reverse()) cleanup();
-    chatInfo.dispose?.();
+    (chatInfo as ChatInfoController & { dispose?: () => void }).dispose?.();
     pinnedMessages?.dispose?.();
   });
 
