@@ -345,11 +345,13 @@ test('pending private E2E channel hides plaintext media, polls, reactions and co
   });
   await controller.open('ch1');
   await new Promise(resolve => setImmediate(resolve));
-  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
+  const root = documentRef.getElementById('rimChannelFull');
+  const html = root.querySelector('.rim-cf-scroll').innerHTML;
+  const shellHtml = root.innerHTML;
   assert.match(html, /Завершить настройку E2E/);
-  assert.match(html, /id="rimChannelPostBody"[^>]*disabled/);
-  assert.match(html, /data-rim-cf-action="publish"[^>]*disabled/);
-  assert.doesNotMatch(html, /data-rim-cf-action="choose-media"/);
+  assert.match(shellHtml, /id="rimChannelPostBody"[^>]*disabled/);
+  assert.match(shellHtml, /data-rim-cf-action="publish"[^>]*disabled/);
+  assert.match(shellHtml, /data-rim-cf-action="choose-media"[^>]*disabled/);
   assert.doesNotMatch(html, /data-rim-cf-action="create-poll"/);
   assert.doesNotMatch(html, /data-rim-cf-action="react"/);
   assert.doesNotMatch(html, /data-rim-cf-action="comments"/);
@@ -699,7 +701,7 @@ test('channel media posts render an accessible viewer and gallery navigation', a
     getUser: () => ({ id: 'u1' }), documentRef, windowRef: { addEventListener() {}, removeEventListener() {} }, notify: () => {}
   });
   await controller.open('ch1');
-  const html = documentRef.getElementById('rimChannelFull').querySelector('.rim-cf-scroll').innerHTML;
+  const html = documentRef.getElementById('rimChannelFull').innerHTML;
   assert.equal((html.match(/data-rim-cf-action="open-media"/g) || []).length, 3);
   assert.match(html, /class="rim-cf-lightbox" hidden/);
   assert.match(html, /aria-modal="true"/);
@@ -1073,5 +1075,43 @@ test('scheduled publish audit stays bound to its original channel after navigati
   assert.equal(auditCalls.length, 1);
   assert.equal(auditCalls[0][0], 'channel-1');
   assert.equal(refreshCalls, 0, 'a stale channel view must not be refreshed');
+  controller.dispose();
+});
+
+
+test('channel reactions update the visible post immediately after the database write', async () => {
+  const user = { id: 'user-1' };
+  let saved = null;
+  const scroll = { innerHTML: '' };
+  const state = {
+    channel: { id: 'channel-1', title: 'Канал', is_public: true },
+    posts: [{ id: 'post-1', author_id: 'user-2', body: 'Публикация', created_at: '2027-01-02T09:00:00Z' }],
+    polls: [], votes: [], profileById: {}, reactions: [],
+    userId: user.id, joined: true, manager: false, isOwner: false, canPost: false,
+    activeTab: 'posts', hasMorePosts: false, pinnedPosts: [], memberCount: 2, managerCount: 0,
+    profileDetails: {}, assets: { media: [], links: [] }
+  };
+  const controller = new ChannelFeedController({
+    getUser: () => user,
+    repository: {
+      client: {
+        from(table) {
+          assert.equal(table, 'channel_reactions');
+          return { upsert: async row => { saved = row; return { error: null }; } };
+        }
+      }
+    },
+    documentRef: createDocument(),
+    windowRef: {},
+    notify: () => {}
+  });
+  controller.feedState = state;
+  controller.activeChannelId = 'channel-1';
+  controller.boundRoot = { querySelector: selector => selector === '.rim-cf-scroll' ? scroll : null };
+  await controller.reactToPost('post-1', '🔥');
+  assert.deepEqual(saved, { post_id: 'post-1', user_id: 'user-1', emoji: '🔥' });
+  assert.deepEqual(state.reactions, [{ post_id: 'post-1', user_id: 'user-1', emoji: '🔥' }]);
+  assert.match(scroll.innerHTML, /class="rim-cf-reaction active"/);
+  assert.match(scroll.innerHTML, /🔥/);
   controller.dispose();
 });

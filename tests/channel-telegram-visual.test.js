@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../assets/css/rim-channel-tweb-exact.css', import.meta.url), 'utf8');
+const themeCss = fs.readFileSync(new URL('../assets/css/rim-channel-theme-overrides.css', import.meta.url), 'utf8');
 
 test('Telegram Web K channel visual layer is loaded after legacy and seasonal styles', () => {
   const legacy = html.indexOf('rim-channel-telegram.css');
@@ -75,7 +76,7 @@ test('every static channel UI class has a rule in the Telegram visual layer', ()
       }
     }
   }
-  for (const name of classes) assert.ok(css.includes('.' + name), 'Unstyled channel class: ' + name);
+  for (const name of classes) assert.ok(css.includes('.' + name) || themeCss.includes('.' + name), 'Unstyled channel class: ' + name);
 });
 
 
@@ -108,7 +109,7 @@ test('channel composer is compact and section tabs are no longer pinned to the m
 test('main channel timeline keeps section navigation and admin shortcuts out of the publication feed', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /active === 'about'\) content = profileDetailsHtml/);
-  assert.match(controller, /const sectionTabs = tabHtml/);
+  assert.match(controller, /const sectionTabs = active === 'posts' \? '' : tabHtml/);
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
   assert.match(controller, /active === 'stats'/);
@@ -124,14 +125,15 @@ test('comments open in a separate dialog and channel analytics have a dedicated 
   assert.match(controller, /rim-cf-comments-close/);
   assert.doesNotMatch(controller, /rim-cf-comments-backdrop" type="button/);
   assert.match(controller, /active === 'stats'/);
-  assert.match(controller, /data-tab="about" aria-label="Информация"/);
+  assert.match(controller, /data-rim-cf-action="profile" aria-label="Открыть информацию о канале"/);
+  assert.doesNotMatch(controller, /data-tab="about" aria-label="Информация"/);
 });
 
 test('channel information is not overloaded with duplicate administration shortcuts', () => {
   const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
   assert.match(controller, /managerPanelMarkup = manager && active === 'management'/);
   assert.doesNotMatch(controller, /managerPanelMarkup = manager && active === 'about'/);
-  assert.match(controller, /const sectionTabs = tabHtml/);
+  assert.match(controller, /const sectionTabs = active === 'posts' \? '' : tabHtml/);
 });
 
 test('all supported account themes map to a channel palette and composer stays one line', () => {
@@ -155,9 +157,42 @@ test('current channel UI does not show the end-of-feed filler or a second global
   assert.match(css, /\.rim-cf-post-context\[hidden\][\s\S]{0,100}display:none!important/);
 });
 
-test('channel composer is in normal scroll flow and cannot cover the post list', () => {
-  const composerBlock = css.slice(css.lastIndexOf('/* Stable in-flow composer:'), css.lastIndexOf('/* Channel navigation belongs to the information/section views'));
-  assert.match(composerBlock, /position:sticky!important/);
-  assert.doesNotMatch(composerBlock, /position:fixed!important/);
-  assert.match(composerBlock, /safe-area-inset-bottom/);
+test('channel composer is a bottom dock outside the scrolling post list and has a working fullscreen editor', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /<\/main>\s*\$\{composerHtml\}[\s\S]*?rim-cf-compose-dialog[\s\S]*?rim-cf-lightbox[\s\S]*?rim-cf-comments-dialog/);
+  const feedStart = controller.indexOf('  #renderEnrichedFeed(state)');
+  const feedEnd = controller.indexOf('  #openMediaViewer(', feedStart);
+  assert.doesNotMatch(controller.slice(feedStart, feedEnd), /rim-cf-compose-dialog|rim-cf-comments-dialog/);
+  assert.match(controller, /data-rim-cf-action="expand-composer"/);
+  assert.match(controller, /case 'expand-composer'/);
+  assert.match(controller, /case 'publish-fullscreen'/);
+  assert.match(controller, /#closeComposerDialog/);
+  assert.match(controller, /if \(source && draft\) source\.value = draft\.value \|\| ''/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-compose-dialog:not\(\[hidden\]\)/);
+  assert.match(css, /safe-area-inset-bottom/);
+});
+
+
+test('channel section navigation is only visible after opening the channel profile', () => {
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /data-rim-cf-action="profile"/);
+  assert.match(controller, /const sectionTabs = active === 'posts' \? '' : tabHtml/);
+  assert.match(controller, /case 'profile':[\s\S]*?activeTab = 'about'/);
+  assert.match(controller, /data-rim-cf-action="telegram-bridge-settings"/);
+});
+
+test('channel comments and full-screen editor use full-viewport surfaces', () => {
+  assert.match(themeCss, /\.rim-cf-comments-dialog:not\(\[hidden\]\)\s*\{[\s\S]*?inset:0!important/);
+  assert.match(themeCss, /\.rim-cf-comments-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
+  assert.match(themeCss, /\.rim-cf-compose-window\s*\{[\s\S]*?width:100%!important;height:100%!important/);
+});
+
+test('settings, forwarding and channel reactions use active theme tokens', () => {
+  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
+  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-cf-forward-list\)/);
+  assert.match(themeCss, /\.rim-cf-reaction\.active/);
+  const controller = fs.readFileSync(new URL('../src/application/channel-feed-controller.js', import.meta.url), 'utf8');
+  assert.match(controller, /state\.reactions = next/);
+  assert.match(controller, /case 'telegram-bridge-settings'/);
 });
