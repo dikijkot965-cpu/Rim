@@ -16,7 +16,7 @@ test('design bootstrap binds once and does not poll the channel composer every 1
 });
 
 test('one shared community create action is delegated from the persistent modal root', () => {
-  const community = read('src/composition/community-creation-surface.js');
+  const community = read('src/composition/community-creation-surface.ts');
   assert.match(community, /modalRoot\?\.addEventListener\?\.\('click', onClick\)/);
   assert.match(community, /data-rim-community-submit/);
   assert.doesNotMatch(community, /data-rim-(?:group|channel)-create-submit/);
@@ -46,7 +46,7 @@ test('peer avatar delegates profile activation to the chat shell and profile exp
 });
 
 test('shared community creation maps secret mode to E2E-required domain commands', () => {
-  const surface = read('src/composition/community-creation-surface.js');
+  const surface = read('src/composition/community-creation-surface.ts');
   assert.match(surface, /value="secret">Секретный · E2E/);
   assert.doesNotMatch(surface, /rimGroupSecret|rimChannelSecret/);
 });
