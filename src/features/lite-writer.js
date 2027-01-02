@@ -401,6 +401,7 @@ export class LiteWriterWorkspace {
       } finally {
         clearTimeout(this.timer);
         this.timer = null;
+        this.loading = false;
         this.root?.remove();
         this.root = null;
       }
