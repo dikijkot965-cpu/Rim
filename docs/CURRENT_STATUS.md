@@ -1,3 +1,11 @@
+## Community creation TypeScript migration and route hardening — 2027-01-02
+
+- PR #326 merged as `1dc44104e0b1d657caa9fa654d4889bff81b6480`. `src/composition/community-creation-surface.ts` is now the authoritative source; its generated JavaScript runtime is registered and parity-checked.
+- Browser, DOM, profile lookup, lifecycle, container, logger, group-command and channel-command boundaries are typed. Existing group/channel creation behavior, E2E-required secret visibility and command ownership are preserved.
+- Directory and secret-chat navigation callbacks now handle missing handlers, synchronous throws and rejected promises with diagnostics and user-visible fallback messages.
+- CI passed: TypeScript/runtime parity; 2,692/2,692 unit/regression tests; 6/6 Signal Relay tests; browser smoke; Cloudflare asset build; isolated bot-runtime image build/smoke; platform hardening; PostgreSQL 17 message-integrity, SECURITY DEFINER and RLS integration tests.
+- No database schema migration, production data mutation or production deployment was performed by this change.
+
 ## Chat audience ownership and pinned-message removal — 2027-01-02
 
 - PR #323 moved `chat-audience` global entrypoints to `bindOwnedGlobal` leases. `openChatInfo`, `addGroupMember`, `openPinnedMessages`, `pinMessage`, `unpinMessage` and `__RIM_PINNED_MESSAGES_OWNED` now restore their previous values when the composition lifecycle is disposed.
