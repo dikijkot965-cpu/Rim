@@ -1,3 +1,10 @@
+## Community creation TypeScript composition — 2027-01-02
+
+- Migrated the community-creation composition surface to an authoritative TypeScript source and registered its generated JavaScript runtime pair.
+- Added explicit contracts for group/channel command adapters, the browser modal host, DOM events, profile lookup, container, logger and lifecycle.
+- Preserved application-service validation and server-side command ownership; optional Zladen lookup remains best-effort.
+- Added compile-time contract assertions and recorded the composition boundary in an ADR. No database schema, RLS policy or production data changed.
+
 ## Composition TypeScript and lifecycle follow-up — 2027-01-02
 
 - Added authoritative TypeScript composition/runtime pairs for conversation opening, social actions and Favorites Workspace, bringing TypeScript-owned runtime modules to 179 of 203 (88.2%).
