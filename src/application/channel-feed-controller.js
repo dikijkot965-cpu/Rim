@@ -1226,7 +1226,9 @@ export class ChannelFeedController {
     this.forwardModalHandler = null;
     this.forwardCancelHandler = null;
     if (hadForwardPicker) this.window?.closeModal?.();
+    this.#closeComposerDialog();
     this.#closeCommentsDialog();
+    this.document?.body?.classList?.remove?.('rim-cf-compose-open');
     this.boundRoot = null;
     this.document?.getElementById?.('rimChannelFull')?.remove?.();
     this.document?.getElementById?.('app')?.classList.remove('rim-channel-focus');
@@ -1640,6 +1642,9 @@ export class ChannelFeedController {
     this.boundRoot?.removeEventListener?.('pointerdown', this.commentPointerDownHandler);
     this.boundRoot?.removeEventListener?.('pointerup', this.commentPointerUpHandler);
     this.boundRoot?.removeEventListener?.('pointercancel', this.commentPointerCancelHandler);
+    this.#closeComposerDialog();
+    this.#closeCommentsDialog();
+    this.document?.body?.classList?.remove?.('rim-cf-compose-open');
     this.boundRoot = null;
     this.document?.getElementById?.('rimChannelFull')?.remove?.();
     this.document?.getElementById?.('app')?.classList?.remove?.('rim-channel-focus');
