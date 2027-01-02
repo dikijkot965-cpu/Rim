@@ -11,7 +11,7 @@ test('message timeline surface passes getConversation to controller', () => {
 
 
 test('a stale timeline generation cannot leave the conversation loading placeholder permanently', () => {
-  const surface = readFileSync(join(root, 'src/composition/message-timeline-surface.js'), 'utf8');
+  const surface = readFileSync(join(root, 'src/composition/message-timeline-surface.js'), 'utf8').replace(/\\u([0-9a-f]{4})/gi, (_match, code) => String.fromCharCode(Number.parseInt(code, 16)));
   assert.match(surface, /activeTimelineLoadSequence/);
   assert.match(surface, /const isCurrent = \(\) => sequence === activeTimelineLoadSequence/);
   assert.match(surface, /if \(currentNode\?\.querySelector\?\.\((['"])\.rim-msg-loading\1\)\) \{\s*await timeline\.render\(\);/);
