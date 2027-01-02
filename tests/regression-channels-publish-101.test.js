@@ -8,7 +8,7 @@ test('bootstrap channel load/create are stubs under ownership flags', () => {
   const boot = readFileSync(join(root, 'assets/js/rim-runtime-bootstrap.js'), 'utf8');
   const surface = readFileSync(join(root, 'src/composition/channels-surface.js'), 'utf8');
   assert.match(surface, /win\.loadChannels/);
-  const creation = readFileSync(join(root, 'src/composition/community-creation-surface.js'), 'utf8');
+  const creation = readFileSync(join(root, 'src/composition/community-creation-surface.ts'), 'utf8');
   assert.match(creation, /\['createChannel', \(\) => open\('channel'\)\]/); assert.match(creation, /win\[key\] = handler/);
   assert.match(boot, /window\.loadChannels!==loadChannels/);
   assert.match(boot, /window\.createChannel!==createChannel/);

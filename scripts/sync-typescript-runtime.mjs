@@ -192,6 +192,7 @@ const modules = [
   ['src/composition/conversation-open-surface.ts', 'src/composition/conversation-open-surface.js'],
   ['src/composition/features-surface.ts', 'src/composition/features-surface.js'],
   ['src/composition/social-surface.ts', 'src/composition/social-surface.js'],
+  ['src/composition/community-creation-surface.ts', 'src/composition/community-creation-surface.js'],
   ['src/features/favorites-workspace.ts', 'src/features/favorites-workspace.js']
 ];
 

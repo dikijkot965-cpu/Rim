@@ -1,9 +1,9 @@
 # RIM 2.1 — architecture and operating model
 
-## TypeScript migration snapshot — 2027-01-01
+## TypeScript migration snapshot — 2027-01-02
 
-- The runtime synchronization manifest registers **179 TypeScript-owned runtime modules**. The `src/` inventory contains **203 JavaScript runtime entrypoints**, of which 179 have authoritative TypeScript sources and 24 remain JavaScript-only: **88.2% runtime ownership by unique module count**. This is not a line-of-code or feature-completion percentage.
-- The source inventory contains 396 files: 203 JavaScript runtime entrypoints and 193 TypeScript files. Fourteen TypeScript files provide type-only contracts and do not emit runtime modules.
+- The runtime synchronization manifest registers **182 TypeScript-owned runtime modules**. The `src/` inventory contains **203 JavaScript runtime entrypoints**, of which 182 have authoritative TypeScript sources and 21 remain JavaScript-only: **89.7% runtime ownership by unique module count**. This is not a line-of-code or feature-completion percentage.
+- The source inventory contains 399 files: 203 JavaScript runtime entrypoints and 196 TypeScript files. Fourteen TypeScript files provide type-only contracts and do not emit runtime modules.
 - `src/application/message-send-queue-service.ts` is now registered as the authoritative source for the existing per-conversation FIFO send queue. Its generated JavaScript entrypoint remains unchanged in behavior; the typecheck now covers generic async/synchronous results and rejects invalid identifiers/operations. Runtime tests additionally cover blank IDs, numeric IDs, synchronous throws, queue recovery and idempotent disposal. Queue semantics remain: serial sends within one conversation, independent concurrency across conversations, and rejection of not-yet-started work on disposal.
 - `src/composition/features-surface.ts` owns the typed browser route, message identity, logger, lifecycle and conversation-list activity contracts for Favorites, Lite Writer and local music. Its generated `.js` entrypoint preserves the existing runtime import path.
 - `src/composition/social-surface.ts` is now the authoritative typed composition root for direct chat, profile lookup, group invitations, reports and forwarding. It uses the service-owned client/user/message/conversation contracts, typed report and E2E scope inputs, browser globals, logger and lifecycle ports; the generated `.js` entrypoint preserves the runtime import path. Forwarding keeps the hide-sender and caption arguments intact.
@@ -20,6 +20,8 @@
 - Favorites, Lite Writer and local music implementation files remain JavaScript-only. This increment migrates their composition boundary, not their internal feature implementations.
 - The pinned TypeScript compiler and generated-runtime parity checks remain enforced by GitHub Actions. Group form-input type contracts now represent missing values explicitly, preserving the existing runtime validation. Media crypto input snapshots and descriptor cleanup are hardened without changing the AES-GCM wire format or Signal envelope. No SQL, RLS, storage, message payload or production deployment changes are part of this increment.
 
+
+- `src/composition/community-creation-surface.ts` owns the typed browser, DOM, lifecycle, logger, profile lookup, container and group/channel command ports for the shared community-creation modal. The generated JavaScript entrypoint preserves the existing runtime import path; compile-time negative tests reject incomplete command and browser contracts. Secret visibility continues to map to the existing E2E-required domain commands. External directory and secret-chat routes now normalize synchronous throws and rejected promises into logged, user-visible failures. No SQL, RLS or authorization behavior changed.
 
 ## TypeScript migration continuation — channel read boundaries — 2026-12-29
 
