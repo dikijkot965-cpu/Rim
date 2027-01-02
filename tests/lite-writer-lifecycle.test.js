@@ -80,3 +80,15 @@ test('dispose does not persist the empty editor while the document list is still
   assert.equal(workspace.loading, false);
   assert.equal(workspace.root, null);
 });
+
+test('manual save is ignored until the initial document load has completed', async () => {
+  let userReads = 0;
+  const workspace = new LiteWriterWorkspace({
+    db: null,
+    getUser: () => { userReads += 1; return { id: 'user-1' }; },
+    logger: null
+  });
+  workspace.loading = true;
+  await workspace.save();
+  assert.equal(userReads, 0);
+});
