@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 test('group and channel creation use one shared surface and one delegated modal owner', () => {
   const app = readFileSync(join(root, 'src/app.js'), 'utf8');
-  const community = readFileSync(join(root, 'src/composition/community-creation-surface.js'), 'utf8');
+  const community = readFileSync(join(root, 'src/composition/community-creation-surface.ts'), 'utf8');
   const channels = readFileSync(join(root, 'src/composition/channels-surface.js'), 'utf8');
   assert.match(app, /bindCommunityCreationSurface/);
   assert.match(community, /channelCommands/);
