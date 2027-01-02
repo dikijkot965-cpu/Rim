@@ -28,6 +28,8 @@ function bindConversationOpenSurface({
   subscribeMessages,
   markRead,
   cancelReply,
+  resizeComposer,
+  draftStorage,
   notify,
   logger,
   container,
@@ -38,6 +40,8 @@ function bindConversationOpenSurface({
   windowRef = globalThis.window
 } = {}) {
   const win = windowRef;
+  const cancelReplyHandler = cancelReply || (() => win.cancelReply?.());
+  const resizeComposerHandler = resizeComposer || ((composer) => win.resizeComposer?.(composer));
   const globalCleanups = [];
   const bindGlobal = (key, handler) => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
@@ -47,12 +51,12 @@ function bindConversationOpenSurface({
     setActiveConversation,
     setReplyTarget,
     onCommit: (conversation, previousConversation) => {
-      win.cancelReply?.();
+      cancelReplyHandler();
       if (String(previousConversation?.id || "") === String(conversation?.id || "")) return;
       const composer = documentRef?.getElementById?.("messageInput");
       if (!composer) return;
       const ownerId = String(getUser?.()?.id || "");
-      const storage = win.localStorage || globalThis.localStorage;
+      const storage = draftStorage || win.localStorage || globalThis.localStorage;
       const keyFor = (conversationId) => ownerId && conversationId ? "rim.chat.draft.v1:" + encodeURIComponent(ownerId) + ":" + encodeURIComponent(String(conversationId)) : null;
       const previousKey = keyFor(previousConversation?.id);
       if (previousKey) {
@@ -72,7 +76,7 @@ function bindConversationOpenSurface({
         logger?.warn?.("chat.draft.restore.failed", { conversationId: conversation?.id, message: error?.message || String(error) });
       }
       composer.style.height = "42px";
-      win.resizeComposer?.(composer);
+      resizeComposerHandler(composer);
     },
     logger
   });

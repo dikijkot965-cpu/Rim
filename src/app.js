@@ -891,6 +891,8 @@ const openSurface = bindConversationOpenSurface({
   subscribeMessages: options => timelineSurface.timeline.subscribe(options),
   markRead: () => conversationState.markActiveConversationRead(),
   cancelReply: () => replyTargets.cancel(),
+  resizeComposer: input => window.resizeComposer?.(input),
+  draftStorage: window.localStorage,
   notify: message => legacy.notify(message),
   logger,
   container,
