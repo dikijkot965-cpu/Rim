@@ -47,10 +47,15 @@ export function bindOwnedGlobal(
     if (!lease.active) return;
     lease.active = false;
 
+    // Only the newest registered lease may restore the property. Comparing
+    // values alone is insufficient when nested owners intentionally share a
+    // primitive marker such as true.
+    if (targetOwners?.get(key) !== lease) return;
+
     // A foreign owner replaced this handler. Preserve that replacement.
     if (target[key] !== handler) {
-      if (targetOwners?.get(key) === lease) targetOwners.delete(key);
-      if (targetOwners?.size === 0) owners.delete(target);
+      targetOwners.delete(key);
+      if (targetOwners.size === 0) owners.delete(target);
       return;
     }
 
