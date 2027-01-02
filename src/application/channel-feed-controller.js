@@ -1341,12 +1341,14 @@ export class ChannelFeedController {
 
   #closeComposerDialog() {
     const dialog = this.boundRoot?.querySelector?.('.rim-cf-compose-dialog');
+    const source = this.boundRoot?.querySelector?.('#rimChannelPostBody');
+    const draft = dialog?.querySelector?.('#rimChannelFullscreenBody');
+    if (source && draft) source.value = draft.value || '';
     if (dialog) {
       dialog.hidden = true;
       dialog.setAttribute?.('aria-hidden', 'true');
     }
     this.document?.body?.classList?.remove?.('rim-cf-compose-open');
-    const source = this.boundRoot?.querySelector?.('#rimChannelPostBody');
     try { source?.focus?.({ preventScroll: true }); } catch { source?.focus?.(); }
   }
 
