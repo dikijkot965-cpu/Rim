@@ -1,3 +1,9 @@
+## Conservative offline shell — 2027-01-02
+
+- Extended the existing push service worker with network-first navigation and a cached application-shell fallback.
+- Added runtime caching only for same-origin static app assets and the web manifest. Auth, REST, Storage, Realtime, cross-origin requests and non-GET requests remain outside the cache.
+- Added regression coverage for offline navigation fallback and the static-cache boundary. This enables reopening the shell after a prior online visit; it does not claim offline message synchronization or uploads.
+
 ## Settings global lifecycle — 2027-01-01
 
 - Moved appearance, E2E device-link, recovery, seed-only, MCP, Telegram, block-list, profile and privacy entrypoints to ownership-aware global leases.
