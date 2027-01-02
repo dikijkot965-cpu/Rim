@@ -3,6 +3,8 @@
 - Added a strict TypeScript source for conversation navigation and open orchestration, with explicit ports for conversation state, repository access, lifecycle, container, callbacks, and browser globals.
 - Kept the existing JavaScript module as the runtime output and registered the pair in the TypeScript parity manifest.
 - Preserved the current navigation token, sign-out cleanup, draft restore, secret-chat state, read/typing binding, direct-peer header and back-to-list behavior.
+- Corrected limit-order batch validation ordering so mixed-market/quote-currency batches report their invariant violation before the matching-time check; kept the generated JavaScript runtime aligned with the TypeScript source.
+- Kept the architecture module map limited to runtime JavaScript entrypoints and reconciled the migration inventory counts.
 
 ## Settings global lifecycle — 2027-01-01
 
