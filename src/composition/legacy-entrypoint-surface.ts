@@ -4,6 +4,7 @@
  * implementation is retained only for initializeApp's auth/session startup.
  */
 import { LegacyEntrypointRegistry, type LegacyEntrypointTarget, type LegacyFunction } from '../application/legacy-entrypoint-registry.js';
+import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 
 export interface LegacyConversationListPort {
   paintList(): void;
@@ -28,7 +29,7 @@ export interface LegacySurfaceLogger {
 export interface LegacySurfaceLifecycle {
   add?: (dispose: () => unknown) => unknown;
 }
-export interface LegacySurfaceWindow extends LegacyEntrypointTarget {
+export interface LegacySurfaceWindow extends LegacyEntrypointTarget, GlobalLeaseTarget {
   markConversationRead?: LegacyFunction;
 }
 export interface LegacyEntrypointSurfaceOptions {
@@ -96,16 +97,8 @@ export function bindLegacyEntrypointSurface({
     catch (error) { logger?.warn?.('messages.receipts.start.failed', { message: errorMessage(error) }); }
   });
 
-  const previousMarkRead = win.markConversationRead;
   const markRead = () => conversationState.markActiveConversationRead();
-  win.markConversationRead = markRead;
-  lifecycle?.add?.(() => {
-    if (win.markConversationRead === markRead) {
-      if (typeof previousMarkRead === 'function') win.markConversationRead = previousMarkRead;
-      else delete win.markConversationRead;
-    }
-  });
-
+  lifecycle?.add?.(bindOwnedGlobal(win, 'markConversationRead', markRead));
   logger?.info?.('composition.modularEntrypoints.bound', {});
   return { entrypoints };
 }
