@@ -26,8 +26,8 @@ test('secret direct chat creation reuses DirectChatService and is exposed throug
     read('../src/composition/community-creation-surface.js')
   ]);
   assert.doesNotMatch(chatInfo, /create-secret-chat|startSecretChatWith/);
-  assert.ok(social.includes('win.startSecretChatWith = async'));
-  assert.ok(social.includes('win.newSecretDirectChat = openSecretDirectPicker'));
+  assert.match(social, /bindGlobal\(["']startSecretChatWith["'], startSecretChatWith\)/);
+  assert.match(social, /bindGlobal\(["']newSecretDirectChat["'], openSecretDirectPicker\)/);
   assert.ok(creation.includes('win.newSecretDirectChat?.()'));
   let target = null;
   const service = new ComposeChatService({
