@@ -213,7 +213,8 @@ export function bindFeaturesSurface({
       win.alert?.('Сообщение не найдено в текущей переписке.');
       return;
     }
-    await favorites.saveMessage(message);
+    const saved = await favorites.saveMessage(message);
+    if (!saved) return;
     try {
       conversationList?.touchFavoritesActivity?.();
       conversationList?.ensureFavoritesRow?.();
