@@ -227,7 +227,7 @@ function bindSocialSurface({
   const rimForwardMessage = async (id, targetId, hideSender, caption = "") => {
     const hide = typeof hideSender === "boolean" ? hideSender : doc.getElementById("rimForwardHideSender")?.checked === true;
     const result = await forwardMessages.forward(id, targetId, hide, String(caption || ""));
-    if (!result.ok) notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u0441\u043B\u0430\u0442\u044C: " + (errorMessage(result.error) || result.error));
+    if (!result.ok) notify?.("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u0441\u043B\u0430\u0442\u044C: " + (errorMessage(result.error) || "неизвестная ошибка"));
     return result;
   };
   const rimDoForward = (id, conversationId, hideSender = false, caption = "") => forwardMessages.forward(id, conversationId, hideSender, String(caption || ""));
