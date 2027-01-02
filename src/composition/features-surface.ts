@@ -2,8 +2,7 @@
  * Typed composition boundary for Lite Writer, Favorites and the local music workspace.
  * Browser-global routes remain compatibility adapters; feature behavior stays in its owners.
  */
-// @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
-import { FavoritesWorkspace } from '../features/favorites-workspace.js';
+import { FavoritesWorkspace, type FavoritesClient, type FavoritesLogger } from '../features/favorites-workspace.ts';
 // @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
 import { LiteWriterWorkspace } from '../features/lite-writer.js';
 // @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
@@ -180,10 +179,10 @@ export function bindFeaturesSurface({
   bindRoute('uploadMusic', uploadMusic);
 
   const favorites = new FavoritesWorkspace({
-    db: client,
+    db: client as FavoritesClient | null | undefined,
     getUser,
     writer: () => win.rimOpenWriter?.(),
-    logger
+    logger: logger as FavoritesLogger | null | undefined
   });
 
   const openWriter = async (): Promise<void> => {
