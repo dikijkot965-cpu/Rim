@@ -10,6 +10,9 @@
 - Removed the unsupported `windowRef` argument from `ConversationOpenService` composition; the service never consumed that option. Kept the runtime adapter and its generated JavaScript aligned.
 - Hardened Favorites Workspace rendering by escaping database-backed item IDs in delete attributes and guarding optional logger methods so a missing logger cannot mask save/delete failures; added focused regression tests.
 - Made Favorites Workspace save/delete paths catch rejected database operations, use the injected Lite Writer route, and dispose the full-screen overlay with its owning feature surface.
+- Replaced the feature surface's one-level route snapshots with nested `bindOwnedGlobal` leases, including the ownership marker; out-of-order parent teardown no longer restores a disposed route over a live child surface.
+- Added asynchronous feature teardown that closes Favorites, flushes and disposes Lite Writer, stops music/player resources, removes the owned music root, and then releases route leases.
+- Made Lite Writer disposal idempotent, invalidated in-flight document loads, flushed pending saves, and cleared autosave timers before removing its editor root; added lifecycle and nested-owner regression tests.
 - Moved social profile/chat/report/forward globals to nested ownership-aware leases; teardown restores previous handlers and ownership markers, preserves later replacements, and detaches both report and forward modal listeners.
 
 ## Settings global lifecycle — 2027-01-01
