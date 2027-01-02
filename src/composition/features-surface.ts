@@ -8,6 +8,7 @@ import { FavoritesWorkspace } from '../features/favorites-workspace.js';
 import { LiteWriterWorkspace } from '../features/lite-writer.js';
 // @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
 import { LocalMusicLibrary } from '../features/local-music.js';
+import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 
 export interface FeaturesSurfaceUser {
   readonly id: string | number;
@@ -37,7 +38,7 @@ export interface FeaturesSurfaceLifecycle {
   add?(dispose: () => void): unknown;
 }
 
-export interface FeaturesSurfaceWindow extends Window {
+export interface FeaturesSurfaceWindow extends Window, GlobalLeaseTarget {
   loadMusic?: () => Promise<boolean>;
   rimOpenMusic?: () => Promise<boolean>;
   uploadMusic?: () => Promise<void>;
@@ -63,20 +64,6 @@ type FeaturesSurfaceRouteKey =
   | 'rimWriterBack'
   | 'openFavorites'
   | 'rimSaveMessageToFavorites';
-
-function bindOwnedRoute<K extends FeaturesSurfaceRouteKey>(
-  win: FeaturesSurfaceWindow,
-  key: K,
-  handler: NonNullable<FeaturesSurfaceWindow[K]>
-): () => void {
-  const previous = win[key];
-  win[key] = handler as FeaturesSurfaceWindow[K];
-  return () => {
-    if (win[key] !== handler) return;
-    if (previous === undefined) delete win[key];
-    else win[key] = previous;
-  };
-}
 
 export interface FeaturesSurfaceOptions {
   readonly client?: unknown;
@@ -107,7 +94,7 @@ export function bindFeaturesSurface({
   const doc = documentRef;
   const routeCleanups: Array<() => void> = [];
   const bindRoute = <K extends FeaturesSurfaceRouteKey>(key: K, handler: NonNullable<FeaturesSurfaceWindow[K]>): void => {
-    routeCleanups.push(bindOwnedRoute(win, key, handler));
+    routeCleanups.push(bindOwnedGlobal(win, key, handler));
   };
 
   const writer = new LiteWriterWorkspace({ db: client, getUser, logger });
@@ -224,17 +211,12 @@ export function bindFeaturesSurface({
   // NavigationSectionController owns tab switching and invokes win.loadMusic.
   // Avoid a second capture-phase render, which caused the legacy UI to flash.
 
-  const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
-  win.__RIM_FEATURES_SURFACE_OWNED = true;
+  routeCleanups.push(bindOwnedGlobal(win, '__RIM_FEATURES_SURFACE_OWNED', true));
   lifecycle?.add?.(() => {
     // A surface teardown must not leave the full-screen Favorites overlay
     // attached to the document after its routes and owners have been released.
     favorites.close({ restoreChatList: false });
     for (const cleanup of routeCleanups.reverse()) cleanup();
-    if (win.__RIM_FEATURES_SURFACE_OWNED === true) {
-      if (previousOwnership === undefined) delete win.__RIM_FEATURES_SURFACE_OWNED;
-      else win.__RIM_FEATURES_SURFACE_OWNED = previousOwnership;
-    }
   });
 
   logger?.info?.('composition.featuresSurface.bound', {});
