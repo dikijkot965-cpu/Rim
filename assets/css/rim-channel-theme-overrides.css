@@ -160,13 +160,13 @@ body[data-theme="new-year"] #rimChannelFull {
 #rimChannelFull .rim-cf-metric-grid {
   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;
 }
-#rimChannelFull .rim-cf-metric {
+#rimChannelFull .rim-cf-metric-grid > div {
   min-width:0!important;padding:13px!important;border:1px solid var(--rim-tg-border)!important;
   border-radius:12px!important;background:var(--rim-tg-panel)!important;color:var(--rim-tg-text)!important;
 }
-#rimChannelFull .rim-cf-metric b { display:block!important;color:var(--rim-tg-text)!important;font-size:clamp(19px,4vw,25px)!important;line-height:1.2!important; }
-#rimChannelFull .rim-cf-metric span { display:block!important;margin-top:4px!important;color:var(--rim-tg-secondary)!important;font-size:11px!important; }
-#rimChannelFull .rim-cf-stats-chart {
+#rimChannelFull .rim-cf-metric-grid > div b { display:block!important;color:var(--rim-tg-text)!important;font-size:clamp(19px,4vw,25px)!important;line-height:1.2!important; }
+#rimChannelFull .rim-cf-metric-grid > div span { display:block!important;margin-top:4px!important;color:var(--rim-tg-secondary)!important;font-size:11px!important; }
+#rimChannelFull .rim-cf-stats-chart-card { margin-top:12px!important;padding:12px!important;border:1px solid var(--rim-tg-border)!important;border-radius:12px!important;background:var(--rim-tg-panel)!important; }\n#rimChannelFull .rim-cf-stats-chart-card h4 { margin:0 0 8px!important;color:var(--rim-tg-text)!important;font-size:13px!important; }\n#rimChannelFull .rim-cf-stats-footnote { color:var(--rim-tg-secondary)!important;font-size:11px!important;line-height:1.45!important; }\n#rimChannelFull .rim-cf-stats-chart {
   display:flex!important;align-items:flex-end!important;gap:5px!important;min-height:150px!important;
   overflow-x:auto!important;padding:14px 8px 8px!important;border:1px solid var(--rim-tg-border)!important;
   border-radius:12px!important;background:var(--rim-tg-panel)!important;
@@ -178,5 +178,5 @@ body[data-theme="new-year"] #rimChannelFull {
   #rimChannelFull .rim-cf-composer { padding:7px!important; }
   #rimChannelFull .rim-cf-composer textarea { min-height:40px!important;height:40px!important; }
   #rimChannelFull .rim-cf-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important; }
-  #rimChannelFull .rim-cf-metric { padding:10px!important; }
+  #rimChannelFull .rim-cf-metric-grid > div { padding:10px!important; }
 }
