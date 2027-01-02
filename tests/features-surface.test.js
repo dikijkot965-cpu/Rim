@@ -103,3 +103,48 @@ test('features surface teardown does not overwrite a route installed by a later 
   assert.equal(windowRef.rimOpenMusic, undefined);
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, undefined);
 });
+
+test('nested features surfaces restore the live parent after out-of-order teardown', () => {
+  const priorRoute = () => 'prior-route';
+  const windowRef = { loadMusic: priorRoute, __RIM_FEATURES_SURFACE_OWNED: false };
+  const cleanups = [];
+  const documentRef = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = documentRef;
+
+  bindFeaturesSurface({
+    client: {},
+    getUser: () => ({ id: 'user-1' }),
+    getMessages: () => [],
+    documentRef,
+    windowRef,
+    lifecycle: { add: cleanup => cleanups.push(cleanup) },
+    logger: { info() {} }
+  });
+  const firstOwner = windowRef.loadMusic;
+
+  bindFeaturesSurface({
+    client: {},
+    getUser: () => ({ id: 'user-1' }),
+    getMessages: () => [],
+    documentRef,
+    windowRef,
+    lifecycle: { add: cleanup => cleanups.push(cleanup) },
+    logger: { info() {} }
+  });
+  const secondOwner = windowRef.loadMusic;
+
+  if (previousDocument === undefined) delete globalThis.document;
+  else globalThis.document = previousDocument;
+
+  assert.notEqual(firstOwner, secondOwner);
+  assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, true);
+
+  cleanups[0]();
+  assert.equal(windowRef.loadMusic, secondOwner, 'disposing the parent must not overwrite the child route');
+  assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, true, 'the child must retain the ownership marker');
+
+  cleanups[1]();
+  assert.equal(windowRef.loadMusic, priorRoute);
+  assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, false);
+});
