@@ -16,6 +16,7 @@
 - Made Lite Writer disposal idempotent, invalidated in-flight document loads, flushed pending saves, and cleared autosave timers before removing its editor root; added lifecycle and nested-owner regression tests.
 - Moved social profile/chat/report/forward globals to nested ownership-aware leases; teardown restores previous handlers and ownership markers, preserves later replacements, and detaches both report and forward modal listeners.
 - Migrated the social composition root to an authoritative TypeScript source with explicit service, identity, profile, message, conversation, browser-global, logger and lifecycle contracts; registered its generated JavaScript runtime pair and compile-time contract tests.
+- Migrated the Favorites Workspace implementation to TypeScript with typed Supabase query, favorite-row, identity, UI-tab, dialog and logger contracts; preserved the existing JavaScript import path and added compile-time contract tests.
 
 ## Settings global lifecycle — 2027-01-01
 
