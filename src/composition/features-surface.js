@@ -1,15 +1,7 @@
 import { FavoritesWorkspace } from "../features/favorites-workspace.js";
 import { LiteWriterWorkspace } from "../features/lite-writer.js";
 import { LocalMusicLibrary } from "../features/local-music.js";
-function bindOwnedRoute(win, key, handler) {
-  const previous = win[key];
-  win[key] = handler;
-  return () => {
-    if (win[key] !== handler) return;
-    if (previous === void 0) delete win[key];
-    else win[key] = previous;
-  };
-}
+import { bindOwnedGlobal } from "../core/global-lease.js";
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error ?? "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430");
 }
@@ -27,7 +19,7 @@ function bindFeaturesSurface({
   const doc = documentRef;
   const routeCleanups = [];
   const bindRoute = (key, handler) => {
-    routeCleanups.push(bindOwnedRoute(win, key, handler));
+    routeCleanups.push(bindOwnedGlobal(win, key, handler));
   };
   const writer = new LiteWriterWorkspace({ db: client, getUser, logger });
   const musicRoot = doc.createElement("div");
@@ -127,17 +119,12 @@ function bindFeaturesSurface({
     }
   };
   bindRoute("rimSaveMessageToFavorites", saveMessageToFavorites);
-  const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
-  win.__RIM_FEATURES_SURFACE_OWNED = true;
+  routeCleanups.push(bindOwnedGlobal(win, "__RIM_FEATURES_SURFACE_OWNED", true));
   lifecycle?.add?.(() => {
     // A surface teardown must not leave the full-screen Favorites overlay
     // attached to the document after its routes and owners have been released.
     favorites.close({ restoreChatList: false });
     for (const cleanup of routeCleanups.reverse()) cleanup();
-    if (win.__RIM_FEATURES_SURFACE_OWNED === true) {
-      if (previousOwnership === void 0) delete win.__RIM_FEATURES_SURFACE_OWNED;
-      else win.__RIM_FEATURES_SURFACE_OWNED = previousOwnership;
-    }
   });
   logger?.info?.("composition.featuresSurface.bound", {});
   return { favorites, writer, music };
