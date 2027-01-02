@@ -148,7 +148,7 @@ export function bindMessageTimelineSurface({
       const decrypted = await decryptE2EMedia(encryptedBytes, media, {
         userId: String(media.senderId || ''), conversationId, messageId: media.messageId
       });
-      const blob = new Blob([decrypted.bytes], { type: decrypted.mimeType });
+      const blob = new Blob([new Uint8Array(decrypted.bytes)], { type: decrypted.mimeType });
       decrypted.bytes.fill(0);
       objectUrl = win.URL.createObjectURL(blob);
       const extension = ({
