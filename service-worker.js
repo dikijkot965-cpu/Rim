@@ -1,5 +1,11 @@
-/* RIM Web Push: notification navigation and assets stay on this origin. */
+/* RIM service worker: offline app shell and same-origin static assets. */
 const APP_ORIGIN = self.location.origin;
+const SHELL_CACHE = 'rim-shell-v1';
+const CACHE_PREFIX = 'rim-shell-';
+
+function appShellUrl(path = './') {
+  return new URL(path, self.registration?.scope || `${APP_ORIGIN}/`).href;
+}
 
 function safeAppPath(value, fallback = '/') {
   if (typeof value !== 'string' || value.length > 2048) return fallback;
@@ -15,6 +21,76 @@ function safeAppPath(value, fallback = '/') {
     return fallback;
   }
 }
+
+function isStaticAppAsset(url) {
+  if (url.origin !== APP_ORIGIN) return false;
+  return /(?:^|\/)(?:assets|icons)\//.test(url.pathname)
+    || url.pathname.endsWith('/manifest.json');
+}
+
+async function cacheSuccessfulResponse(cache, request, response) {
+  if (response?.ok && response.type !== 'opaque') {
+    try { await cache.put(request, response.clone()); } catch { /* quota or cache failures must not break the request */ }
+  }
+  return response;
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(SHELL_CACHE);
+    const shell = appShellUrl('./');
+    try {
+      const response = await fetch(shell, { cache: 'reload' });
+      await cacheSuccessfulResponse(cache, shell, response);
+    } catch {
+      // Installation can still complete; a later successful navigation seeds the shell.
+    }
+    if (typeof self.skipWaiting === 'function') await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key.startsWith(CACHE_PREFIX) && key !== SHELL_CACHE)
+      .map(key => caches.delete(key)));
+    if (typeof self.clients?.claim === 'function') await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (!request || request.method !== 'GET') return;
+  let url;
+  try { url = new URL(request.url); } catch { return; }
+  if (url.origin !== APP_ORIGIN) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      const shell = appShellUrl('./');
+      try {
+        const response = await fetch(request);
+        if (response?.ok) await cacheSuccessfulResponse(cache, shell, response);
+        return response;
+      } catch {
+        const cached = await cache.match(shell) || await cache.match(appShellUrl('index.html'));
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
+
+  if (!isStaticAppAsset(url)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(SHELL_CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    return cacheSuccessfulResponse(cache, request, response);
+  })());
+});
 
 function readPushPayload(data) {
   const fallback = { title: 'РИМ', body: 'Новое событие', url: '/' };
@@ -59,8 +135,6 @@ self.addEventListener('notificationclick', event => {
     }
 
     for (const client of windows) {
-      // Focusing without navigating leaves the user on an unrelated screen.
-      // Only a successful same-origin navigation is a reason to reuse a window.
       if (typeof client.navigate !== 'function') continue;
       try {
         await client.navigate(target);
