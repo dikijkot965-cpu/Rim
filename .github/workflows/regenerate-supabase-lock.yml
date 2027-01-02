@@ -28,6 +28,10 @@ jobs:
       - name: Verify patched Auth SDK version
         run: |
           node -e "const l=require('./package-lock.json'); const s=l.packages['node_modules/@supabase/supabase-js']?.version; const a=l.packages['node_modules/@supabase/auth-js']?.version; if(s!=='2.50.0'||a!=='2.70.0') { console.error({supabase:s,auth:a}); process.exit(1); } console.log({supabase:s,auth:a});"
+      - name: Audit the resolved dependency graph
+        run: |
+          npm audit --json > /tmp/rim-npm-audit.json || true
+          node -e "const a=require('/tmp/rim-npm-audit.json'); console.log(JSON.stringify({vulnerabilities:a.metadata?.vulnerabilities, advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable}))},null,2))"
       - name: Commit generated lockfile
         run: |
           git config user.name "github-actions[bot]"
