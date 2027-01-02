@@ -86,3 +86,15 @@ test('global lease preserves an own property whose previous value is undefined',
   assert.equal(Object.hasOwn(target, 'route'), true);
   assert.equal(target.route, undefined);
 });
+
+test('nested leases with the same primitive marker preserve the live child', () => {
+  const target = { owned: false };
+  const disposeParent = bindOwnedGlobal(target, 'owned', true);
+  const disposeChild = bindOwnedGlobal(target, 'owned', true);
+
+  disposeParent();
+  assert.equal(target.owned, true, 'disposing the parent must not clear the child marker');
+
+  disposeChild();
+  assert.equal(target.owned, false, 'the final owner restores the original marker');
+});
