@@ -344,7 +344,7 @@
       "supabase/migrations/20261230101843_rim_chat_message_soft_delete_and_immutable_fields.sql",
       "supabase/migrations/20261230123407_rim_revoke_public_chat_trigger_function_execute.sql",
       "supabase/migrations/20261230125741_rim_admin_notification_policy_consolidation.sql",
-      "supabase/migrations/20270101090000_rim_chat_tombstone_constraint_and_media_namespace.sql",
+      "supabase/migrations/20270102051959_rim_chat_tombstone_constraint_and_media_namespace.sql",
       "supabase/migrations/20270101110000_rim_server_authoritative_presence.sql",
       "supabase/migrations/20270101130000_rim_group_member_block_consent.sql",
       "supabase/staged/central-bank-policy-v1.sql"
