@@ -1,3 +1,12 @@
+## Message composition TypeScript migration — 2027-01-02
+
+- PR #319 moved message-timeline rendering, conversation navigation and mark-read operations behind explicit composition ports. Legacy window callbacks remain only as bounded compatibility fallbacks.
+- PR #321 made `src/composition/message-timeline-surface.ts` the authoritative typed source and registered the generated `.js` runtime pair. The surface exposes typed repository, E2E store, storage, lifecycle, rendering, navigation and read-state boundaries.
+- PR #322 migrated `src/composition/message-commands-surface.ts` to the same TypeScript-source/generated-JavaScript model. The dependency boundary now describes message repository, storage, E2E runtime, lifecycle, browser globals, queue/outbox, reply and forwarding integrations.
+- Existing send, retry, encryption, persistence and authorization behavior was preserved; this work changes composition ownership and typing rather than message policy.
+- CI passed: TypeScript compiler and generated-runtime parity; 2,686/2,686 unit/regression tests; 6/6 Signal Relay integration tests; required browser smoke; Cloudflare asset build; isolated bot-runtime image build/smoke; PostgreSQL 17 migration/security regression workflows.
+- No database migration or production data was changed. The PR validation build did not deploy production.
+
 ## Message integrity hardening — 2026-12-30
 
 - Message-integrity migration `20261230101843_rim_chat_message_soft_delete_and_immutable_fields` is applied to production and aligned with its exact Supabase migration version; PR #285 is merged.
