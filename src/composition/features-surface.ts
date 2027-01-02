@@ -2,12 +2,12 @@
  * Typed composition boundary for Lite Writer, Favorites and the local music workspace.
  * Browser-global routes remain compatibility adapters; feature behavior stays in its owners.
  */
-// @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
-import { FavoritesWorkspace } from '../features/favorites-workspace.js';
+import { FavoritesWorkspace, type FavoritesClient, type FavoritesLogger } from '../features/favorites-workspace.ts';
 // @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
 import { LiteWriterWorkspace } from '../features/lite-writer.js';
 // @ts-expect-error Legacy feature implementation remains JavaScript-only; this module owns its typed composition port.
 import { LocalMusicLibrary } from '../features/local-music.js';
+import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 
 export interface FeaturesSurfaceUser {
   readonly id: string | number;
@@ -34,10 +34,28 @@ export interface FeaturesSurfaceConversationList {
 }
 
 export interface FeaturesSurfaceLifecycle {
-  add?(dispose: () => void): unknown;
+  add?(dispose: () => unknown): unknown;
 }
 
-export interface FeaturesSurfaceWindow extends Window {
+interface LiteWriterWorkspacePort {
+  readonly root: HTMLElement | null;
+  open(): Promise<void>;
+  save(): Promise<void>;
+  newDocument(): Promise<void>;
+  select(id: string | number): Promise<void>;
+  back(): Promise<void>;
+  closeForNavigation(): Promise<void>;
+  dispose(): Promise<void>;
+}
+
+interface LocalMusicLibraryPort {
+  readonly root: HTMLElement;
+  render?(): Promise<unknown>;
+  addFiles(files: FileList): Promise<unknown>;
+  dispose?(): void;
+}
+
+export interface FeaturesSurfaceWindow extends Window, GlobalLeaseTarget {
   loadMusic?: () => Promise<boolean>;
   rimOpenMusic?: () => Promise<boolean>;
   uploadMusic?: () => Promise<void>;
@@ -64,20 +82,6 @@ type FeaturesSurfaceRouteKey =
   | 'openFavorites'
   | 'rimSaveMessageToFavorites';
 
-function bindOwnedRoute<K extends FeaturesSurfaceRouteKey>(
-  win: FeaturesSurfaceWindow,
-  key: K,
-  handler: NonNullable<FeaturesSurfaceWindow[K]>
-): () => void {
-  const previous = win[key];
-  win[key] = handler as FeaturesSurfaceWindow[K];
-  return () => {
-    if (win[key] !== handler) return;
-    if (previous === undefined) delete win[key];
-    else win[key] = previous;
-  };
-}
-
 export interface FeaturesSurfaceOptions {
   readonly client?: unknown;
   readonly getUser?: () => FeaturesSurfaceUser | null | undefined;
@@ -101,16 +105,16 @@ export function bindFeaturesSurface({
   logger,
   lifecycle,
   documentRef = globalThis.document,
-  windowRef = globalThis.window as FeaturesSurfaceWindow
+  windowRef = globalThis.window as unknown as FeaturesSurfaceWindow
 }: FeaturesSurfaceOptions = {}) {
   const win = windowRef;
   const doc = documentRef;
   const routeCleanups: Array<() => void> = [];
   const bindRoute = <K extends FeaturesSurfaceRouteKey>(key: K, handler: NonNullable<FeaturesSurfaceWindow[K]>): void => {
-    routeCleanups.push(bindOwnedRoute(win, key, handler));
+    routeCleanups.push(bindOwnedGlobal(win, key, handler));
   };
 
-  const writer = new LiteWriterWorkspace({ db: client, getUser, logger });
+  const writer = new LiteWriterWorkspace({ db: client, getUser, logger }) as unknown as LiteWriterWorkspacePort;
   const musicRoot = doc.createElement('div');
   musicRoot.id = 'rimLocalMusicRoot';
   // Claim the section during composition, before the first navigation paint.
@@ -118,7 +122,7 @@ export function bindFeaturesSurface({
   const musicSection = doc.getElementById('musicSection');
   if (musicSection) musicSection.replaceChildren(musicRoot);
   else doc.body.append(musicRoot);
-  const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser });
+  const music = new LocalMusicLibrary({ root: musicRoot, logger, client, getUser }) as unknown as LocalMusicLibraryPort;
 
   const loadMusic = async (): Promise<boolean> => {
     try {
@@ -175,10 +179,10 @@ export function bindFeaturesSurface({
   bindRoute('uploadMusic', uploadMusic);
 
   const favorites = new FavoritesWorkspace({
-    db: client,
+    db: client as FavoritesClient | null | undefined,
     getUser,
     writer: () => win.rimOpenWriter?.(),
-    logger
+    logger: logger as FavoritesLogger | null | undefined
   });
 
   const openWriter = async (): Promise<void> => {
@@ -208,7 +212,8 @@ export function bindFeaturesSurface({
       win.alert?.('Сообщение не найдено в текущей переписке.');
       return;
     }
-    await favorites.saveMessage(message);
+    const saved = await favorites.saveMessage(message);
+    if (!saved) return;
     try {
       conversationList?.touchFavoritesActivity?.();
       conversationList?.ensureFavoritesRow?.();
@@ -224,14 +229,23 @@ export function bindFeaturesSurface({
   // NavigationSectionController owns tab switching and invokes win.loadMusic.
   // Avoid a second capture-phase render, which caused the legacy UI to flash.
 
-  const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
-  win.__RIM_FEATURES_SURFACE_OWNED = true;
-  lifecycle?.add?.(() => {
-    for (const cleanup of routeCleanups.reverse()) cleanup();
-    if (win.__RIM_FEATURES_SURFACE_OWNED === true) {
-      if (previousOwnership === undefined) delete win.__RIM_FEATURES_SURFACE_OWNED;
-      else win.__RIM_FEATURES_SURFACE_OWNED = previousOwnership;
+  routeCleanups.push(bindOwnedGlobal(win, '__RIM_FEATURES_SURFACE_OWNED', true));
+  lifecycle?.add?.(async () => {
+    // A surface teardown must not leave the full-screen Favorites overlay
+    // attached to the document after its routes and owners have been released.
+    favorites.close({ restoreChatList: false });
+    try {
+      await writer.dispose();
+    } catch (error) {
+      logger?.warn?.('writer.dispose.failed', { message: errorMessage(error) });
     }
+    try {
+      music.dispose?.();
+    } catch (error) {
+      logger?.warn?.('music.dispose.failed', { message: errorMessage(error) });
+    }
+    musicRoot.remove?.();
+    for (const cleanup of routeCleanups.reverse()) cleanup();
   });
 
   logger?.info?.('composition.featuresSurface.bound', {});

@@ -42,7 +42,7 @@ test('peer avatar delegates profile activation to the chat shell and profile exp
   assert.match(header, /avatarNode\.setAttribute\(["']role["'], canOpenProfile \? ["']button["'] : ["']img["']\)/);
   assert.match(shell, /headerClickHandler = event =>/);
   assert.match(shell, /openUserProfile/);
-  assert.match(social, /startSecretChatWith\('\$\{esc\(profile\?\.id\)\}'\)/);
+  assert.match(social, /startSecretChatWith\('\$\{escapeHtml\(profile\?\.id\)\}'\)/);
 });
 
 test('shared community creation maps secret mode to E2E-required domain commands', () => {

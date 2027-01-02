@@ -19,9 +19,10 @@ function bindOwnedGlobal(target, key, handler) {
   return () => {
     if (!lease.active) return;
     lease.active = false;
+    if (targetOwners?.get(key) !== lease) return;
     if (target[key] !== handler) {
-      if (targetOwners?.get(key) === lease) targetOwners.delete(key);
-      if (targetOwners?.size === 0) owners.delete(target);
+      targetOwners.delete(key);
+      if (targetOwners.size === 0) owners.delete(target);
       return;
     }
     let cursor = lease.parent;

@@ -250,12 +250,15 @@
       "tests/financial-recipient-resolver.test.js",
       "tests/group-directory.test.js",
       "tests/global-lease.test.js",
+      "tests/features-surface.test.js",
+      "tests/lite-writer-lifecycle.test.js",
       "tests/conversation-open-surface.test.js",
       "tests/conversation-shell-integration.test.js",
       "tests/legacy-integration-contract.test.js",
       "tests/message-timeline-surface-lifecycle.test.js",
       "tests/message-commands-surface-lifecycle.test.js",
       "tests/settings-surface-global-lifecycle.test.js",
+      "tests/social-surface-lifecycle.test.js",
       "tests/appearance-integration.test.js",
       "tests/block-list-integration.test.js",
       "tests/direct-privacy-integration.test.js",
@@ -2012,6 +2015,7 @@
     "tests": [
       "tests/own-presence-controller.test.js",
       "tests/types/own-presence-controller.typecheck.ts",
+      "tests/types/conversation-open-surface.typecheck.ts",
       "tests/push-notifications.test.js"
     ],
     "production": "The server-authoritative presence migration remains pending production application. The presence client now fails closed until that migration is applied. The push Edge Function source change has not been deployed; production Edge Function deployment was not performed.",
@@ -2024,5 +2028,24 @@
       "4051a8c94ae179ce3af11f7176b428a08435e3bb"
     ],
     "validation": "Merged to main after TypeScript/runtime parity, security regression, architecture/syntax checks, PostgreSQL 17 migration/RLS integration, full project verification (2,638 tests, 0 failures), Cloudflare asset build, browser smoke tests and financial ledger integration passed. No production Supabase migration or Edge Function deployment was performed."
+  },
+  "iteration_291": {
+    "status": "pull_request_open",
+    "changes": [
+      "Introduced a strict TypeScript composition contract for conversation navigation and open orchestration while retaining the generated JavaScript runtime entrypoint.",
+      "Typed repository, lifecycle, container, window globals, conversation state, read receipts, typing presence and callback ports.",
+      "Preserved ownership-aware global route leases and sign-out cleanup behavior."
+    ],
+    "typescript_sources": [
+      "src/composition/conversation-open-surface.ts"
+    ],
+    "runtime_outputs": [
+      "src/composition/conversation-open-surface.js"
+    ],
+    "tests": [
+      "tests/types/conversation-open-surface.typecheck.ts",
+      "tests/conversation-open-surface.test.js"
+    ],
+    "validation": "Pending TypeScript strict checks, generated JavaScript parity, lifecycle tests and full project verification."
   }
 }

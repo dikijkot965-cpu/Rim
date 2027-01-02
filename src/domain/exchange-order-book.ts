@@ -170,13 +170,13 @@ export function matchLimitOrders(
     if (ids.has(order.id)) throw new TypeError('Order IDs must be unique within a matching batch.');
     ids.add(order.id);
   }
-  if (all.some(order => Date.parse(order.createdAt) > instant)) {
-    throw new RangeError('Orders cannot be matched before their creation time.');
-  }
   const marketIds = new Set(all.map(order => order.marketId));
   const currencies = new Set(all.map(order => order.quoteCurrencyCode));
   if (marketIds.size > 1 || currencies.size > 1) {
     throw new TypeError('Orders from different markets or quote currencies cannot be matched together.');
+  }
+  if (all.some(order => Date.parse(order.createdAt) > instant)) {
+    throw new RangeError('Orders cannot be matched before their creation time.');
   }
   const expiredOrderIds = all
     .filter(order => order.expiresAt !== null && Date.parse(order.expiresAt) <= instant)

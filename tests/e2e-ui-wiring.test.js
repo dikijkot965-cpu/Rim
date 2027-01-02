@@ -10,7 +10,7 @@ test('secret direct chats are created without a lock button and retain optional 
   const open = read('src/composition/conversation-open-surface.js');
   const app = read('src/app.js');
   assert.match(service, /rim_create_secret_direct_chat/);
-  assert.match(profile, /Секретный чат E2E/);
+  assert.ok(profile.includes('Секретный чат E2E') || profile.includes('\\u0421\\u0435\\u043A\\u0440\\u0435\\u0442\\u043D\\u044B\\u0439 \\u0447\\u0430\\u0442 E2E'));
   assert.match(open, /conversation\.opened/);
   assert.match(app, /verifyScopeExchange\(\{ type: 'direct', id: conversation\.id \}, scope\.value\.memberUserIds\)/);
   assert.doesNotMatch(app, /rimE2EVerifyBtn/);
@@ -77,7 +77,7 @@ test('chat actions menu exposes wallpaper, scoped search, secret direct creation
   assert.match(app, /data-rim-chat-menu-action="delete"/);
   assert.match(app, /e2eMessageStore\.removeConversation\(conversation\.id, \{ expectedUserId: user\.id \}\)/);
   assert.match(app, /localStorage\.removeItem\(wallpaperKey\)/);
-  assert.match(social, /win\.newSecretDirectChat = openSecretDirectPicker/);
+  assert.match(social, /bindGlobal\(["']newSecretDirectChat["'], openSecretDirectPicker\)/);
   assert.doesNotMatch(social, /🔒 Секретный чат E2E/);
   assert.doesNotMatch(creation, /🔒 Создать секретный чат/);
   assert.match(social, /directChat\.findByUsername\(username\)/);

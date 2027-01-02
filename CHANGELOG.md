@@ -1,3 +1,11 @@
+## Composition TypeScript and lifecycle follow-up — 2027-01-02
+
+- Added authoritative TypeScript composition/runtime pairs for conversation opening, social actions and Favorites Workspace, bringing TypeScript-owned runtime modules to 179 of 203 (88.2%).
+- Replaced broad composition `any` ports with service-owned user, conversation, message, repository, client, lifecycle, logger and browser-global contracts; added compile-time contract tests.
+- Moved social and feature browser routes to ownership-aware leases, preserved previous handlers and later owners, disposed modal/player/editor resources, and corrected Favorites save/delete failure handling.
+- Preserved forwarding hide-sender/caption options and prevented Favorites activity indicators from updating when message persistence fails.
+- No database schema, RLS policy, production deployment or production data was changed by these application-layer migrations.
+
 ## Production SECURITY DEFINER migration — 2027-01-02
 
 - Applied migration 20270102062304 to the active Supabase project after PostgreSQL 17 integration passed.
