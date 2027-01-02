@@ -1,3 +1,12 @@
+## Chat audience ownership and pinned-message removal — 2027-01-02
+
+- PR #323 moved `chat-audience` global entrypoints to `bindOwnedGlobal` leases. `openChatInfo`, `addGroupMember`, `openPinnedMessages`, `pinMessage`, `unpinMessage` and `__RIM_PINNED_MESSAGES_OWNED` now restore their previous values when the composition lifecycle is disposed.
+- The active conversation is obtained from the injected state getter; `window.activeConversation` remains only a compatibility fallback.
+- Added a real `unpinMessage` route. The delete is scoped by current user ID, conversation ID and message ID. `PinnedMessagesController` awaits the persistence callback before reopening the modal; older embedders retain the legacy window-hook fallback.
+- `chat-audience.ts` and `pinned-messages-controller.ts` are authoritative TypeScript sources; their JavaScript browser-runtime files are generated and parity-checked.
+- CI passed: TypeScript/runtime parity; 2,687/2,687 unit/regression tests; 6/6 Signal Relay tests; browser smoke; Cloudflare build; isolated bot-runtime image build/smoke; PostgreSQL 17 migration/security and financial-ledger workflows.
+- No database schema migration or production data mutation was performed by this change. The new unpin operation uses the existing `message_pins` table and authenticated client path.
+
 ## Message composition TypeScript migration — 2027-01-02
 
 - PR #319 moved message-timeline rendering, conversation navigation and mark-read operations behind explicit composition ports. Legacy window callbacks remain only as bounded compatibility fallbacks.
