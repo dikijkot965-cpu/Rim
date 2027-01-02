@@ -10,7 +10,7 @@ test('ProfileRepository exists and session binds getProfiles', () => {
   const session = readFileSync(join(root, 'src/composition/conversation-session-surface.js'), 'utf8');
   assert.match(repo, /class ProfileRepository/);
   assert.match(repo, /getByIds/);
-  assert.match(session, /win\.getProfiles/);
+  assert.match(session, /bindGlobal\(["']getProfiles["'], getProfiles\)/);
   assert.match(session, /ProfileRepository/);
 });
 
