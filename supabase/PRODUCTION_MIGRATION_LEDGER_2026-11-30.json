@@ -2,9 +2,9 @@
   "schema_version": 1,
   "captured_at": "2026-12-30T12:34:59.709Z",
   "project_ref": "xxvcsaomkyknudoaixbs",
-  "production_applied_migration_count": 229,
+  "production_applied_migration_count": 230,
   "repository_migration_file_count": 234,
-  "exact_version_matches": 229,
+  "exact_version_matches": 230,
   "applied_migrations_missing_local_source": 0,
   "duplicate_local_versions": [],
   "db_push_allowed": false,
@@ -1383,6 +1383,12 @@
       "name": "rim_chat_tombstone_constraint_and_media_namespace",
       "source_path": "supabase/migrations/20270102051959_rim_chat_tombstone_constraint_and_media_namespace.sql",
       "source_status": "present"
+    },
+    {
+      "version": "20270102062304",
+      "name": "rim_security_definer_null_input_and_e2e_invite_guards",
+      "source_path": "supabase/migrations/20270102062304_rim_security_definer_null_input_and_e2e_invite_guards.sql",
+      "source_status": "present"
     }
   ],
   "archived_source_snapshots": [
@@ -1405,17 +1411,15 @@
     "20261220003600",
     "20261227183000",
     "20270101110000",
-    "20270101130000",
-    "20270102060000"
+    "20270101130000"
   ],
   "unregistered_local_migration_versions": [
     "20261220003600",
     "20261227183000",
     "20270101110000",
-    "20270101130000",
-    "20270102060000"
+    "20270101130000"
   ],
-  "pending_local_migration_count": 5,
+  "pending_local_migration_count": 4,
   "pending_local_migrations": [
     {
       "version": "20261220003600",
@@ -1444,13 +1448,6 @@
       "source_path": "supabase/migrations/20270101130000_rim_group_member_block_consent.sql",
       "source_status": "pending",
       "reason": "Database-level block-list consent guard for group membership additions. Requires isolated PostgreSQL 17 replay and review of trigger interaction with existing group/E2E membership paths before production deployment."
-    },
-    {
-      "version": "20270102060000",
-      "name": "rim_security_definer_null_input_and_e2e_invite_guards",
-      "source_path": "supabase/migrations/20270102060000_rim_security_definer_null_input_and_e2e_invite_guards.sql",
-      "source_status": "pending",
-      "reason": "Fail-closed NULL validation for SECURITY DEFINER RPC inputs and an E2E channel-invite transition guard. Requires the dedicated PostgreSQL 17 adversarial integration job and production function owner/ACL/search_path comparison before applying to production."
     }
   ]
 }
