@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../assets/css/rim-channel-telegram.css', import.meta.url), 'utf8');
+const themeCss = await readFile(new URL('../assets/css/rim-channel-theme-overrides.css', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('channel design stylesheet is loaded with a fresh cache key', () => {
@@ -85,7 +86,7 @@ test('channel post composer follows the message history and Telegram album layou
   assert.ok(!postsLine.includes('${composerHtml}'));
   assert.match(source, /<\/main>\s*\$\{composerHtml\}/);
   assert.ok(postsLine.indexOf('${pinnedHtml}') < postsLine.indexOf('rim-cf-post-list'));
-  assert.match(css, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
+  assert.match(themeCss, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
   assert.match(css, /data-media-count="3"\]\s*\{/);
   assert.match(css, /grid-row:span 2/);
 });
@@ -143,7 +144,7 @@ test('fullscreen editor, comments and settings layouts reserve the mobile safe a
     '#rimChannelFull .rim-cf-compose-window',
     '#rimChannelFull .rim-cf-comments-dialog:not([hidden])',
     '#rimChannelFull .rim-cf-comments-window'
-  ]) assert.ok(css.includes(selector), 'Missing full-screen channel surface: ' + selector);
-  assert.match(css, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
+  ]) assert.ok(themeCss.includes(selector), 'Missing full-screen channel surface: ' + selector);
+  assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
   assert.match(css, /padding-bottom:max\(10px,env\(safe-area-inset-bottom\)\)/);
 });
