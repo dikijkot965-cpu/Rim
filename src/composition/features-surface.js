@@ -120,8 +120,19 @@ function bindFeaturesSurface({
   };
   bindRoute("rimSaveMessageToFavorites", saveMessageToFavorites);
   routeCleanups.push(bindOwnedGlobal(win, "__RIM_FEATURES_SURFACE_OWNED", true));
-  lifecycle?.add?.(() => {
+  lifecycle?.add?.(async () => {
     favorites.close({ restoreChatList: false });
+    try {
+      await writer.dispose();
+    } catch (error) {
+      logger?.warn?.("writer.dispose.failed", { message: errorMessage(error) });
+    }
+    try {
+      music.dispose?.();
+    } catch (error) {
+      logger?.warn?.("music.dispose.failed", { message: errorMessage(error) });
+    }
+    musicRoot.remove?.();
     for (const cleanup of routeCleanups.reverse()) cleanup();
   });
   logger?.info?.("composition.featuresSurface.bound", {});
