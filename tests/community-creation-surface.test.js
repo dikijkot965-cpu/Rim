@@ -60,6 +60,14 @@ function harness(commandResult, notify = () => {}, initialRoutes = {}) {
   return {
     open: () => win.rimOpenCommunityCreate(),
     submitDirect: () => win.rimCreateCommunity(),
+    clickAction: async selector => {
+      const event = {
+        target: { closest(candidate) { return candidate === selector ? {} : null; } },
+        preventDefault() {}
+      };
+      listeners.click(event);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    },
     clickSubmit: async () => {
       const event = {
         target: { closest(selector) { return selector === '[data-rim-community-submit]' ? button : null; } },
@@ -143,4 +151,25 @@ test('community surface teardown restores prior routes and preserves routes inst
   second.dispose();
   assert.equal(second.windowRef.newGroupChat, newerOwner);
   assert.equal(second.windowRef.rimOpenCommunityCreate, undefined);
+});
+
+
+test('secret direct route rejection is handled and reported to the user', async () => {
+  const messages = [];
+  const h = harness({ ok: true }, message => messages.push(message), {
+    newSecretDirectChat: async () => { throw new Error('temporary failure'); }
+  });
+  assert.equal(h.open(), true);
+  await h.clickAction('[data-rim-community-secret-direct]');
+  assert.equal(h.closeCount, 1);
+  assert.ok(messages.some(message => message.includes('Создание секретного чата временно недоступно.')));
+});
+
+test('missing group directory route reports unavailability instead of silently closing', async () => {
+  const messages = [];
+  const h = harness({ ok: true }, message => messages.push(message));
+  assert.equal(h.open(), true);
+  await h.clickAction('[data-rim-community-directory]');
+  assert.equal(h.closeCount, 1);
+  assert.ok(messages.some(message => message.includes('Каталог групп временно недоступен.')));
 });
