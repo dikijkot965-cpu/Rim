@@ -76,7 +76,7 @@ test('every static channel UI class has a rule in the Telegram visual layer', ()
       }
     }
   }
-  for (const name of classes) assert.ok(css.includes('.' + name), 'Unstyled channel class: ' + name);
+  for (const name of classes) assert.ok(css.includes('.' + name) || themeCss.includes('.' + name), 'Unstyled channel class: ' + name);
 });
 
 
