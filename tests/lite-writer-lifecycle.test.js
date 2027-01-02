@@ -14,7 +14,7 @@ test('dispose flushes the active document before removing the editor root', asyn
   workspace.root = { remove() { removeCalls += 1; } };
   workspace.save = async () => { saveCalls += 1; };
 
-  await workspace.dispose();
+  await Promise.all([workspace.dispose(), workspace.dispose()]);
 
   assert.equal(saveCalls, 1);
   assert.equal(removeCalls, 1);
