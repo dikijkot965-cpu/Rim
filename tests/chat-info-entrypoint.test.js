@@ -12,10 +12,10 @@ test('chat info is composed once and receives explicit state and presentation po
   assert.match(app, /conversationTitle: displayConversationTitle/);
   assert.equal((app.match(/new ChatInfoController\(/g) || []).length, 0, 'app must not create a duplicate controller');
   assert.match(surface, /new ChatInfoController\(/);
-  assert.match(surface, /getActiveConversation,/);
+  assert.match(surface, /getActiveConversation: readActiveConversation/);
   assert.match(surface, /getConversationList,/);
   assert.match(surface, /conversationTitle,/);
-  assert.match(surface, /win\.openChatInfo = async/);
-  assert.match(surface, /chatInfo\.dispose/);
+  assert.match(surface, /bindGlobal\((['"])openChatInfo\1/);
+  assert.match(surface, /chatInfo\)?\.dispose/);
   assert.doesNotMatch(bootstrap, /function conversationTitle/);
 });
