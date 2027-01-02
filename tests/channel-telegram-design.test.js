@@ -61,7 +61,7 @@ test('channel feed uses the compact Telegram conversation hierarchy rather than 
   assert.ok(source.includes('data-active-tab="${active}"'));
   assert.ok(source.includes('${managerPanel}'));
   assert.ok(source.includes("const sectionTabs = active === 'posts' ? '' : tabHtml"));
-  assert.ok(source.includes('return `${searchBar}${sectionTabs}'));
+  assert.ok(source.includes('return `<div class="rim-cf-feed-content bubbles-inner is-broadcast">${searchBar}${sectionTabs}'));
   assert.doesNotMatch(source.slice(source.indexOf('  #renderEnrichedFeed(state)'), source.indexOf('  #renderCommentRows')), /return `<section class="rim-cf-hero"/);
 });
 
