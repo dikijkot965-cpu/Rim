@@ -53,6 +53,8 @@ export function bindMessageCommandsSurface({
   windowRef = globalThis.window,
   renderMessages = null,
   loadMessages = null,
+  resizeComposer = null,
+  cancelReply = null,
   setReplyTarget = () => {},
   replyTargets: sharedReplyTargets = null
 } = {}) {
@@ -66,6 +68,12 @@ export function bindMessageCommandsSurface({
   const reloadTimeline = async () => typeof loadMessages === 'function'
     ? loadMessages()
     : win.loadMessages?.();
+  const resizeMessageComposer = input => typeof resizeComposer === 'function'
+    ? resizeComposer(input)
+    : win.resizeComposer?.(input);
+  const clearReplyTarget = () => typeof cancelReply === 'function'
+    ? cancelReply()
+    : win.cancelReply?.();
   const globalCleanups = [];
   const bindGlobal = (key, handler) => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
@@ -191,7 +199,7 @@ export function bindMessageCommandsSurface({
       const decorations = container?.get?.('messageDecorations');
       if (typeof decorations?.decorate === 'function') await decorations.decorate();
     },
-    clearReply: () => win.cancelReply?.()
+    clearReply: () => clearReplyTarget()
   });
 
   container?.value?.('messageCommands', messageCommands);
@@ -294,7 +302,7 @@ export function bindMessageCommandsSurface({
     if (input) {
       input.value = '';
       input.style.height = '40px';
-      win.resizeComposer?.(input);
+      resizeMessageComposer(input);
       try { input.focus({ preventScroll: true }); } catch { try { input.focus(); } catch {} }
     }
     doc.getElementById('stickerPanel')?.classList.add('hidden');
@@ -370,7 +378,7 @@ export function bindMessageCommandsSurface({
 
         if (input && isCurrentConversation() && isCurrentUser() && !input.value) {
           input.value = submittedText;
-          win.resizeComposer?.(input);
+          resizeMessageComposer(input);
         }
       }
       return reportMessageCommand(result, { notify, logger });
