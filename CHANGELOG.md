@@ -1,8 +1,9 @@
-## Imperial cabinet notification fallback hardening — 2027-01-02
+## Community creation TypeScript composition — 2027-01-02
 
-- Hardened the existing TypeScript-owned imperial cabinet controller so an unavailable or throwing notification counter cannot prevent the modal from opening.
-- Added compile-time contract assertions and regression coverage for fractional, negative, non-finite and throwing notification counts.
-- This is a hardening change to an already registered TypeScript runtime pair; it does not change the migration inventory. No database or authorization behavior changed.
+- Migrated the community-creation composition surface to an authoritative TypeScript source and registered its generated JavaScript runtime pair.
+- Added explicit contracts for group/channel command adapters, the browser modal host, DOM events, profile lookup, container, logger and lifecycle.
+- Preserved application-service validation and server-side command ownership; optional Zladen lookup remains best-effort.
+- Added compile-time contract assertions and recorded the composition boundary in an ADR. No database schema, RLS policy or production data changed.
 
 ## Composition TypeScript and lifecycle follow-up — 2027-01-02
 
