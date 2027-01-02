@@ -766,17 +766,7 @@ export class ChannelFeedController {
     let content = '';
     const e2ePending = channel.e2e_mode === 'pending';
     const e2eActionHtml = channel.is_public === false && manager ? `<div class="rim-cf-e2e-banner"><span>Защита канала</span><button type="button" class="rim-cf-hero-secondary" data-rim-cf-action="e2e-setup">${channel.e2e_mode === 'required' ? 'Проверить E2E' : channel.e2e_mode === 'pending' ? 'Завершить настройку E2E' : 'Включить E2E'}</button></div>` : '';
-    const composerHtml = canPost ? `<section class="rim-cf-composer" aria-label="Новая публикация">
-      <div class="rim-cf-composer-row">
-        ${e2eActive ? '' : '<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="choose-media" aria-label="Прикрепить фото"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9" r="1.5" fill="currentColor"/><path d="m4 17 5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'}
-        <textarea id="rimChannelPostBody" class="field" rows="1" maxlength="8000" aria-label="Текст публикации" placeholder="${e2ePending ? 'Завершите настройку E2E…' : 'Сообщение каналу…'}" ${e2ePending ? 'disabled' : ''}></textarea>
-        ${e2eActive ? '' : '<button type="button" class="rim-cf-composer-tool" data-rim-cf-action="create-poll" aria-label="Создать опрос"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'}
-        <button type="button" class="primary-btn rim-cf-composer-send" data-rim-cf-action="publish" aria-label="Опубликовать" ${e2ePending ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-5.8 18-3.1-7.1L3 11.5Zm9.1 2.4L21 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <input id="rimChannelPostMedia" class="rim-cf-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
-      <div class="rim-cf-media-hint" id="rimChannelPostMediaName" aria-live="polite"></div>
-    </section>` : '';
-    if (active === 'posts') content = `${e2eActionHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div><div class="rim-cf-post-list">${postsHtml}</div>${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':''}${composerHtml}`;
+    if (active === 'posts') content = `${e2eActionHtml}${pinnedHtml}${pollHtml}<div class="rim-cf-section-heading"><h3>Публикации</h3><span>${posts.length} загружено</span></div><div class="rim-cf-post-list">${postsHtml}</div>${hasMorePosts?'<button class="action-btn rim-cf-load-older" type="button" data-rim-cf-action="load-older">Показать более ранние публикации</button>':''}`;
     else if (active === 'media') content = `<div class="rim-cf-section-heading"><h3>Медиа</h3><span>${assets.media?.length||0}</span></div>${assets.loading?'<div class="rim-cf-empty">Загружаем медиа…</div>':assets.media?.length?`<div class="rim-cf-media-grid">${assets.media.map(item=>{const url=sanitizeChannelMediaUrl(item.media_url);if(!url)return '';const safeUrl=escapeHtml(url);const video=String(item.mime_type||'').toLowerCase().startsWith('video/')||['video','animation','video_note'].includes(String(item.kind||''));const media=video?`<video src="${safeUrl}" muted playsinline preload="metadata"></video><i>▶</i>`:`<img src="${safeUrl}" alt="Медиа канала" loading="lazy">`;return `<button type="button" class="rim-cf-media-tile" data-rim-cf-action="open-media" data-media-url="${safeUrl}" data-media-alt="Медиа канала" data-media-type="${video?'video':'image'}">${media}<span>${formatWhen(item.created_at)}</span></button>`}).filter(Boolean).join('')}</div>`:'<div class="rim-cf-empty"><b>Медиа пока нет</b><span>Фотографии и видео из публикаций будут собираться здесь.</span></div>'}`;
     else if (active === 'links') content = `<div class="rim-cf-section-heading"><h3>Ссылки</h3><span>${assets.links?.length||0}</span></div>${assets.links?.length?assets.links.map(link=>`<div class="rim-cf-link-card"><div><b>${escapeHtml(link.url)}</b><small>${formatWhen(link.created_at)}</small></div><button type="button" data-rim-cf-action="copy-link" data-url="${escapeHtml(link.url)}">Копировать</button><button type="button" data-rim-cf-action="goto-post" data-post-id="${escapeHtml(link.postId)}">Пост</button></div>`).join(''):'<div class="rim-cf-empty"><b>Ссылок пока нет</b><span>Ссылки из публикаций появятся в этом разделе автоматически.</span></div>'}`;
     else if (active === 'about') content = profileDetailsHtml;
@@ -1849,16 +1839,25 @@ export class ChannelFeedController {
     }
     const client = this.repository?.client;
     if (!client) { this.notify?.('Нет подключения к базе.'); return; }
+    const selectedEmoji = String(emoji || '👍');
     const { error } = await client.from('channel_reactions').upsert({
       post_id: postId,
       user_id: user.id,
-      emoji: emoji || '👍'
+      emoji: selectedEmoji
     });
-    if (error) this.notify?.(error.message);
-    else {
-      this.notify?.('Реакция добавлена.');
-      if (channel?.id) await this.open(channel.id);
+    if (error) {
+      this.notify?.(error.message);
+      return;
     }
+    if (state && this.feedState === state) {
+      const current = Array.isArray(state.reactions) ? state.reactions : [];
+      const next = current.filter(row => !(String(row.post_id) === String(postId) && String(row.user_id) === String(user.id)));
+      next.push({ post_id: postId, user_id: user.id, emoji: selectedEmoji });
+      state.reactions = next;
+      const main = this.boundRoot?.querySelector?.('.rim-cf-scroll');
+      if (main) main.innerHTML = this.#renderEnrichedFeed(state);
+    }
+    this.notify?.('Реакция добавлена.');
   }
 
   dispose() {
