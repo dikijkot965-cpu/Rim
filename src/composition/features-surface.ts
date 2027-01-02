@@ -227,6 +227,8 @@ export function bindFeaturesSurface({
   const previousOwnership = win.__RIM_FEATURES_SURFACE_OWNED;
   win.__RIM_FEATURES_SURFACE_OWNED = true;
   lifecycle?.add?.(() => {
+    // Teardown invalidates pending tab loads and removes the overlay before routes are released.
+    favorites.close({ restoreChatList: false });
     for (const cleanup of routeCleanups.reverse()) cleanup();
     if (win.__RIM_FEATURES_SURFACE_OWNED === true) {
       if (previousOwnership === undefined) delete win.__RIM_FEATURES_SURFACE_OWNED;
