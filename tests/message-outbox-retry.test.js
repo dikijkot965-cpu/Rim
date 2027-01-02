@@ -63,3 +63,66 @@ test('outbox retry timer is cleared on dispose and never flushes another account
   await new Promise(resolve => setTimeout(resolve, 2100));
   assert.deepEqual(sent, ['pending']);
 });
+
+
+test('outbox preserves a message enqueued while another message is in flight', async () => {
+  let releaseFirst;
+  let markStarted;
+  const firstStarted = new Promise(resolve => { markStarted = resolve; });
+  const sent = [];
+  const storage = memoryStorage();
+  const service = new MessageOutboxService({
+    storage,
+    getUserId: () => 'user-a',
+    windowRef: { navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} },
+    sendText: async body => {
+      sent.push(body);
+      if (body === 'first') {
+        markStarted();
+        await new Promise(resolve => { releaseFirst = resolve; });
+      }
+      return { ok: true, value: { id: 'accepted-' + body } };
+    }
+  });
+
+  const first = service.enqueueText({ conversationId: 'chat-a', body: 'first' });
+  assert.equal(first.ok, true);
+  const flushing = service.flush();
+  await firstStarted;
+  const second = service.enqueueText({ conversationId: 'chat-a', body: 'second' });
+  assert.equal(second.ok, true);
+
+  releaseFirst();
+  const firstFlush = await flushing;
+  assert.equal(firstFlush.ok, true);
+  assert.deepEqual(sent, ['first']);
+  assert.deepEqual(service.list().map(item => item.id), [second.value.id]);
+
+  const secondFlush = await service.flush();
+  assert.equal(secondFlush.ok, true);
+  assert.deepEqual(sent, ['first', 'second']);
+  assert.deepEqual(service.list(), []);
+  service.dispose();
+});
+
+test('typed TIMEOUT errors are treated as network failures and remain retryable', async () => {
+  const service = new MessageOutboxService({
+    storage: memoryStorage(),
+    getUserId: () => 'user-a',
+    windowRef: { navigator: { onLine: true }, addEventListener() {}, removeEventListener() {} },
+    sendText: async () => {
+      throw Object.assign(new Error('Истекло время ожидания сервера переписок.'), { code: 'TIMEOUT' });
+    }
+  });
+  const queued = service.enqueueText({ conversationId: 'chat-a', body: 'same message', clientMessageId: 'stable-timeout-id' });
+  assert.equal(queued.ok, true);
+
+  const result = await service.flush();
+  assert.equal(result.ok, true);
+  const remaining = service.list();
+  assert.equal(remaining.length, 1);
+  assert.equal(remaining[0].id, 'stable-timeout-id');
+  assert.equal(remaining[0].status, 'failed');
+  assert.match(remaining[0].lastError, /время ожидания/);
+  service.dispose();
+});
