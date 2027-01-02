@@ -984,7 +984,7 @@ export class ChannelFeedController {
     const full = this.document?.createElement?.('section');
     if (!full) return null;
     full.id = 'rimChannelFull';
-      full.classList.add('chat', 'tabs-tab', 'active');
+      full.className = 'chat tabs-tab active';
     full.setAttribute?.('aria-busy', 'true');
     full.setAttribute?.('aria-label', 'Загрузка канала');
     if (full.dataset) full.dataset.channelId = String(channelId || '');
