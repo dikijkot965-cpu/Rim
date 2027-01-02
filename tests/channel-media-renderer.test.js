@@ -18,7 +18,7 @@ test('renders video, audio and document attachments using native media controls'
   const audio = renderChannelPostMedia({ media_items: [{ kind: 'voice', mime_type: 'audio/ogg', media_url: 'https://cdn.example.test/voice.ogg' }] });
   const document = renderChannelPostMedia({ media_items: [{ kind: 'document', mime_type: 'application/pdf', media_url: 'https://cdn.example.test/file.pdf', file_name: 'report.pdf', file_size: 2048 }] });
   assert.match(video, /<video[^>]+controls/);
-  assert.match(audio, /<audio class="audio" controls/);
+  assert.match(audio, /<audio controls/);
   assert.match(document, /download="report\.pdf"/);
   assert.match(document, /2 КБ/);
 });
