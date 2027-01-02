@@ -782,6 +782,8 @@ const messageCommandsSurface = bindMessageCommandsSurface({
   },
   renderMessages: () => window.renderMessages?.(),
   loadMessages: timelineSurface.loadAndMarkActiveTimeline,
+  resizeComposer: input => window.resizeComposer?.(input),
+  cancelReply: () => replyTargets.cancel(),
   noteOutgoing: async () => {
     try { await conversationState.hydrateActivity?.(); }
     catch (error) {
