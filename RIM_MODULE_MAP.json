@@ -375,7 +375,7 @@
   ],
   "verification": {
     "command": "CI: npm run check; npm run check:syntax; npm test; npm run test:e2e:required; npm run test:e2e:relay; npm run build:cloudflare",
-    "node_tests": 2686,
+    "node_tests": 2687,
     "browser_e2e": "CI run 50287803439 passed 1,838/1,838 unit/regression tests, 6/6 Signal Relay integration tests, required browser smoke, architecture/syntax checks and Cloudflare build. Platform hardening run 50287803505, security SQL run 50287803449 and Pages deployment run 50287801596 passed on the same main commit.",
     "production_supabase_migration": "Production migration ledger revalidated 2026-12-20 after applying rim_channel_comment_replies and rim_channel_admin_action_log: 217 applied versions; repository contains 220 versioned SQL sources; 217 exact applied-version matches and 3 explicitly pending migrations. db push remains disabled pending full schema/function/RLS/policy equivalence.",
     "message_history": "MessageTimelineController owns newest-first cursor pagination, page size 50, incremental Realtime INSERT/UPDATE/DELETE and local E2E history. message-timeline-surface.ts is the typed composition source and message-timeline-surface.js is generated browser runtime. Rendering, conversation navigation and mark-read are injected ports.",
@@ -560,7 +560,8 @@
     "required_browser_smoke_tests": 3,
     "channel_publication_surface": "ChannelFeedController delegates complete publication-card markup to pure channel-publication-renderer.js; channel search uses channel-scoped Supabase ilike over full history, bounded to 50 results and enriched with profiles/reactions. Feed lifecycle and authorization remain in controller/repository boundaries.",
     "channel_admin_audit": "Append-only channel_admin_action_log with channel-manager RLS; UI exposes manager-only audit tab; client records pin/unpin, join request decisions, scheduled publish/cancel and post edit/delete actions.",
-    "composition_typescript": "Message timeline and command composition surfaces migrated to TypeScript sources with generated JavaScript runtime parity. CI on 2027-01-02: typecheck/runtime compatibility, 2,686 unit/regression tests, 6 Signal Relay tests, required browser smoke, Cloudflare build, and isolated bot-runtime image smoke all passed. No database or production deployment changes."
+    "composition_typescript": "Message timeline, message command and chat audience composition surfaces plus the pinned-message controller use authoritative TypeScript sources with generated JavaScript runtime parity. Chat-audience globals are ownership-leased and restored on disposal; pinned-message removal is awaited before modal reopen. CI on 2027-01-02: typecheck/runtime compatibility, 2,687 unit/regression tests, 6 Signal Relay tests, required browser smoke, Cloudflare asset build, isolated bot-runtime image smoke, PostgreSQL 17 migration/security and financial-ledger workflows all passed.",
+    "chat_audience": "chat-audience.ts is the typed composition source and chat-audience.js is generated runtime. openChatInfo, addGroupMember, openPinnedMessages, pinMessage, unpinMessage and __RIM_PINNED_MESSAGES_OWNED are registered with bindOwnedGlobal leases and previous values are restored on disposal. Pin/unpin mutations are scoped to current user, conversation and message; unpin completion precedes pinned modal reopen."
   },
   "iteration_135": {
     "bot_runtime": "source workspace and isolated-vm runtime prepared; runtime host not deployed",
@@ -2080,6 +2081,45 @@
       "bot_runtime_image_smoke": "passed",
       "production_schema_changed": false,
       "production_deployment": false
+    }
+  },
+  "iteration_293": {
+    "date": "2027-01-02",
+    "pinned_message_and_chat_audience_ownership": {
+      "pr": 323,
+      "authoritative_sources": [
+        "src/composition/chat-audience.ts",
+        "src/application/pinned-messages-controller.ts"
+      ],
+      "generated_runtime": [
+        "src/composition/chat-audience.js",
+        "src/application/pinned-messages-controller.js"
+      ],
+      "global_routes": [
+        "openChatInfo",
+        "addGroupMember",
+        "openPinnedMessages",
+        "pinMessage",
+        "unpinMessage",
+        "__RIM_PINNED_MESSAGES_OWNED"
+      ],
+      "lifecycle": "bindOwnedGlobal leases restore pre-existing values on disposal",
+      "unpin": "awaits user/conversation/message-scoped delete before modal reopen",
+      "typecheck": "passed",
+      "runtime_parity": "passed",
+      "unit_regression_tests": {
+        "passed": 2687,
+        "failed": 0
+      },
+      "signal_relay_tests": {
+        "passed": 6,
+        "failed": 0
+      },
+      "browser_smoke": "passed",
+      "cloudflare_build": "passed",
+      "bot_runtime_image_smoke": "passed",
+      "postgres_17_migrations": "passed",
+      "production_schema_changed": false
     }
   }
 }
