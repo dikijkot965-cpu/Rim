@@ -49,9 +49,9 @@ export interface MessageTimelineSurfaceDependencies {
   lifecycle?: MessageTimelineSurfaceLifecycle | null;
   documentRef?: Document;
   windowRef?: MessageTimelineSurfaceWindow;
-  renderMessages?: () => unknown | Promise<unknown>;
-  openConversation?: (id: string) => unknown | Promise<unknown>;
-  markConversationRead?: () => unknown | Promise<unknown>;
+  renderMessages?: (() => unknown | Promise<unknown>) | null;
+  openConversation?: ((id: string) => unknown | Promise<unknown>) | null;
+  markConversationRead?: (() => unknown | Promise<unknown>) | null;
   pageSize?: number;
 }
 function messageTimelineErrorMessage(error: unknown): string {
@@ -259,8 +259,8 @@ export function bindMessageTimelineSurface({
       try {
         await timeline.loadOlder();
       } catch (error) {
-        logger?.warn?.('messages.history.load.failed', { message: error?.message });
-        notify?.(`Не удалось загрузить историю: ${error?.message || error}`);
+        logger?.warn?.('messages.history.load.failed', { message: messageTimelineErrorMessage(error) });
+        notify?.(`Не удалось загрузить историю: ${messageTimelineErrorMessage(error) || error}`);
       } finally {
         updateHistoryButton();
       }
@@ -316,7 +316,7 @@ export function bindMessageTimelineSurface({
       return rows;
     } catch (error) {
       logger?.warn?.('messages.pinned.jump.failed', { messageId: id, message: messageTimelineErrorMessage(error) });
-      notify?.(error?.message || 'Не удалось перейти к сообщению.');
+      notify?.(messageTimelineErrorMessage(error) || 'Не удалось перейти к сообщению.');
       return [];
     }
   };
@@ -326,7 +326,7 @@ export function bindMessageTimelineSurface({
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) await openChat(target.conversation_id);
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) return [];
     const rows = await timeline.loadAround(target);
-    const escape = win.CSS?.escape || (value => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
+    const escape = (win as unknown as { CSS?: { escape?: (value: string) => string } }).CSS?.escape || ((value: string) => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
     const node = doc.querySelector?.('.message[data-id="' + escape(target.id) + '"]');
     node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     node?.classList?.add('rim-search-hit-active');
@@ -381,7 +381,7 @@ export function bindMessageTimelineSurface({
       }
       if (isCurrent() && node()?.querySelector?.('.rim-msg-loading')) {
         const currentRows = getMessages?.() || [];
-        node().innerHTML = currentRows.length
+        node()!.innerHTML = currentRows.length
           ? '<div class="notice" role="status">История обновляется. Повторите открытие переписки.</div>'
           : '<div class="empty-state">Здесь пока нет сообщений.<br>Начни разговор.</div>';
       }
@@ -389,7 +389,7 @@ export function bindMessageTimelineSurface({
     } catch (error) {
       logger?.error?.('messages.latest.load.failed', error, { conversationId });
       if (isCurrent() && node()) {
-        node().innerHTML = `<div class="notice" role="alert">Не удалось загрузить сообщения: ${escapeHtml(error?.message || error)}</div>`;
+        node()!.innerHTML = `<div class="notice" role="alert">Не удалось загрузить сообщения: ${escapeHtml(messageTimelineErrorMessage(error) || error)}</div>`;
       }
       throw error;
     }
@@ -404,7 +404,7 @@ export function bindMessageTimelineSurface({
   const onNetworkOnline = () => {
     if (!timeline.offlineFallback) return;
     void loadAndMarkActiveTimeline().catch(error =>
-      logger?.warn?.('offline.messages.reconnect.refresh.failed', { message: error?.message || String(error) })
+      logger?.warn?.('offline.messages.reconnect.refresh.failed', { message: messageTimelineErrorMessage(error) || String(error) })
     );
   };
   win.addEventListener?.('online', onNetworkOnline);
@@ -417,7 +417,7 @@ export function bindMessageTimelineSurface({
     const message = (event as CustomEvent<{ message?: any }>).detail?.message;
     const conversationId = message?.conversationId || message?.conversation_id;
     if (!conversationId || String(getActiveConversation?.()?.id) !== String(conversationId)) return;
-    timeline.refreshLocalMessages(conversationId).catch(error => logger?.warn?.('e2e.timeline.refresh.failed', { message: error?.message || String(error) }));
+    timeline.refreshLocalMessages(conversationId).catch(error => logger?.warn?.('e2e.timeline.refresh.failed', { message: messageTimelineErrorMessage(error) || String(error) }));
   };
   win.addEventListener?.('rim:e2e-message', onE2EMessage);
   bindGlobal('subscribeToMessages', options => timeline.subscribe(options));
