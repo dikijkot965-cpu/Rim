@@ -192,15 +192,19 @@ export function bindSocialSurface({
   container?.value?.('forwardMessages', forwardMessages);
   bindGlobal('__RIM_FORWARD_OWNED', true);
   const rimForwardChoose = id => forwardMessages.chooseTarget(id);
-  const rimForwardMessage = async (id, targetId) => {
-    const hide = doc.getElementById('rimForwardHideSender')?.checked === true;
-    const result = await forwardMessages.forward(id, targetId, hide);
+  const rimForwardMessage = async (id, targetId, hideSender, caption = '') => {
+    // The modal controller supplies both options explicitly. Keep the DOM
+    // fallback for legacy callers that still invoke this route with two args.
+    const hide = typeof hideSender === 'boolean'
+      ? hideSender
+      : doc.getElementById('rimForwardHideSender')?.checked === true;
+    const result = await forwardMessages.forward(id, targetId, hide, String(caption || ''));
     // ForwardMessageService already notifies, closes modal, and reloads when active.
     if (!result.ok) notify?.('Не удалось переслать: ' + (result.error?.message || result.error));
     return result;
   };
-  const rimDoForward = (id, conversationId, hideSender = false) =>
-    forwardMessages.forward(id, conversationId, hideSender);
+  const rimDoForward = (id, conversationId, hideSender = false, caption = '') =>
+    forwardMessages.forward(id, conversationId, hideSender, String(caption || ''));
   bindGlobal('rimForwardChoose', rimForwardChoose);
   bindGlobal('rimForwardMessage', rimForwardMessage);
   bindGlobal('rimDoForward', rimDoForward);
