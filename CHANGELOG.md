@@ -8,6 +8,7 @@
 - Replaced the remaining `any` ports in the conversation-open, chat-runtime and conversation-session composition roots with explicit repository, client, event, lifecycle, window, message and conversation contracts; added negative compile-time contract tests.
 - Moved chat-runtime and conversation-session browser globals (including `getProfiles`, shell application, pinned-message routes, voice action and ownership markers) to nested `bindOwnedGlobal` leases. Teardown now restores prior handlers, skips disposed owners and preserves foreign replacements instead of deleting or resetting newer bindings.
 - Removed the unsupported `windowRef` argument from `ConversationOpenService` composition; the service never consumed that option. Kept the runtime adapter and its generated JavaScript aligned.
+- Hardened Favorites Workspace rendering by escaping database-backed item IDs in delete attributes and guarding optional logger methods so a missing logger cannot mask save/delete failures; added focused regression tests.
 
 ## Settings global lifecycle — 2027-01-01
 
