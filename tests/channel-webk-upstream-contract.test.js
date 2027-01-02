@@ -35,7 +35,7 @@ test('RIM channel markup uses the corresponding Web K component structure', () =
     'sidebar-header topbar', 'chat-info-container', 'chat-info',
     'person-avatar', 'user-title', 'chat-utils',
     'chat-input chat-input-main', 'chat-input-wrapper',
-    'input-message-input', 'rim-cf-scroll bubbles',
+    'input-message-input', 'rim-cf-scroll bubbles bubbles-scrollable',
     'bubbles-inner is-broadcast'
   ]) assert.ok(channel.includes(selector), 'Missing Web K topbar/composer class: ' + selector);
   for (const selector of [
