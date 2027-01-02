@@ -32,7 +32,7 @@ test('message command composition reuses the timeline-owned reply target control
   const app = readFileSync(join(root, 'src/app.js'), 'utf8');
   const timeline = readFileSync(join(root, 'src/composition/message-timeline-surface.js'), 'utf8');
   const commands = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
-  assert.match(timeline, /container\?\.value\?\.\('replyTargets', replyTargets\)/);
+  assert.match(timeline, /container\?\.value\?\.\((['"])replyTargets\1, replyTargets\)/);
   assert.match(app, /bindMessageCommandsSurface\s*\(\s*\{[\s\S]*?replyTargets,/);
   assert.match(commands, /replyTargets: sharedReplyTargets = null/);
   assert.match(commands, /const replyTargets = sharedReplyTargets \|\| new ReplyTargetController/);
