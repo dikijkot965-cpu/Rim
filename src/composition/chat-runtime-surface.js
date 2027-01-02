@@ -43,7 +43,7 @@ function bindChatRuntimeSurface({
     logger
   });
   container?.value?.("readReceipts", readReceipts);
-  bindGlobal('__RIM_READ_RECEIPTS_OWNED', true);
+  bindGlobal("__RIM_READ_RECEIPTS_OWNED", true);
   const messageDecorations = new MessageDecorationsController({
     client,
     getUser,
@@ -51,7 +51,7 @@ function bindChatRuntimeSurface({
     logger
   });
   container?.value?.("messageDecorations", messageDecorations);
-  bindGlobal('__RIM_MESSAGE_DECORATIONS_OWNED', true);
+  bindGlobal("__RIM_MESSAGE_DECORATIONS_OWNED", true);
   const messageListRenderer = new MessageListRenderer({
     getOutboxMessages: () => {
       try {
@@ -91,9 +91,9 @@ function bindChatRuntimeSurface({
   }
   const openPinnedMessages = () => pinnedMessages.open();
   const refreshPinnedMessageBanner = () => pinnedMessages.renderCompactBanner();
-  bindGlobal('openPinnedMessages', openPinnedMessages);
-  bindGlobal('refreshPinnedMessageBanner', refreshPinnedMessageBanner);
-  bindGlobal('__rimMessageListRenderer', messageListRenderer);
+  bindGlobal("openPinnedMessages", openPinnedMessages);
+  bindGlobal("refreshPinnedMessageBanner", refreshPinnedMessageBanner);
+  bindGlobal("__rimMessageListRenderer", messageListRenderer);
   const voiceMessages = new VoiceMessageController({
     client,
     e2eScopeRepository,
@@ -114,9 +114,9 @@ function bindChatRuntimeSurface({
     logger
   });
   container?.value?.("voiceMessages", voiceMessages);
-  bindGlobal('__RIM_VOICE_OWNED', true);
+  bindGlobal("__RIM_VOICE_OWNED", true);
   const startVoiceMessage = () => voiceMessages.toggleRecording();
-  bindGlobal('rimStartVoiceMessage', startVoiceMessage);
+  bindGlobal("rimStartVoiceMessage", startVoiceMessage);
   voiceMessages.ensureButton();
   lifecycle?.add?.(() => voiceMessages.dispose());
   let voiceRefreshTimer = null;
@@ -146,7 +146,7 @@ function bindChatRuntimeSurface({
     logger
   });
   container?.value?.("typingPresence", typingPresence);
-  bindGlobal('__RIM_TYPING_PRESENCE_OWNED', true);
+  bindGlobal("__RIM_TYPING_PRESENCE_OWNED", true);
   typingPresence.bindInput();
   lifecycle?.add?.(() => typingPresence.dispose());
   const ownPresence = new OwnPresenceController({
@@ -155,7 +155,7 @@ function bindChatRuntimeSurface({
     logger
   });
   container?.value?.("ownPresence", ownPresence);
-  bindGlobal('__RIM_OWN_PRESENCE_OWNED', true);
+  bindGlobal("__RIM_OWN_PRESENCE_OWNED", true);
   ownPresence.start();
   lifecycle?.add?.(() => ownPresence.dispose());
   const unsubscribeOwnPresenceAuth = bindAuthStateSubscription(client, (event) => {
