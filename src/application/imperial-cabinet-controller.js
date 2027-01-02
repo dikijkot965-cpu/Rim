@@ -12,7 +12,12 @@ class ImperialCabinetController {
     this.notificationCount = notificationCount;
   }
   open() {
-    const rawCount = Number(this.notificationCount?.() || 0);
+    let rawCount = 0;
+    try {
+      rawCount = Number(this.notificationCount?.() || 0);
+    } catch {
+      rawCount = 0;
+    }
     const count = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
     const badge = count ? ` <span class="feature-count">${count}</span>` : "";
     this.showModal(`<h2 class="modal-title">\u269C \u0418\u043C\u043F\u0435\u0440\u0441\u043A\u0438\u0439 \u043A\u0430\u0431\u0438\u043D\u0435\u0442</h2>
