@@ -164,6 +164,7 @@ test('channel composer is a bottom dock outside the scrolling post list and has 
   assert.match(controller, /case 'expand-composer'/);
   assert.match(controller, /case 'publish-fullscreen'/);
   assert.match(controller, /#closeComposerDialog/);
+  assert.match(controller, /if \(source && draft\) source\.value = draft\.value \|\| ''/);
   assert.match(themeCss, /#rimChannelFull \.rim-cf-composer\s*\{[\s\S]*?position:relative!important/);
   assert.match(themeCss, /#rimChannelFull \.rim-cf-compose-dialog:not\(\[hidden\]\)/);
   assert.match(css, /safe-area-inset-bottom/);
