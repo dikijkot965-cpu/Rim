@@ -50,7 +50,7 @@ function bindConversationSessionSurface({
   });
   container?.value?.("conversationList", conversationList);
   const renderConversationList = () => conversationList.paintList();
-  bindGlobal('renderConversationList', renderConversationList);
+  bindGlobal("renderConversationList", renderConversationList);
   let profileRepository = null;
   if (client) {
     profileRepository = new ProfileRepository(client);
@@ -71,8 +71,8 @@ function bindConversationSessionSurface({
     const result = await profileRepository.getByIds(ids);
     return result.ok ? result.value : {};
   };
-  bindGlobal('getProfiles', getProfiles);
-  bindGlobal('__RIM_FAVORITES_ROW_OWNED', true);
+  bindGlobal("getProfiles", getProfiles);
+  bindGlobal("__RIM_FAVORITES_ROW_OWNED", true);
   lifecycle?.add?.(() => conversationList.invalidate?.());
   const conversationState = new ConversationStateController({
     repository,
@@ -98,8 +98,8 @@ function bindConversationSessionSurface({
     logger
   });
   container?.value?.("conversationShell", conversationShell);
-  bindGlobal('__RIM_CONVERSATION_SHELL_OWNED', true);
-  bindGlobal('rimApplyConversationShell', (conversation, options) => conversationShell.applyAfterSelection(conversation, options));
+  bindGlobal("__RIM_CONVERSATION_SHELL_OWNED", true);
+  bindGlobal("rimApplyConversationShell", (conversation, options) => conversationShell.applyAfterSelection(conversation, options));
   lifecycle?.add?.(() => conversationShell.dispose?.());
   const profileRealtimeShell = conversationShell;
   const profileRealtime = new ProfileRealtimeController({
