@@ -169,7 +169,7 @@ export class FavoritesWorkspace {
     }
   }
 
-  private async deleteItem(
+  async #deleteItem(
     button: HTMLButtonElement,
     userId: string,
     { tab, eventName, confirmMessage = null, alertOnError = false }: FavoritesDeleteOptions
