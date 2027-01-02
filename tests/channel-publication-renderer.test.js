@@ -72,7 +72,7 @@ test('renders Telegram-like channel message structure with compact attribution a
   });
   assert.match(html, /class="rim-cf-post-topline"/);
   assert.match(html, /class="rim-cf-post-channel-label">Новости/);
-  assert.match(html, /class="rim-cf-post-meta"/);
+  assert.match(html, /class="rim-cf-post-meta time"/);
   assert.match(html, /datetime="2026-12-20T10:00:00Z"/);
   assert.match(html, /class="rim-cf-post-edited">изменено/);
   assert.match(html, /aria-label="Публикация канала Новости, автор Автор"/);
@@ -93,8 +93,8 @@ test('malformed post and reaction rows are ignored without crashing the feed', (
 
 test('reaction row only renders reactions that users actually selected', () => {
   const html = renderChannelPublicationList({ channel, posts: [{ id: 'post-reactions', body: 'No reactions yet', created_at: '2026-12-20T10:00:00Z' }] });
-  assert.match(html, /class="rim-cf-reaction-more"/);
-  assert.match(html, /class="rim-cf-reaction-more"[^>]*><svg/);
+  assert.match(html, /class="rim-cf-reaction-more reaction btn-icon"/);
+  assert.match(html, /class="rim-cf-reaction-more reaction btn-icon"[^>]*><svg/);
   assert.doesNotMatch(html, /aria-label="Все реакции">🙌/);
   assert.doesNotMatch(html, /data-rim-cf-action="react" data-post-id="post-reactions"/);
   assert.doesNotMatch(html, /data-emoji="👍"|data-emoji="❤️"|data-emoji="🔥"|data-emoji="👏"|data-emoji="🎉"/);
