@@ -1,16 +1,27 @@
-import { ProfileRepository } from '../infrastructure/supabase/profile-repository.ts';
-import { ConversationListController, type ConversationListControllerOptions } from '../application/conversation-list-controller.ts';
-import { ConversationStateController, type ConversationStateControllerOptions } from '../application/conversation-state-controller.ts';
-import { ConversationShellController } from '../application/conversation-shell-controller.ts';
+import { ProfileRepository, type ProfileRepositoryClient } from '../infrastructure/supabase/profile-repository.ts';
+import { ConversationListController, type ConversationListControllerOptions, type ConversationListRecord, type ConversationListAvatarSource } from '../application/conversation-list-controller.ts';
+import { ConversationStateController, type ConversationStateControllerOptions, type ConversationStateRecord, type ConversationStateMessage, type ConversationStateE2EMessage } from '../application/conversation-state-controller.ts';
+import { ConversationShellController, type ConversationShellOptions, type ShellConversation, type ApplyAfterSelectionOptions } from '../application/conversation-shell-controller.ts';
 import { ProfileRealtimeController } from '../application/profile-realtime-controller.ts';
 import { bindAuthStateSubscription } from '../core/auth-state-subscription.ts';
+import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
+import type { AuthStateClient } from '../core/auth-state-subscription.ts';
 
-export interface ConversationSessionWindow extends Window {
+export type ConversationSessionConversation = ConversationListRecord & ConversationStateRecord;
+export type ConversationSessionMessage = ConversationStateMessage & Record<string, unknown>;
+export type ConversationSessionClient =
+  & AuthStateClient
+  & ProfileRepositoryClient
+  & NonNullable<ConversationStateControllerOptions['client']>
+  & NonNullable<ConversationShellOptions['client']>
+  & NonNullable<ConstructorParameters<typeof ProfileRealtimeController>[0]>['client'];
+
+export interface ConversationSessionWindow extends Window, GlobalLeaseTarget {
   renderConversationList?: (() => void) | null;
   getProfiles?: (ids: Array<string | number>) => Promise<Record<string, unknown>>;
   __RIM_FAVORITES_ROW_OWNED?: boolean;
   __RIM_CONVERSATION_SHELL_OWNED?: boolean;
-  rimApplyConversationShell?: (conversation: any, options?: any) => any;
+  rimApplyConversationShell?: (conversation: ShellConversation, options?: ApplyAfterSelectionOptions) => unknown;
   currentChannel?: unknown;
 }
 export interface ConversationSessionContainer {
@@ -20,31 +31,32 @@ export interface ConversationSessionContainer {
 }
 export interface ConversationSessionLifecycle { add?(cleanup: () => unknown): unknown; }
 export interface ConversationSessionEvents {
-  on?(event: string, handler: (payload?: any) => unknown): (() => unknown) | void;
+  on?(event: 'received' | 'sent', handler: (payload: ConversationStateE2EMessage) => unknown): (() => unknown) | void;
+  on?(event: 'conversation.opened', handler: (payload: unknown) => unknown): (() => unknown) | void;
 }
 export interface ConversationSessionLogger {
   info?(event: string, context?: Record<string, unknown>): void;
   warn?(event: string, context?: Record<string, unknown>): void;
 }
 export interface ConversationSessionSurfaceDependencies {
-  repository: ConversationListControllerOptions['repository'] & ConversationStateControllerOptions['repository'];
-  client?: any;
-  getConversations: () => any[];
-  setConversations?: (rows: any[]) => void;
-  getUser: () => { id?: string | number | null } | null;
-  getActiveConversation: () => any;
-  getMessages: () => any[];
-  e2eMessageStore?: ReturnType<NonNullable<ConversationStateControllerOptions['getE2EMessageStore']>>;
-  avatarUrlFor: (peer: any) => Promise<string | null>;
-  notify?: (message: string) => void;
-  logger?: ConversationSessionLogger | null;
-  container?: ConversationSessionContainer | null;
-  lifecycle?: ConversationSessionLifecycle | null;
-  events?: ConversationSessionEvents | null;
-  applyPeerAvatar?: NonNullable<ConstructorParameters<typeof ProfileRealtimeController>[0]>['applyPeerAvatar'];
-  getHeaderSequence?: () => number;
-  documentRef?: Document;
-  windowRef?: ConversationSessionWindow;
+  readonly repository: ConversationListControllerOptions['repository'] & ConversationStateControllerOptions['repository'];
+  readonly client?: ConversationSessionClient | null;
+  readonly getConversations: () => ConversationSessionConversation[];
+  readonly setConversations?: (rows: ConversationSessionConversation[]) => void;
+  readonly getUser: () => { readonly id?: string | number | null } | null;
+  readonly getActiveConversation: () => ConversationSessionConversation | null;
+  readonly getMessages: () => ConversationSessionMessage[];
+  readonly e2eMessageStore?: ReturnType<NonNullable<ConversationStateControllerOptions['getE2EMessageStore']>>;
+  readonly avatarUrlFor: (peer: ConversationListAvatarSource | null) => Promise<string | null>;
+  readonly notify?: (message: string) => void;
+  readonly logger?: ConversationSessionLogger | null;
+  readonly container?: ConversationSessionContainer | null;
+  readonly lifecycle?: ConversationSessionLifecycle | null;
+  readonly events?: ConversationSessionEvents | null;
+  readonly applyPeerAvatar?: NonNullable<ConstructorParameters<typeof ProfileRealtimeController>[0]>['applyPeerAvatar'];
+  readonly getHeaderSequence?: () => number;
+  readonly documentRef?: Document;
+  readonly windowRef?: ConversationSessionWindow;
 }
 
 /**
@@ -69,7 +81,7 @@ export function bindConversationSessionSurface({
   applyPeerAvatar = null,
   getHeaderSequence = () => 0,
   documentRef = globalThis.document,
-  windowRef = globalThis.window
+  windowRef = globalThis.window as ConversationSessionWindow
 }: ConversationSessionSurfaceDependencies): {
   conversationList: ConversationListController;
   conversationState: ConversationStateController;
