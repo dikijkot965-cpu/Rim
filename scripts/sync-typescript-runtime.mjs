@@ -189,7 +189,8 @@ const modules = [
   ['src/composition/groups-surface.ts', 'src/composition/groups-surface.js'],
   ['src/composition/conversation-open-surface.ts', 'src/composition/conversation-open-surface.js'],
   ['src/composition/features-surface.ts', 'src/composition/features-surface.js'],
-  ['src/composition/social-surface.ts', 'src/composition/social-surface.js']
+  ['src/composition/social-surface.ts', 'src/composition/social-surface.js'],
+  ['src/features/favorites-workspace.ts', 'src/features/favorites-workspace.js']
 ];
 
 let failed = false;
