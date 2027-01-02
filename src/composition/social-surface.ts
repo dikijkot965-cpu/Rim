@@ -35,7 +35,9 @@ export type SocialSurfaceProfile = ChatServiceProfile;
 export type SocialSurfaceConversation = ForwardConversation;
 export type SocialSurfaceMessage = ForwardMessage;
 export type SocialSurfaceClient = ChatServiceClient & ReportClient & ForwardClient;
-export type SocialSurfaceLogger = ChatServiceLogger & ReportLogger & ForwardLogger;
+export interface SocialSurfaceLogger extends ChatServiceLogger, ReportLogger, ForwardLogger {
+  info?(event: string, details?: Record<string, unknown>): void;
+}
 
 export interface SocialSurfaceContainer {
   value?(token: string, value: unknown): unknown;
@@ -112,7 +114,7 @@ export function bindSocialSurface({
 
   const directChat = new DirectChatService({
     client: client as ChatServiceClient | undefined,
-    getUser: getUser as (() => ChatServiceUser | null | undefined) | undefined,
+    getUser: getUser ? () => getUser() ?? null : undefined,
     notify,
     showProfile: (profile: SocialSurfaceProfile) => {
       if (typeof win.showUserProfile === 'function') return win.showUserProfile(profile);
