@@ -176,7 +176,7 @@ function bindCommunityCreationSurface({
       runExternalAction(
         typeof win.rimOpenGroupDirectory === "function" ? () => win.rimOpenGroupDirectory?.() : void 0,
         "open_group_directory",
-        "\u041a\u0430\u0442\u0430\u043b\u043e\u0433 \u0433\u0440\u0443\u043f\u043f \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d."
+        "\u041A\u0430\u0442\u0430\u043B\u043E\u0433 \u0433\u0440\u0443\u043F\u043F \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D."
       );
       return;
     }
@@ -186,7 +186,7 @@ function bindCommunityCreationSurface({
       runExternalAction(
         typeof win.newSecretDirectChat === "function" ? () => win.newSecretDirectChat?.() : void 0,
         "new_secret_direct_chat",
-        "\u0421\u043e\u0437\u0434\u0430\u043d\u0438\u0435 \u0441\u0435\u043a\u0440\u0435\u0442\u043d\u043e\u0433\u043e \u0447\u0430\u0442\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e."
+        "\u0421\u043E\u0437\u0434\u0430\u043D\u0438\u0435 \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u043E\u0433\u043E \u0447\u0430\u0442\u0430 \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E."
       );
       return;
     }
