@@ -7,7 +7,7 @@ import { bindAuthStateSubscription } from '../core/auth-state-subscription.ts';
 import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
 import type { AuthStateClient } from '../core/auth-state-subscription.ts';
 
-export export type ConversationSessionProfileRecord = Record<string, unknown> & { readonly id?: string | number | null };
+export type ConversationSessionProfileRecord = Record<string, unknown> & { readonly id?: string | number | null };
 type ConversationSessionProfile = NonNullable<ConversationListRecord['other_profile']> & ConversationSessionProfileRecord;
 export type ConversationSessionConversation = ConversationListRecord & ConversationStateRecord & {
   readonly type?: string;
