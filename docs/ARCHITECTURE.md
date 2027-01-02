@@ -1,6 +1,6 @@
 # RIM 2.1 — architecture and operating model
 
-## TypeScript migration snapshot — 2027-01-01
+## TypeScript migration snapshot — 2027-01-02
 
 - The runtime synchronization manifest registers **182 TypeScript-owned runtime modules**. The `src/` inventory contains **203 JavaScript runtime entrypoints**, of which 182 have authoritative TypeScript sources and 21 remain JavaScript-only: **89.7% runtime ownership by unique module count**. This is not a line-of-code or feature-completion percentage.
 - The source inventory contains 399 files: 203 JavaScript runtime entrypoints and 196 TypeScript files. Fourteen TypeScript files provide type-only contracts and do not emit runtime modules.
@@ -21,7 +21,7 @@
 - The pinned TypeScript compiler and generated-runtime parity checks remain enforced by GitHub Actions. Group form-input type contracts now represent missing values explicitly, preserving the existing runtime validation. Media crypto input snapshots and descriptor cleanup are hardened without changing the AES-GCM wire format or Signal envelope. No SQL, RLS, storage, message payload or production deployment changes are part of this increment.
 
 
-- `src/composition/community-creation-surface.ts` owns the typed browser, DOM, lifecycle, logger, profile lookup, container and group/channel command ports for the shared community-creation modal. The generated JavaScript entrypoint preserves the existing runtime import path; compile-time negative tests reject incomplete command and browser contracts. Secret visibility continues to map to the existing E2E-required domain commands. No SQL, RLS or authorization behavior changed.
+- `src/composition/community-creation-surface.ts` owns the typed browser, DOM, lifecycle, logger, profile lookup, container and group/channel command ports for the shared community-creation modal. The generated JavaScript entrypoint preserves the existing runtime import path; compile-time negative tests reject incomplete command and browser contracts. Secret visibility continues to map to the existing E2E-required domain commands. External directory and secret-chat routes now normalize synchronous throws and rejected promises into logged, user-visible failures. No SQL, RLS or authorization behavior changed.
 
 ## TypeScript migration continuation — channel read boundaries — 2026-12-29
 
