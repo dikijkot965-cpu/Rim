@@ -13,9 +13,12 @@ test('app claims chat-info and pinned-messages ownership through chat-audience c
   // class lives in composition modules: // moved to composition: assert.match(app, /PinnedMessagesController/);
 
   const composition = readFileSync(join(root, 'src/composition/chat-audience.js'), 'utf8');
-  assert.match(composition, /win\.openChatInfo = async/);
+  assert.match(composition, /bindGlobal\((['"])openChatInfo\1/);
   assert.match(composition, /openChatInfo/);
   assert.match(composition, /openPinnedMessages/);
-  assert.match(composition, /win\.openPinnedMessages = async/);
-  assert.match(composition, /win\.pinMessage = async/);
+  assert.match(composition, /bindGlobal\((['"])openPinnedMessages\1/);
+  assert.match(composition, /bindGlobal\((['"])pinMessage\1/);
+  assert.match(composition, /bindGlobal\((['"])unpinMessage\1/);
+  assert.match(composition, /bindOwnedGlobal/);
+  assert.doesNotMatch(composition, /win\.openChatInfo\s*=/);
 });
