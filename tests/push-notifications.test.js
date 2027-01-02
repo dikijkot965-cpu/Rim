@@ -78,7 +78,7 @@ test('E2E push notifications are generic, membership-checked and never preview p
   assert.match(source, /p_limit: 30, p_window_seconds: 60/);
   assert.match(source, /e2e_push_rate_limited/);
   assert.match(source, /isE2EMessage \? "e2e_message"/);
-  assert.match(composition, /action: 'send_e2e_message'/);
+  assert.match(composition, /action: (['"])send_e2e_message\1/);
   assert.match(composition, /conversation_id: message\.conversation_id/);
   assert.doesNotMatch(composition, /body: message\.body/);
 });

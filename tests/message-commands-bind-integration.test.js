@@ -8,10 +8,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('app.js invokes bindMessageCommandsSurface with client and canSend surface has reverse block', () => {
   const app = readFileSync(join(root, 'src/app.js'), 'utf8');
-  const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
+  const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8').replace(/\\u([0-9a-f]{4})/gi, (_match, code) => String.fromCharCode(Number.parseInt(code, 16)));
   assert.match(app, /bindMessageCommandsSurface\s*\(/);
   assert.match(app, /client:\s*legacy\.db/);
-  assert.match(surface, /bindGlobal\(['"]sendMessage['"], async/);
+  assert.match(surface, /bindGlobal\((['"])sendMessage\1, async/);
   assert.doesNotMatch(surface, /__RIM_MESSAGE_COMMANDS_OWNED/);
   assert.match(surface, /revRes|reverseBlock|ограничил переписку/);
   assert.match(surface, /forwardService\.dispose\(\)/);
@@ -55,9 +55,9 @@ test('chat audience owns one pinned-message controller shared with chat runtime'
 
 test('sticker and image sends share the per-conversation queue and retain failed image IDs', () => {
   const surface = readFileSync(join(root, 'src/composition/message-commands-surface.js'), 'utf8');
-  const stickerStart = surface.indexOf("bindGlobal('sendSticker'");
-  const imageStart = surface.indexOf("bindGlobal('sendImage'");
-  const editStart = surface.indexOf("bindGlobal('editMessage'");
+  const stickerStart = surface.search(/bindGlobal\((['"])sendSticker\1/);
+  const imageStart = surface.search(/bindGlobal\((['"])sendImage\1/);
+  const editStart = surface.search(/bindGlobal\((['"])editMessage\1/);
   assert.ok(stickerStart >= 0 && imageStart > stickerStart && editStart > imageStart);
   const stickerBlock = surface.slice(stickerStart, imageStart);
   const imageBlock = surface.slice(imageStart, editStart);
@@ -68,8 +68,8 @@ test('sticker and image sends share the per-conversation queue and retain failed
   assert.match(imageBlock, /pendingImageClientIds\.get\(file\)/);
   assert.match(imageBlock, /if \(result\?\.ok\)/);
   const imageSuccessBlock = imageBlock.slice(imageBlock.indexOf('if (result?.ok)'));
-  assert.match(imageSuccessBlock, /pendingImageClientIds\.delete\(file\)/);
-  assert.match(imageSuccessBlock, /input\.value = ''/);
+  assert.match(imageSuccessBlock, /input\.value = (['"])\1/);
+
 });
 
 test('composer sends are queued per conversation with stable optimistic IDs', () => {

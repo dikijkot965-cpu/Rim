@@ -10,15 +10,15 @@ const forward = fs.readFileSync(path.join(root, 'src/application/forward-message
 const service = fs.readFileSync(path.join(root, 'src/application/message-command-service.js'), 'utf8');
 
 test('message action and forward chooser IDs never enter inline JavaScript', () => {
-  const start = source.indexOf("bindGlobal('rimOpenMessageActions'");
-  const end = source.indexOf("logger?.info?.('composition.messageCommandsSurface.bound'", start);
+  const start = source.search(/bindGlobal\((['"])rimOpenMessageActions\1/);
+  const end = source.slice(start).search(/logger\?\.info\?\.\((['"])composition\.messageCommandsSurface\.bound\1/) + start;
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
   assert.doesNotMatch(block, /onclick\s*=/i);
   assert.match(block, /data-rim-message-action="copy"/);
   assert.match(block, /data-message-id=/);
-  assert.match(block, /messageActionRoot\?\.addEventListener\?\.\('click', messageActionHandler\)/);
-  assert.match(block, /removeEventListener\?\.\('click', messageActionHandler\)/);
+  assert.match(block, /messageActionRoot\?\.addEventListener\?\.\((['"])click\1, messageActionHandler\)/);
+  assert.match(block, /removeEventListener\?\.\((['"])click\1, messageActionHandler\)/);
   assert.doesNotMatch(block, /rimFwdHide-/);
 
   assert.doesNotMatch(forward, /onclick\s*=/i);
