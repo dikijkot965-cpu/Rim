@@ -247,6 +247,9 @@ BEGIN
     IF NOT has_function_privilege('authenticated',v_signature,'EXECUTE') THEN
       RAISE EXCEPTION 'authenticated execute grant was not preserved for %',v_signature;
     END IF;
+    IF NOT has_function_privilege('service_role',v_signature,'EXECUTE') THEN
+      RAISE EXCEPTION 'service_role execute grant was not preserved for %',v_signature;
+    END IF;
     IF has_function_privilege('anon',v_signature,'EXECUTE') OR has_function_privilege('public',v_signature,'EXECUTE') THEN
       RAISE EXCEPTION 'anonymous/public execute grant was unexpectedly added for %',v_signature;
     END IF;
