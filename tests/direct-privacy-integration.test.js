@@ -12,10 +12,12 @@ test('app owns direct chat and privacy settings routes', () => {
   assert.match(app, /bindSettingsSurface/);
   // class lives in composition modules: // moved to composition: assert.match(app, /DirectChatService/);
   // class lives in composition modules: // moved to composition: assert.match(app, /PrivacySettingsService/);
-  assert.match(social, /win\.findUserByName = async/);
+  assert.match(social, /const findUserByName = async/);
+  assert.match(social, /bindGlobal\(['\"]findUserByName['\"], findUserByName/);
   assert.match(social, /findUserByName/);
   assert.match(social, /startChatWith/);
   assert.match(settings, /bindGlobal\(['"]__RIM_PRIVACY_SETTINGS_OWNED['"], true/);
   assert.match(settings, /rimSavePrivacy/);
-  assert.match(social, /win\.startSecretChatWith = async/);
+  assert.match(social, /const startSecretChatWith = async/);
+  assert.match(social, /bindGlobal\(['\"]startSecretChatWith['\"], startSecretChatWith/);
 });
