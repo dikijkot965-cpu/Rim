@@ -7,44 +7,45 @@ import { ConversationOpenCoordinator } from '../application/conversation-open-co
 import { paintDirectPeerHeader } from '../application/paint-direct-peer-header.js';
 import { bindAuthStateSubscription } from '../core/auth-state-subscription.js';
 import { bindOwnedGlobal, type GlobalLeaseTarget } from '../core/global-lease.ts';
+import type { OpenConversationRecord, OpenConversationUser, OpenConversationShell } from '../application/conversation-open-service.ts';
+import type { PaintDirectPeerHeaderOptions } from '../application/paint-direct-peer-header.ts';
+import type { AuthStateClient } from '../core/auth-state-subscription.ts';
 
 
-export interface ConversationOpenSurfaceConversation {
-  id?: string | number;
-  type?: string;
-  is_secret?: boolean;
-  e2e_mode?: string;
-  [key: string]: unknown;
+export interface ConversationOpenSurfaceConversation extends OpenConversationRecord {
+  readonly is_secret?: boolean;
+  readonly e2e_mode?: string;
 }
 
-export interface ConversationOpenSurfaceUser {
-  id?: string | number;
-  [key: string]: unknown;
-}
+export interface ConversationOpenSurfaceUser extends OpenConversationUser {}
+
+export type ConversationOpenSurfaceRepositoryResult =
+  | { readonly ok: true; readonly value: ConversationOpenSurfaceConversation }
+  | { readonly ok: false; readonly error: unknown };
 
 export interface ConversationOpenSurfaceRepository {
   getAccessibleConversation(
     conversationId: string | number,
     userId: string | number
-  ): Promise<{ ok: boolean; error?: unknown; value: ConversationOpenSurfaceConversation }>;
-  [key: string]: unknown;
+  ): Promise<ConversationOpenSurfaceRepositoryResult>;
 }
 
 export interface ConversationOpenSurfaceLogger {
   info?(event: string, details?: Record<string, unknown>): unknown;
   warn?(event: string, details?: Record<string, unknown>): unknown;
+  error?(event: string, error: unknown, details?: Record<string, unknown>): unknown;
 }
 
 export interface ConversationOpenSurfaceWindow extends GlobalLeaseTarget {
   document?: Document;
   localStorage?: Storage;
-  cancelReply?: any;
+  cancelReply?: () => unknown;
   resizeComposer?: (composer: HTMLInputElement | HTMLTextAreaElement) => unknown;
   rimResolveConversationForOpen?: (
     conversationId: string | number,
     userId: string | number
-  ) => unknown | PromiseLike<unknown>;
-  rimTrackEvent?: (event: string, payload: unknown) => unknown;
+  ) => ConversationOpenSurfaceConversation | Promise<ConversationOpenSurfaceConversation>;
+  rimTrackEvent?: (event: string, payload: unknown) => unknown | PromiseLike<unknown>;
   rimResetConversationTimeline?: () => unknown | PromiseLike<unknown>;
   showSection?: (section: string) => unknown;
   __RIM_BACK_TO_CHATS_OWNED?: boolean;
@@ -57,44 +58,66 @@ export interface ConversationOpenSurfaceLifecycle {
 }
 
 export interface ConversationOpenSurfaceContainer {
-  value(token: string, value: unknown): unknown;
+  value?(token: string, value: unknown): unknown;
 }
 
 export interface ConversationOpenSurfaceEntrypoints {
   wrap(name: string, factory: () => (...args: unknown[]) => unknown): unknown;
 }
 
+export interface ConversationOpenSurfaceReadReceipts {
+  bind(conversationId: string | number | null): unknown | PromiseLike<unknown>;
+  unbind?(): unknown | PromiseLike<unknown>;
+}
+
+export interface ConversationOpenSurfaceTypingPresence {
+  bind(conversation: ConversationOpenSurfaceConversation): unknown | PromiseLike<unknown>;
+  unbind?(): unknown | PromiseLike<unknown>;
+}
+
+export interface ConversationOpenSurfaceEvents {
+  emit(
+    event: 'conversation.opened' | 'chat.opened',
+    payload: { readonly conversation: ConversationOpenSurfaceConversation; readonly peer?: unknown }
+  ): unknown;
+}
+
 export interface BindConversationOpenSurfaceOptions {
-  repository: any;
-  conversationShell?: any;
-  getUser: () => any;
-  getConversations: () => any[];
-  setConversations: (conversations: any[]) => void;
-  getActiveConversation: () => any;
-  setActiveConversation: (conversation: any) => void;
-  setReplyTarget: any;
-  resolveChatHeader?: any;
-  applyPeerAvatar?: any;
-  getHeaderSequence?: any;
-  setHeaderSequence?: any;
-  onBeforeOpen?: any;
-  afterBindings?: any;
-  readReceipts?: any;
-  typingPresence?: any;
-  events?: any;
-  client?: any;
-  loadMessages?: any;
-  subscribeMessages?: any;
-  markRead?: any;
-  cancelReply?: () => unknown;
-  notify?: any;
-  logger?: any;
-  container?: any;
-  lifecycle?: ConversationOpenSurfaceLifecycle | null;
-  entrypoints?: any;
-  renderConversationList?: any;
-  documentRef?: Document;
-  windowRef?: ConversationOpenSurfaceWindow;
+  readonly repository: ConversationOpenSurfaceRepository;
+  readonly conversationShell?: (OpenConversationShell & { closeMobileShell?(): unknown }) | null;
+  readonly getUser: () => ConversationOpenSurfaceUser | null | undefined;
+  readonly getConversations: () => readonly ConversationOpenSurfaceConversation[];
+  readonly setConversations: (conversations: ConversationOpenSurfaceConversation[]) => void;
+  readonly getActiveConversation: () => ConversationOpenSurfaceConversation | null;
+  readonly setActiveConversation: (conversation: ConversationOpenSurfaceConversation | null) => void;
+  readonly setReplyTarget: (target: unknown) => void;
+  readonly resolveChatHeader: PaintDirectPeerHeaderOptions['resolveChatHeader'];
+  readonly applyPeerAvatar?: PaintDirectPeerHeaderOptions['applyPeerAvatar'];
+  readonly getHeaderSequence?: () => number;
+  readonly setHeaderSequence?: (sequence: number) => void;
+  readonly onBeforeOpen?: (context: { readonly sequence: number }) => boolean | Promise<boolean>;
+  readonly afterBindings?: (context: {
+    readonly id: string | number;
+    readonly sequence: number;
+    readonly isCurrent: () => boolean;
+    readonly activeAfterOpen: ConversationOpenSurfaceConversation | null;
+  }) => unknown | Promise<unknown>;
+  readonly readReceipts?: ConversationOpenSurfaceReadReceipts;
+  readonly typingPresence?: ConversationOpenSurfaceTypingPresence;
+  readonly events?: ConversationOpenSurfaceEvents;
+  readonly client?: AuthStateClient | null;
+  readonly loadMessages?: (conversationId: string | number) => unknown | Promise<unknown>;
+  readonly subscribeMessages?: (options: { readonly force: true }) => unknown | Promise<unknown>;
+  readonly markRead?: () => unknown | Promise<unknown>;
+  readonly cancelReply?: () => unknown;
+  readonly notify?: (message: string) => unknown;
+  readonly logger?: ConversationOpenSurfaceLogger | null;
+  readonly container?: ConversationOpenSurfaceContainer | null;
+  readonly lifecycle?: ConversationOpenSurfaceLifecycle | null;
+  readonly entrypoints?: ConversationOpenSurfaceEntrypoints | null;
+  readonly renderConversationList?: () => unknown;
+  readonly documentRef?: Document;
+  readonly windowRef?: ConversationOpenSurfaceWindow;
 }
 
 export function bindConversationOpenSurface({
