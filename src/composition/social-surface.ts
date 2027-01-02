@@ -326,7 +326,7 @@ export function bindSocialSurface({
     const result = await forwardMessages.forward(id, targetId, hide, String(caption || ''));
     // ForwardMessageService returns a Result on failure and does not notify
     // there; this composition boundary emits the single user-facing error.
-    if (!result.ok) notify?.('Не удалось переслать: ' + (errorMessage(result.error) || result.error));
+    if (!result.ok) notify?.('Не удалось переслать: ' + (errorMessage(result.error) || 'неизвестная ошибка'));
     return result;
   };
   const rimDoForward = (
