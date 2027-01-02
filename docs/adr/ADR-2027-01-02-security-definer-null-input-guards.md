@@ -23,6 +23,10 @@ Promote the previously archived input-validation proposal into a versioned migra
 - Reject channel invite redemption for pending or required E2E channels, while retaining the existing ban, expiry, usage-limit and idempotent-member behavior.
 - Use CREATE OR REPLACE with each function's existing signature and search_path. Do not issue GRANT/REVOKE statements; PostgreSQL preserves the existing owner and ACLs for a replacement function.
 
+## Dependency security
+
+The repository previously locked @supabase/supabase-js 2.49.8, which resolved @supabase/auth-js 2.69.1. The Auth SDK advisory CVE-2025-48370 affects auth-js versions through 2.69.1; the patch is 2.70.0. The dependency was moved to the exact @supabase/supabase-js 2.50.0 release, which resolves auth-js 2.70.0 and realtime-js 2.11.10. A CI-run npm audit of the full locked dependency graph reported zero vulnerabilities. The project checker now enforces the minimum patched versions.
+
 ## Verification
 
 A dedicated PostgreSQL 17 fixture seeds the original function signatures and grants, applies the migration, and verifies:
