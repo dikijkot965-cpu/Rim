@@ -29,3 +29,14 @@ test('open omits malformed and negative notification counts', () => {
 test('open is safe without a browser window or modal adapter', () => {
   assert.doesNotThrow(() => new ImperialCabinetController({ windowRef: null }).open());
 });
+
+test('open remains available when the notification counter throws', () => {
+  let html = '';
+  new ImperialCabinetController({
+    showModal: value => { html = value; },
+    notificationCount: () => { throw new Error('notifications unavailable'); },
+    windowRef: null
+  }).open();
+  assert.match(html, /Имперский кабинет/);
+  assert.doesNotMatch(html, /feature-count/);
+});
