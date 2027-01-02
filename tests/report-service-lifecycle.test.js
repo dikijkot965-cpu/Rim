@@ -10,5 +10,5 @@ test('social surface disposes report listeners and only clears globals it still 
   assert.match(source, /bindGlobal\(['\"]rimSubmitReport['\"], submitStructuredReport/);
   assert.match(source, /forwardMessages\.dispose\(\)/);
   assert.match(source, /globalCleanups\.reverse\(\)/);
-  assert.match(source, /removeEventListener\?\.\('click', handleSecretDirectPickerClick\)/);
+  assert.match(source, /removeEventListener\?\.\((['"])click\1, handleSecretDirectPickerClick\)/);
 });
