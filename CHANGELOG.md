@@ -1,3 +1,7 @@
+## Audit hardening — 2027-01-02
+
+- Aligned the tombstone/media-namespace migration filename with the version already recorded by the active Supabase project (`20270102051959`); the PostgreSQL 17 migration check follows the canonical filename.
+
 ## Conservative offline shell — 2027-01-02
 
 - Extended the existing push service worker with network-first navigation and a cached application-shell fallback.
