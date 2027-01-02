@@ -11,7 +11,8 @@ INSERT INTO public.channels(id,owner_id,e2e_mode) VALUES
  ('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','off'),
  ('20000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001','pending');
 INSERT INTO public.channel_members(channel_id,user_id,role) VALUES
- ('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','subscriber');
+ ('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','subscriber'),
+ ('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','subscriber');
 INSERT INTO public.channel_invite_links(id,channel_id,invite_code) VALUES
  ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','ordinary-invite'),
  ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','pending-e2e-invite');
@@ -93,27 +94,11 @@ DECLARE
 BEGIN
   v_result := public.app_respond_friend_request('10000000-0000-4000-8000-000000000001','accept');
   IF v_result IS DISTINCT FROM true THEN RAISE EXCEPTION 'valid friend request response failed'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.friend_requests WHERE id='10000000-0000-4000-8000-000000000001' AND status='accepted') THEN
-    RAISE EXCEPTION 'friend request state was not updated';
-  END IF;
-  IF (SELECT count(*) FROM public.user_friends WHERE user_id='00000000-0000-4000-8000-000000000001') <> 1 THEN
-    RAISE EXCEPTION 'friend links were not created';
-  END IF;
-
   PERFORM public.rim_admin_update_user_role('00000000-0000-4000-8000-000000000002','moderator');
-  IF NOT EXISTS (SELECT 1 FROM public.app_user_roles WHERE user_id='00000000-0000-4000-8000-000000000002' AND role='moderator') THEN
-    RAISE EXCEPTION 'valid admin role update failed';
-  END IF;
-
   v_result := public.rim_channel_set_member_role('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','moderator');
-  IF NOT v_result OR NOT EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id='20000000-0000-4000-8000-000000000001' AND user_id='00000000-0000-4000-8000-000000000003' AND role='moderator') THEN
-    RAISE EXCEPTION 'valid channel role update failed';
-  END IF;
+  IF NOT v_result THEN RAISE EXCEPTION 'valid channel role update failed'; END IF;
 
-  PERFORM public.rim_channel_moderate_member('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','kick',NULL,NULL);
-  IF EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id='20000000-0000-4000-8000-000000000001' AND user_id='00000000-0000-4000-8000-000000000003') THEN
-    RAISE EXCEPTION 'valid moderation kick failed';
-  END IF;
+  PERFORM public.rim_channel_moderate_member('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','kick',NULL,NULL);
 
   v_state := public.rim_bot_request_runtime('40000000-0000-4000-8000-000000000001','running');
   IF v_state->>'accepted' <> 'true' OR v_state->>'desired_state' <> 'running' THEN
@@ -134,13 +119,43 @@ BEGIN
   IF v_channel <> '20000000-0000-4000-8000-000000000001' THEN
     RAISE EXCEPTION 'ordinary invite returned wrong channel';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id=v_channel AND user_id=auth.uid()) THEN
-    RAISE EXCEPTION 'ordinary invite did not add membership';
-  END IF;
 END
 $ordinary_invite$;
 
 RESET ROLE;
+
+DO $postconditions$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.friend_requests WHERE id='10000000-0000-4000-8000-000000000001' AND status='accepted') THEN
+    RAISE EXCEPTION 'friend request state was not updated';
+  END IF;
+  IF (SELECT count(*) FROM public.user_friends WHERE user_id='00000000-0000-4000-8000-000000000001') <> 1 THEN
+    RAISE EXCEPTION 'friend links were not created';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.app_user_roles WHERE user_id='00000000-0000-4000-8000-000000000002' AND role='moderator') THEN
+    RAISE EXCEPTION 'valid admin role update failed';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id='20000000-0000-4000-8000-000000000001' AND user_id='00000000-0000-4000-8000-000000000003' AND role='moderator') THEN
+    RAISE EXCEPTION 'valid channel role update failed';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id='20000000-0000-4000-8000-000000000001' AND user_id='00000000-0000-4000-8000-000000000002') THEN
+    RAISE EXCEPTION 'valid moderation kick failed';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.rim_bot_runtime_state WHERE bot_id='40000000-0000-4000-8000-000000000001' AND desired_state='running' AND actual_state='queued') THEN
+    RAISE EXCEPTION 'valid bot runtime state was not persisted';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id='20000000-0000-4000-8000-000000000001' AND user_id='00000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'ordinary invite did not add membership';
+  END IF;
+  IF (SELECT uses_count FROM public.channel_invite_links WHERE invite_code='ordinary-invite') <> 1 THEN
+    RAISE EXCEPTION 'ordinary invite usage was not consumed exactly once';
+  END IF;
+  IF (SELECT uses_count FROM public.channel_invite_links WHERE invite_code='pending-e2e-invite') <> 0
+     OR EXISTS (SELECT 1 FROM public.channel_members WHERE channel_id='20000000-0000-4000-8000-000000000002' AND user_id='00000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'pending E2E invite changed usage or membership';
+  END IF;
+END
+$postconditions$;
 
 DO $acl$
 DECLARE
