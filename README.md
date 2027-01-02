@@ -6,8 +6,8 @@ RIM — существующий мессенджер на Supabase, Cloudflare 
 
 ## Message composition TypeScript — 2027-01-02
 
-- `message-timeline-surface.ts` и `message-commands-surface.ts` являются авторитетными TypeScript-источниками; соответствующие JavaScript-файлы проверяются на generated-runtime parity.
-- Лента и команды сообщений получают операции рендеринга, навигации, read-state, composer и reply через явные composition ports.
+- `message-timeline-surface.ts`, `message-commands-surface.ts`, `chat-audience.ts` и `pinned-messages-controller.ts` являются авторитетными TypeScript-источниками; соответствующие JavaScript-файлы проверяются на generated-runtime parity.
+- Лента и команды сообщений получают операции рендеринга, навигации, read-state, composer и reply через явные composition ports. Chat-audience routes используют ownership leases, а удаление закреплённого сообщения ожидает завершения persistence.
 - Полная миграция приложения ещё не завершена: legacy JavaScript и совместимые window routes остаются там, где их удаление требует отдельной миграции и acceptance-тестов.
 
 ## Интеграция RIN — актуальные гарантии и ограничения (18.12.2026)
