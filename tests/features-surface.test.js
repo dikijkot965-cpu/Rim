@@ -98,7 +98,7 @@ test('features surface teardown does not overwrite a route installed by a later 
   else globalThis.document = previousDocument;
   const laterOwner = () => 'later-owner';
   windowRef.loadMusic = laterOwner;
-  cleanups[0]();
+  await cleanups[0]();
   assert.equal(windowRef.loadMusic, laterOwner);
   assert.equal(windowRef.rimOpenMusic, undefined);
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, undefined);
