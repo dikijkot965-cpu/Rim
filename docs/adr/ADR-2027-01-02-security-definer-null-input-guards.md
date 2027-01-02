@@ -1,7 +1,7 @@
 # ADR: Fail-closed SECURITY DEFINER RPC inputs
 
 - Date: 2027-01-02
-- Status: Proposed in PR #314
+- Status: Applied to the active Supabase project on 2027-01-02 (migration 20270102062304)
 
 ## Context
 
@@ -37,4 +37,4 @@ A dedicated PostgreSQL 17 fixture seeds the original function signatures and gra
 - E2E pending invite rejection without consuming the invite.
 - Preservation of SECURITY DEFINER and authenticated-only EXECUTE grants.
 
-The migration is applied to production only after the PostgreSQL 17 integration job passes. It is not deployed by this ADR itself.
+The PostgreSQL 17 integration job passed. The migration was then applied to the active Supabase project as version 20270102062304. Post-apply verification confirmed that all six functions remain SECURITY DEFINER, retain their postgres owner, preserve authenticated/service_role EXECUTE grants, and retain their original function-level search_path.
