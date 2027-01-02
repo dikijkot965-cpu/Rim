@@ -168,12 +168,24 @@ BEGIN
     RAISE EXCEPTION 'valid bot runtime request failed: %', v_state;
   END IF;
 
-  v_channel := public.rim_channel_join_invite('pending-e2e-invite');
-  RAISE EXCEPTION 'pending E2E invite unexpectedly joined channel %', v_channel;
-EXCEPTION WHEN SQLSTATE '42501' THEN
-  IF SQLERRM <> 'Для вступления в E2E-канал требуется отдельная процедура проверки устройств' THEN RAISE; END IF;
 END
 $valid_paths$;
+
+DO $pending_invite$
+DECLARE
+  v_channel uuid;
+  v_rejected boolean := false;
+BEGIN
+  BEGIN
+    v_channel := public.rim_channel_join_invite('pending-e2e-invite');
+    RAISE EXCEPTION 'pending E2E invite unexpectedly joined channel %', v_channel;
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    IF SQLERRM <> 'Для вступления в E2E-канал требуется отдельная процедура проверки устройств' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'pending E2E invite was not rejected'; END IF;
+END
+$pending_invite$;
 
 DO $ordinary_invite$
 DECLARE v_channel uuid;
