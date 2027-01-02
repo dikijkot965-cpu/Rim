@@ -41,12 +41,39 @@ DECLARE
 BEGIN
   v_rejected := false;
   BEGIN
+    PERFORM public.app_respond_friend_request(NULL::uuid, 'accept');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    IF SQLERRM <> 'Не указана заявка' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'friend request RPC accepted a NULL request id'; END IF;
+
+  v_rejected := false;
+  BEGIN
     PERFORM public.app_respond_friend_request('10000000-0000-4000-8000-000000000001', NULL);
   EXCEPTION WHEN SQLSTATE '22023' THEN
     IF SQLERRM <> 'Недопустимое действие' THEN RAISE; END IF;
     v_rejected := true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'friend request accepted a NULL action'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.rim_channel_moderate_member(NULL::uuid, '00000000-0000-4000-8000-000000000003', 'kick', NULL, NULL);
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    IF SQLERRM <> 'Не указан канал' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'channel moderation accepted a NULL channel id'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.rim_channel_moderate_member('20000000-0000-4000-8000-000000000001', NULL::uuid, 'kick', NULL, NULL);
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    IF SQLERRM <> 'Не указан пользователь' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'channel moderation accepted a NULL user id'; END IF;
 
   v_rejected := false;
   BEGIN
@@ -59,6 +86,15 @@ BEGIN
 
   v_rejected := false;
   BEGIN
+    PERFORM public.rim_admin_update_user_role(NULL::uuid, 'moderator');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    IF SQLERRM <> 'Пользователь не указан' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'admin role RPC accepted a NULL user id'; END IF;
+
+  v_rejected := false;
+  BEGIN
     PERFORM public.rim_admin_update_user_role('00000000-0000-4000-8000-000000000002', NULL);
   EXCEPTION WHEN SQLSTATE '22023' THEN
     IF SQLERRM <> 'Недопустимая роль' THEN RAISE; END IF;
@@ -68,12 +104,39 @@ BEGIN
 
   v_rejected := false;
   BEGIN
+    PERFORM public.rim_channel_set_member_role(NULL::uuid, '00000000-0000-4000-8000-000000000003', 'moderator');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    IF SQLERRM <> 'Канал не указан' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'channel role RPC accepted a NULL channel id'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.rim_channel_set_member_role('20000000-0000-4000-8000-000000000001', NULL::uuid, 'moderator');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    IF SQLERRM <> 'Пользователь не указан' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'channel role RPC accepted a NULL user id'; END IF;
+
+  v_rejected := false;
+  BEGIN
     PERFORM public.rim_channel_set_member_role('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', NULL);
   EXCEPTION WHEN SQLSTATE '22023' THEN
     IF SQLERRM <> 'Недопустимая роль' THEN RAISE; END IF;
     v_rejected := true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'channel role RPC accepted a NULL role'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.rim_bot_request_runtime(NULL::uuid, 'running');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    IF SQLERRM <> 'bot_id_required' THEN RAISE; END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'bot runtime RPC accepted a NULL bot id'; END IF;
 
   v_rejected := false;
   BEGIN
