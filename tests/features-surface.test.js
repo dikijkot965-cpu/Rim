@@ -148,3 +148,35 @@ test('nested features surfaces restore the live parent after out-of-order teardo
   assert.equal(windowRef.loadMusic, priorRoute);
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, false);
 });
+
+test('features surface teardown disposes writer and music resources', async () => {
+  const windowRef = {};
+  const cleanups = [];
+  const documentRef = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = documentRef;
+  const surface = bindFeaturesSurface({
+    client: {},
+    getUser: () => ({ id: 'user-1' }),
+    getMessages: () => [],
+    documentRef,
+    windowRef,
+    lifecycle: { add: cleanup => cleanups.push(cleanup) },
+    logger: { info() {} }
+  });
+
+  let writerDisposed = false;
+  let musicDisposed = false;
+  let musicRootRemoved = false;
+  surface.writer.dispose = async () => { writerDisposed = true; };
+  surface.music.dispose = () => { musicDisposed = true; };
+  surface.music.root.remove = () => { musicRootRemoved = true; };
+
+  if (previousDocument === undefined) delete globalThis.document;
+  else globalThis.document = previousDocument;
+  await cleanups[0]();
+
+  assert.equal(writerDisposed, true);
+  assert.equal(musicDisposed, true);
+  assert.equal(musicRootRemoved, true);
+});
