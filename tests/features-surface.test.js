@@ -67,10 +67,14 @@ test('features surface restores its prior browser routes on teardown', () => {
   assert.equal(cleanups.length, 1);
   assert.notEqual(windowRef.loadMusic, prior.loadMusic);
   assert.equal(windowRef.__RIM_FEATURES_SURFACE_OWNED, true);
+  let favoritesOverlayRemoved = false;
+  surface.favorites.root = { remove() { favoritesOverlayRemoved = true; } };
   if (previousDocument === undefined) delete globalThis.document;
   else globalThis.document = previousDocument;
 
   cleanups[0]();
+  assert.equal(favoritesOverlayRemoved, true, 'surface teardown removes the Favorites overlay');
+  assert.equal(surface.favorites.root, null);
   for (const key of Object.keys(prior)) assert.equal(windowRef[key], prior[key], key);
 });
 
