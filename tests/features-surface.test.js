@@ -180,3 +180,37 @@ test('features surface teardown disposes writer and music resources', async () =
   assert.equal(musicDisposed, true);
   assert.equal(musicRootRemoved, true);
 });
+
+test('favorites activity changes only after the message is persisted', async () => {
+  const activity = [];
+  const cleanups = [];
+  const documentRef = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = documentRef;
+  const windowRef = {};
+  const surface = bindFeaturesSurface({
+    client: {},
+    getUser: () => ({ id: 'user-1' }),
+    getMessages: () => [{ id: 'message-1', body: 'hello' }],
+    conversationList: {
+      touchFavoritesActivity() { activity.push('touch'); },
+      ensureFavoritesRow() { activity.push('ensure'); }
+    },
+    documentRef,
+    windowRef,
+    lifecycle: { add: cleanup => cleanups.push(cleanup) },
+    logger: { info() {} }
+  });
+
+  surface.favorites.saveMessage = async () => false;
+  await windowRef.rimSaveMessageToFavorites('message-1');
+  assert.deepEqual(activity, []);
+
+  surface.favorites.saveMessage = async () => true;
+  await windowRef.rimSaveMessageToFavorites('message-1');
+  assert.deepEqual(activity, ['touch', 'ensure']);
+
+  if (previousDocument === undefined) delete globalThis.document;
+  else globalThis.document = previousDocument;
+  await cleanups[0]();
+});
