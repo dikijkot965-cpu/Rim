@@ -51,8 +51,10 @@ export function bindCommunityCreationSurface({
   container, lifecycle, documentRef = globalThis.document,
   windowRef = globalThis.window as unknown as CommunityCreationWindow
 }: CommunityCreationSurfaceOptions = {}) {
-  const win = windowRef, doc = documentRef;
-  const modalRoot = doc?.getElementById?.('modalRoot');
+  const win: CommunityCreationWindow = windowRef ?? {};
+  const doc = documentRef;
+  const getElement = <T extends HTMLElement>(id: string): T | null => doc?.getElementById?.(id) as T | null;
+  const modalRoot = getElement<HTMLElement>('modalRoot');
   const safeLog = (level: string, event: string, details: Record<string, unknown> = {}) => {
     try { logger?.[level]?.(event, details); } catch { /* diagnostics are non-critical */ }
   };
@@ -65,27 +67,27 @@ export function bindCommunityCreationSurface({
   let submitting = false;
   container?.value?.('communityCreation', service);
   const renderKind = () => {
-    const kind = doc?.getElementById?.('rimCommunityKind')?.value || 'group', group = kind === 'group';
-    const groupFields = doc?.getElementById?.('rimCommunityGroupFields'), channelFields = doc?.getElementById?.('rimCommunityChannelFields');
+    const kind = getElement<HTMLSelectElement>('rimCommunityKind')?.value || 'group', group = kind === 'group';
+    const groupFields = getElement<HTMLElement>('rimCommunityGroupFields'), channelFields = getElement<HTMLElement>('rimCommunityChannelFields');
     if (groupFields) groupFields.hidden = !group;
     if (channelFields) channelFields.hidden = group;
-    const title = doc?.getElementById?.('rimCommunityTitle');
+    const title = getElement<HTMLInputElement>('rimCommunityTitle');
     if (title) { title.placeholder = group ? 'Название группы' : 'Название канала'; title.maxLength = group ? 60 : 80; }
-    const heading = doc?.getElementById?.('rimCommunityHeading');
+    const heading = getElement<HTMLElement>('rimCommunityHeading');
     if (heading) heading.textContent = group ? 'Новая группа' : 'Новый канал';
-    const button = doc?.getElementById?.('rimCommunitySubmit');
+    const button = getElement<HTMLButtonElement>('rimCommunitySubmit');
     if (button) button.textContent = group ? 'Создать группу' : 'Создать канал';
   };
   const renderVisibility = () => {
-    const visibility = doc?.getElementById?.('rimCommunityVisibility')?.value || 'private';
-    const hint = doc?.getElementById?.('rimCommunityVisibilityHint');
+    const visibility = getElement<HTMLSelectElement>('rimCommunityVisibility')?.value || 'private';
+    const hint = getElement<HTMLElement>('rimCommunityVisibilityHint');
     const hints: Record<string, string> = {
       public: 'Объект виден в каталоге и доступен для поиска.',
       private: 'Объект закрыт от публичного каталога. Доступ выдаётся участникам или по приглашению.',
       secret: 'Секретный режим: закрытый доступ и обязательное сквозное шифрование E2E с момента создания.'
     };
     if (hint) hint.textContent = hints[visibility] || hints.private;
-    const bot = doc?.getElementById?.('rimCommunityAddZladen');
+    const bot = getElement<HTMLInputElement>('rimCommunityAddZladen');
     if (bot && visibility === 'secret') { bot.checked = false; bot.disabled = true; }
     else if (bot) bot.disabled = false;
   };
@@ -114,12 +116,12 @@ export function bindCommunityCreationSurface({
     renderKind(); renderVisibility(); return true;
   };
   const submit = async (): Promise<CommunityCreationResult> => {
-    const kind = doc?.getElementById?.('rimCommunityKind')?.value || 'group';
-    const visibility = doc?.getElementById?.('rimCommunityVisibility')?.value || 'private';
-    const title = doc?.getElementById?.('rimCommunityTitle')?.value || '';
-    const memberUsernames = String(doc?.getElementById?.('rimCommunityMembers')?.value || '').split(',').map(value => value.trim()).filter(Boolean);
+    const kind = getElement<HTMLSelectElement>('rimCommunityKind')?.value || 'group';
+    const visibility = getElement<HTMLSelectElement>('rimCommunityVisibility')?.value || 'private';
+    const title = getElement<HTMLInputElement>('rimCommunityTitle')?.value || '';
+    const memberUsernames = String(getElement<HTMLInputElement>('rimCommunityMembers')?.value || '').split(',').map(value => value.trim()).filter(Boolean);
     let zladenWarning = false;
-    if (kind === 'group' && visibility !== 'secret' && doc?.getElementById?.('rimCommunityAddZladen')?.checked) {
+    if (kind === 'group' && visibility !== 'secret' && getElement<HTMLInputElement>('rimCommunityAddZladen')?.checked) {
       try {
         const profile = await container?.get?.('zladenBot')?.getPublicProfile?.();
         const username = profile?.ok ? profile.value?.username : null;
@@ -131,9 +133,9 @@ export function bindCommunityCreationSurface({
     }
     const result = await service.create({
       kind, visibility, title, memberUsernames,
-      description: doc?.getElementById?.('rimCommunityDescription')?.value || '',
-      username: doc?.getElementById?.('rimCommunityUsername')?.value || null,
-      avatarFile: doc?.getElementById?.('rimCommunityAvatar')?.files?.[0] || null
+      description: getElement<HTMLTextAreaElement>('rimCommunityDescription')?.value || '',
+      username: getElement<HTMLInputElement>('rimCommunityUsername')?.value || null,
+      avatarFile: getElement<HTMLInputElement>('rimCommunityAvatar')?.files?.[0] || null
     }) as CommunityCreationResult;
     if (!result?.ok) {
       const message = result?.error?.message || 'Не удалось создать сообщество.';
@@ -149,7 +151,7 @@ export function bindCommunityCreationSurface({
   const runSubmit = (button: HTMLButtonElement | null = null): Promise<unknown> => {
     if (submitting) return Promise.resolve(null);
     submitting = true;
-    const target = button || doc?.getElementById?.('rimCommunitySubmit') as HTMLButtonElement | null;
+    const target = button || getElement<HTMLButtonElement>('rimCommunitySubmit') as HTMLButtonElement | null;
     const previousText = target?.textContent;
     if (target) {
       target.disabled = true;
@@ -167,7 +169,7 @@ export function bindCommunityCreationSurface({
         if (target?.isConnected) {
           target.disabled = false;
           target.removeAttribute?.('aria-busy');
-          target.textContent = previousText;
+          target.textContent = previousText ?? '';
         }
       } catch (error: unknown) {
         safeLog('warn', 'community.create.button_cleanup_failed', { message: error instanceof Error ? error.message : String(error) });
