@@ -248,4 +248,3 @@ function bindSocialSurface({
 export {
   bindSocialSurface
 };
-
