@@ -621,6 +621,9 @@ const timelineSurface = bindMessageTimelineSurface({
   lifecycle,
   documentRef: document,
   windowRef: window,
+  renderMessages: () => window.renderMessages?.(),
+  openConversation: id => window.openConversation?.(id),
+  markConversationRead: () => window.markConversationRead?.(),
   pageSize: 50
 });
 const timeline = timelineSurface.timeline;
