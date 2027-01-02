@@ -8,7 +8,7 @@ import type {
 
 const user: SocialSurfaceUser = { id: 'user-1' };
 const conversation: SocialSurfaceConversation = { id: 'conversation-1', type: 'group', title: 'Group' };
-const message: SocialSurfaceMessage = { id: 'message-1', conversation_id: 'conversation-1' };
+const message: SocialSurfaceMessage = { id: 'message-1', conversation_id: 'conversation-1', created_at: '2027-01-02T00:00:00.000Z' };
 
 const windowContract: SocialSurfaceWindow = {
   showModal: (html: string) => html.length > 0,
