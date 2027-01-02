@@ -17,7 +17,7 @@ test('RIM channel loads the pinned Telegram Web K upstream stylesheet before RIM
   assert.ok(theme > upstream);
   assert.match(upstreamCss, /Telegram Web K upstream compiled stylesheet/);
   assert.match(upstreamCss, /@scope \(#rimChannelFull\)/);
-  assert.match(upstreamCss, /#rimChannelFull\.chat/);
+  assert.ok(upstreamCss.includes('#rimChannelFull{'));
 });
 
 test('the upstream Web K chat, topbar, composer, bubble and reaction rules are present', () => {
