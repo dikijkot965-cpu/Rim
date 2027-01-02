@@ -35,7 +35,7 @@ test('search history is local and scoped to the signed-in account', async () => 
 });
 
 test('one shared group/channel create action has delegated handling and visible failure paths', async () => {
-  const community = await read('src/composition/community-creation-surface.js');
+  const community = await read('src/composition/community-creation-surface.ts');
   const html = await read('index.html');
   assert.match(community, /data-rim-community-submit/);
   assert.match(community, /community\.create\.failed|community\.create\.unhandled/);
