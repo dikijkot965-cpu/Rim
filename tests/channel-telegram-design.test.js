@@ -146,5 +146,5 @@ test('fullscreen editor, comments and settings layouts reserve the mobile safe a
     '#rimChannelFull .rim-cf-comments-window'
   ]) assert.ok(themeCss.includes(selector), 'Missing full-screen channel surface: ' + selector);
   assert.match(themeCss, /#modalRoot \.modal:has\(\.rim-channel-settings\)/);
-  assert.match(css, /padding-bottom:max\(10px,env\(safe-area-inset-bottom\)\)/);
+  assert.match(themeCss, /padding-bottom:max\(10px,env\(safe-area-inset-bottom\)\)/);
 });
