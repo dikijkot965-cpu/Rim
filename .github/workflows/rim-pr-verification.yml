@@ -156,6 +156,6 @@ jobs:
       - name: Create SECURITY DEFINER RPC fixture
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/rpc-null-input-fixture.sql
       - name: Apply NULL-input and E2E invite guard migration
-        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20270102060000_rim_security_definer_null_input_and_e2e_invite_guards.sql
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20270102062304_rim_security_definer_null_input_and_e2e_invite_guards.sql
       - name: Exercise fail-closed input, authorization, ACL and invite invariants
         run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/rpc-null-input.integration.sql
