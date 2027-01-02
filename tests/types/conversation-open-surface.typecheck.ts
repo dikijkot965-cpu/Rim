@@ -43,7 +43,7 @@ const options: BindConversationOpenSurfaceOptions = {
   entrypoints: {
     wrap: (_name, factory) => { void factory; }
   },
-  windowRef: window as ConversationOpenSurfaceWindow
+  windowRef: window as unknown as ConversationOpenSurfaceWindow
 };
 
 type UserGetter = BindConversationOpenSurfaceOptions['getUser'];
