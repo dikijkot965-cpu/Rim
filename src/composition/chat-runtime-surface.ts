@@ -7,6 +7,8 @@ import { bindAuthStateSubscription } from '../core/auth-state-subscription.ts';
 import { VoiceMessageController, type VoiceMessageControllerOptions, type VoiceMessageClient } from '../application/voice-message-controller.ts';
 import { PinnedMessagesController, type PinnedMessagesControllerOptions } from '../application/pinned-messages-controller.ts';
 import { bindOwnedGlobal } from '../core/global-lease.ts';
+import type { GlobalLeaseTarget } from '../core/global-lease.ts';
+import type { AuthStateClient } from '../core/auth-state-subscription.ts';
 
 export interface ChatRuntimeOutbox {
   toLocalMessages?(conversationId: string | number, userId: string | number | undefined): MessageRendererMessage[];
@@ -31,6 +33,7 @@ export interface ChatRuntimeConversation {
 }
 export type ChatRuntimeMessage = MessageRendererMessage & MessageDecorationMessage & ReadReceiptMessage;
 export type ChatRuntimeClient =
+  & AuthStateClient
   & NonNullable<ReadReceiptControllerOptions['client']>
   & NonNullable<MessageDecorationsControllerOptions['client']>
   & NonNullable<MessageRendererOptions['client']>
@@ -38,7 +41,7 @@ export type ChatRuntimeClient =
   & NonNullable<OwnPresenceOptions['client']>
   & NonNullable<VoiceMessageControllerOptions['client']>
   & NonNullable<PinnedMessagesControllerOptions['client']>;
-export interface ChatRuntimeWindow extends Window {
+export interface ChatRuntimeWindow extends Window, GlobalLeaseTarget {
   __RIM_READ_RECEIPTS_OWNED?: boolean;
   __RIM_MESSAGE_DECORATIONS_OWNED?: boolean;
   __rimMessageOutbox?: ChatRuntimeOutbox | null;
