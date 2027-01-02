@@ -827,3 +827,24 @@ body.rim-cf-comments-open { overflow:hidden!important; }
 #rimChannelFull .rim-cf-reaction-picker[hidden],
 #rimChannelFull .rim-cf-compose-dialog[hidden],
 #rimChannelFull .rim-cf-comments-dialog[hidden] { display:none!important; }
+
+/* RIM media albums retain their own multi-item grid while each item uses Web K media primitives. */
+#rimChannelFull .rim-cf-media-grid {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:4px!important;
+  width:100%!important;
+  overflow:hidden!important;
+}
+#rimChannelFull .rim-cf-media-grid[data-media-count="1"] {
+  grid-template-columns:minmax(0,1fr)!important;
+}
+#rimChannelFull .rim-cf-media-grid[data-media-count="3"] .rim-cf-media-item:first-child {
+  grid-row:span 2!important;
+}
+#rimChannelFull .rim-cf-media-item {
+  position:relative!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  border-radius:12px!important;
+}
