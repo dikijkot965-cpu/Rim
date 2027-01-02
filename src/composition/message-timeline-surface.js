@@ -28,10 +28,24 @@ export function bindMessageTimelineSurface({
   lifecycle,
   documentRef = globalThis.document,
   windowRef = globalThis.window,
+  renderMessages = null,
+  openConversation = null,
+  markConversationRead = null,
   pageSize = 50
 } = {}) {
   const win = windowRef;
   const doc = documentRef;
+  // Application/UI actions are injected by the composition root. Browser APIs
+  // remain on windowRef; these three operations are not browser primitives.
+  const renderTimeline = async () => typeof renderMessages === 'function'
+    ? renderMessages()
+    : win.renderMessages?.();
+  const openChat = async id => typeof openConversation === 'function'
+    ? openConversation(id)
+    : win.openConversation?.(id);
+  const markActiveConversationRead = async () => typeof markConversationRead === 'function'
+    ? markConversationRead()
+    : win.markConversationRead?.();
   const globalCleanups = [];
   const bindGlobal = (key, handler) => {
     globalCleanups.push(bindOwnedGlobal(win, key, handler));
@@ -80,7 +94,7 @@ export function bindMessageTimelineSurface({
     getMessages,
     setMessages,
     render: async () => {
-      await win.renderMessages?.();
+      await renderTimeline();
       const existingBanner = doc.getElementById?.('rimOfflineChatBanner');
       if (timeline.offlineFallback) {
         const banner = existingBanner || doc.createElement?.('div');
@@ -215,7 +229,7 @@ export function bindMessageTimelineSurface({
     const targetConversationId = String(conversationId || '');
     if (!id || !targetConversationId) return [];
     if (String(getActiveConversation?.()?.id || '') !== targetConversationId) {
-      await win.openConversation?.(targetConversationId);
+      await openChat(targetConversationId);
     }
     if (String(getActiveConversation?.()?.id || '') !== targetConversationId) return [];
     const loaded = (getMessages?.() || []).find(row => String(row.id) === id);
@@ -252,7 +266,7 @@ export function bindMessageTimelineSurface({
   bindGlobal('jumpToMessage', jumpToMessage);
   const openGlobalMessageSearchResult = async target => {
     if (!target?.id || !target?.created_at || !target?.conversation_id) return [];
-    if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) await win.openConversation?.(target.conversation_id);
+    if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) await openChat(target.conversation_id);
     if (String(getActiveConversation?.()?.id) !== String(target.conversation_id)) return [];
     const rows = await timeline.loadAround(target);
     const escape = win.CSS?.escape || (value => String(value).replace(/[^a-zA-Z0-9_-]/g, ''));
@@ -326,7 +340,7 @@ export function bindMessageTimelineSurface({
 
   const loadAndMarkActiveTimeline = async (expectedConversationId = null) => {
     const rows = await loadActiveTimeline(expectedConversationId);
-    await win.markConversationRead?.();
+    await markActiveConversationRead();
     return rows;
   };
 
