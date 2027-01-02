@@ -91,13 +91,16 @@ export interface BindSocialSurfaceOptions {
   readonly windowRef?: SocialSurfaceWindow;
 }
 
-const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, character => ({
+const htmlEscapes: Readonly<Record<string, string>> = {
   '&': '&amp;',
   '<': '&lt;',
   '>': '&gt;',
   '"': '&quot;',
   "'": '&#39;'
-})[character]);
+};
+
+const escapeHtml = (value: unknown): string =>
+  String(value ?? '').replace(/[&<>"']/g, character => htmlEscapes[character] ?? character);
 
 export function bindSocialSurface({
   client,
